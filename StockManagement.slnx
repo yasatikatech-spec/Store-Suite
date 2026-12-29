@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StoreSuiteSM.Api/StoreSuiteSM.Api.csproj" />
+    <Project Path="src/StoreSuiteSM.Application/StoreSuiteSM.Application.csproj" />
+    <Project Path="src/StoreSuiteSM.Domain/StoreSuiteSM.Domain.csproj" />
+    <Project Path="src/StoreSuiteSM.Infrastructure/StoreSuiteSM.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Dockerfile" />
+    <File Path=".dockerignore" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StorefrontCatalogChecks/StorefrontCatalogChecks.csproj" />
+  </Folder>
+</Solution>

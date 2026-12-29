@@ -1,0 +1,20 @@
+namespace StoreSuiteSM.Application.DTOs;
+
+public class ProductBatchDto
+{
+    public int Id { get; set; }
+    public int ProductItemId { get; set; }
+    public string ProductItemSku { get; set; } = string.Empty;
+    public string ProductItemName { get; set; } = string.Empty;
+    public string ProductTypeName { get; set; } = string.Empty;
+    public string? ImageUrl { get; set; }
+
+    public string BatchNumber { get; set; } = string.Empty;
+    public int QuantityPurchased { get; set; }
+    public int QuantityRemaining { get; set; }
+    public decimal CostPrice { get; set; }
+    public decimal DeliveryCharge { get; set; }
+    public decimal OtherCharge { get; set; }
+    public decimal UnitPrice { get; set; }
+    public DateTime PurchaseDate { get; set; }
+}

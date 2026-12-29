@@ -1,0 +1,610 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { apiRequest, integerCurrency } from '../api'
+import { AdminModuleShell } from '../components/AdminModuleShell'
+import type {
+  AdminCategory,
+  AdminCategoryList,
+  AdminCategoryLookups,
+  AdminFeedbackPhoto,
+  AdminProductType,
+  AdminProductTypeAttribute,
+  AdminReviewPage,
+  AdminStockAlertGroup,
+  Dashboard,
+  DashboardMonth,
+  ScreenProps,
+} from '../types'
+
+const dashboardDateLabel = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date())
+
+function TrendChart({ title, points }: { title: string; points: DashboardMonth[] }) {
+  const maxValue = Math.max(1, ...points.map((point) => point.value))
+  const plottedPoints = points.map((point, index) => {
+    const x = points.length < 2 ? 320 : 24 + index * (592 / (points.length - 1))
+    const y = 172 - (point.value / maxValue) * 142
+    return `${x},${y}`
+  }).join(' ')
+
+  return (
+    <section className="panel trend-panel" aria-label={title}>
+      <div className="panel-heading">
+        <div>
+          <span className="eyebrow">OVERVIEW</span>
+          <h2>{title}</h2>
+        </div>
+        <span className="panel-period">Last 6 months</span>
+      </div>
+      <svg className="trend-chart" viewBox="0 0 640 220" role="img" aria-label={`${title} monthly trend`}>
+        {[30, 78, 126, 174].map((y) => <line key={y} x1="20" x2="620" y1={y} y2={y} className="chart-gridline" />)}
+        <polyline points={plottedPoints} className="chart-line" />
+        {points.map((point, index) => {
+          const x = points.length < 2 ? 320 : 24 + index * (592 / (points.length - 1))
+          const y = 172 - (point.value / maxValue) * 142
+          return (
+            <g key={point.label}>
+              <circle cx={x} cy={y} r="4" className="chart-dot" />
+              <text x={x} y="204" className="chart-label" textAnchor="middle">{point.label}</text>
+            </g>
+          )
+        })}
+      </svg>
+    </section>
+  )
+}
+
+function Metric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: string }) {
+  return (
+    <article className={`metric-card tone-${tone}`}>
+      <span className="metric-accent" />
+      <span className="metric-label">{label}</span>
+      <strong className="metric-value">{value}</strong>
+      <span className="metric-detail">{detail}</span>
+    </article>
+  )
+}
+
+export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps) {
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<Dashboard>('/api/admin/dashboard', { signal: controller.signal })
+      .then(setDashboard)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Unable to load the dashboard.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [])
+
+  return (
+    <AdminModuleShell
+      activeModule="Dashboard"
+      title="Dashboard"
+      eyebrow="YOUR BUSINESS AT A GLANCE"
+      session={session}
+      onSignOut={onSignOut}
+      onNavigate={onNavigate}
+      actions={
+        <>
+          {dashboard?.storeUrl && <a className="store-link" href={dashboard.storeUrl} target="_blank" rel="noreferrer">View storefront ↗</a>}
+          <span className="date-label">{dashboardDateLabel}</span>
+        </>
+      }
+    >
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {loading && <p className="notice" role="status">Loading dashboard data…</p>}
+      {dashboard && (
+        <>
+          <section className="metric-grid" aria-label="Business summary">
+            <Metric label="Today's sales" value={integerCurrency.format(dashboard.todaySalesTotal)} detail={`${dashboard.todaySalesCount} transactions`} tone="violet" />
+            <Metric label="This month" value={integerCurrency.format(dashboard.monthSalesTotal)} detail={`${dashboard.monthSalesCount} transactions`} tone="teal" />
+            <Metric label="Pending orders" value={dashboard.pendingOrdersCount.toLocaleString('en-IN')} detail={`${integerCurrency.format(dashboard.pendingOrdersValue)} awaiting receipt`} tone="amber" />
+            <Metric label="Low stock alerts" value={dashboard.lowStockCount.toLocaleString('en-IN')} detail={`of ${dashboard.totalProducts} products`} tone="rose" />
+            <Metric label="Inventory value" value={integerCurrency.format(dashboard.stockValue)} detail="based on available stock" tone="blue" />
+            <Metric label="Cash wallet" value={integerCurrency.format(dashboard.walletCashBalance)} detail={`${integerCurrency.format(dashboard.walletPendingCredit)} pending credit`} tone="green" />
+          </section>
+
+          <section className="trend-grid" aria-label="Monthly trends">
+            <TrendChart title="Sales" points={dashboard.salesMonthlyTrend} />
+            <TrendChart title="Purchases" points={dashboard.purchasesMonthlyTrend} />
+          </section>
+
+          <section className="insight-grid">
+            <section className="panel insight-panel">
+              <div className="panel-heading"><div><span className="eyebrow">INVENTORY</span><h2>Available stock by category</h2></div></div>
+              {dashboard.categoryDistribution.length === 0
+                ? <p className="empty-state">No available stock by category yet.</p>
+                : <div className="category-list">
+                  {dashboard.categoryDistribution.map((category, index) => (
+                    <div className="category-row" key={category.name}>
+                      <div className={`category-swatch swatch-${index % 6}`} />
+                      <span className="category-name">{category.name}</span>
+                      <strong>{category.quantity.toLocaleString('en-IN')}</strong>
+                      <div className="category-bar"><span style={{ width: `${Math.min(100, category.percentage)}%` }} /></div>
+                    </div>
+                  ))}
+                </div>}
+            </section>
+
+            <section className="panel insight-panel">
+              <div className="panel-heading"><div><span className="eyebrow">PERFORMANCE</span><h2>Category sales</h2></div></div>
+              {dashboard.categorySales.length === 0
+                ? <p className="empty-state">Record sales to see category performance.</p>
+                : <div className="sales-category-list">
+                  {dashboard.categorySales.slice(0, 8).map((category, index) => {
+                    const maxQuantity = Math.max(1, ...dashboard.categorySales.map((item) => item.quantitySold))
+                    return (
+                      <div className="sales-category-row" key={category.name}>
+                        <span>{category.name}</span>
+                        <div className="sales-bar"><span style={{ width: `${category.quantitySold * 100 / maxQuantity}%` }} /></div>
+                        <strong>{category.quantitySold.toLocaleString('en-IN')}</strong>
+                        <span className="rank">{String(index + 1).padStart(2, '0')}</span>
+                      </div>
+                    )
+                  })}
+                </div>}
+            </section>
+          </section>
+        </>
+      )}
+    </AdminModuleShell>
+  )
+}
+
+export function CategoriesScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [categories, setCategories] = useState<AdminCategoryList | null>(null)
+  const [lookups, setLookups] = useState<AdminCategoryLookups | null>(null)
+  const [searchText, setSearchText] = useState('')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [subcategoryCount, setSubcategoryCount] = useState(0)
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [productTypeId, setProductTypeId] = useState('')
+  const [parentCategoryId, setParentCategoryId] = useState('')
+  const [isActive, setIsActive] = useState(true)
+  const [imageUrl, setImageUrl] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const query = new URLSearchParams({ page: String(page), pageSize: '100' })
+    if (search) query.set('search', search)
+    apiRequest<AdminCategoryList>(`/api/admin/categories?${query}`, { signal: controller.signal })
+      .then(setCategories)
+      .catch((requestError: unknown) => {
+        if (requestError instanceof DOMException && requestError.name === 'AbortError') return
+        setError(requestError instanceof Error ? requestError.message : 'Categories could not be loaded.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [page, refreshKey, search])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<AdminCategoryLookups>('/api/admin/categories/lookups', { signal: controller.signal })
+      .then(setLookups)
+      .catch((requestError: unknown) => {
+        if (requestError instanceof DOMException && requestError.name === 'AbortError') return
+        setError(requestError instanceof Error ? requestError.message : 'Category options could not be loaded.')
+      })
+    return () => controller.abort()
+  }, [])
+
+  function resetForm() {
+    setEditingId(null); setSubcategoryCount(0); setName(''); setDescription('')
+    setProductTypeId(''); setParentCategoryId(''); setIsActive(true); setImageUrl('')
+    setImageFile(null); setError(null); setNotice(null)
+  }
+
+  function startEditing(category: AdminCategory) {
+    setEditingId(category.id); setSubcategoryCount(category.subcategoryCount)
+    setName(category.name); setDescription(category.description ?? '')
+    setProductTypeId(String(category.productTypeId))
+    setParentCategoryId(category.parentCategoryId === null ? '' : String(category.parentCategoryId))
+    setIsActive(category.isActive); setImageUrl(category.imageUrl ?? '')
+    setImageFile(null); setError(null); setNotice(null)
+  }
+
+  async function saveCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    setSaving(true); setError(null); setNotice(null)
+    const body = new FormData()
+    body.set('Name', name); body.set('Description', description)
+    body.set('ProductTypeId', productTypeId); body.set('ParentCategoryId', parentCategoryId)
+    body.set('IsActive', String(isActive)); body.set('ImageUrl', imageUrl)
+    if (imageFile) body.set('ImageFile', imageFile)
+    try {
+      await apiRequest<AdminCategory>(
+        editingId === null ? '/api/admin/categories' : `/api/admin/categories/${editingId}`,
+        { method: editingId === null ? 'POST' : 'PUT', body },
+        csrfToken,
+      )
+      const msg = editingId === null ? 'Category created.' : 'Category updated.'
+      resetForm(); setNotice(msg); setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Category could not be saved.')
+    } finally { setSaving(false) }
+  }
+
+  async function deleteCategory(category: AdminCategory) {
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    if (!window.confirm(`Delete “${category.name}”? This cannot be undone.`)) return
+    setError(null); setNotice(null)
+    try {
+      await apiRequest<void>(`/api/admin/categories/${category.id}`, { method: 'DELETE' }, csrfToken)
+      setNotice('Category deleted.'); setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Category could not be deleted.')
+    }
+  }
+
+  const categoriesToRender = categories?.items ?? []
+
+  return (
+    <AdminModuleShell
+      activeModule="Categories"
+      title="Categories"
+      eyebrow="CATALOG MANAGEMENT"
+      session={session}
+      onSignOut={onSignOut}
+      onNavigate={onNavigate}
+      actions={<span className="date-label">{categories?.totalCount ?? 0} categories</span>}
+    >
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <div className="category-admin-layout">
+        <section className="panel category-table-panel">
+          <div className="category-toolbar">
+            <form className="category-search" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(searchText.trim()); setLoading(true) }}>
+              <input aria-label="Search categories" placeholder="Search categories" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+              <button className="secondary-button" type="submit">Search</button>
+            </form>
+            <button className="primary-button category-create-button" type="button" onClick={resetForm}>New category</button>
+          </div>
+          {loading && <p className="empty-state" role="status">Loading categories…</p>}
+          {!loading && categoriesToRender.length === 0 && <p className="empty-state">No categories found.</p>}
+          {categoriesToRender.length > 0 && (
+            <>
+              <div className="category-admin-table-wrap">
+                <table className="category-admin-table">
+                  <thead><tr><th>Name</th><th>Product type</th><th>Products</th><th>Status</th><th aria-label="Actions" /></tr></thead>
+                  <tbody>{categoriesToRender.map((category) => (
+                    <tr key={category.id}>
+                      <td><strong>{category.name}</strong>{category.parentCategoryName && <small>Subcategory of {category.parentCategoryName}</small>}</td>
+                      <td>{category.productTypeName}</td>
+                      <td>{category.productItemCount}</td>
+                      <td><span className={category.isActive ? 'category-state active-state' : 'category-state'}>{category.isActive ? 'Active' : 'Inactive'}</span></td>
+                      <td className="category-row-actions">
+                        <button className="text-button" type="button" onClick={() => startEditing(category)}>Edit</button>
+                        <button className="text-button danger-text" type="button" onClick={() => void deleteCategory(category)}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              {categories && categories.totalPages > 1 && (
+                <nav className="category-pagination" aria-label="Category pages">
+                  <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => { setPage((c) => c - 1); setLoading(true) }}>Previous</button>
+                  <span>Page {page} of {categories.totalPages}</span>
+                  <button className="secondary-button" type="button" disabled={page >= categories.totalPages} onClick={() => { setPage((c) => c + 1); setLoading(true) }}>Next</button>
+                </nav>
+              )}
+            </>
+          )}
+        </section>
+        <form className="panel category-editor" onSubmit={(e) => void saveCategory(e)}>
+          <div className="panel-heading"><div><span className="eyebrow">{editingId === null ? 'NEW ENTRY' : `EDITING #${editingId}`}</span><h2>{editingId === null ? 'Create category' : 'Edit category'}</h2></div></div>
+          <label>Category name<input required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label>Description<textarea maxLength={500} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+          <label>Product type<select required value={productTypeId} onChange={(e) => setProductTypeId(e.target.value)}><option value="">Select product type</option>{lookups?.productTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label>Parent category<select disabled={subcategoryCount > 0} value={parentCategoryId} onChange={(e) => setParentCategoryId(e.target.value)}><option value="">Top-level category</option>{lookups?.parentCategories.filter((p) => p.id !== editingId && (!p.productTypeId || p.productTypeId === Number(productTypeId))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active in storefront</label>
+          {imageUrl && <img className="category-image-preview" src={imageUrl} alt="Current category tile" />}
+          <label>Tile image<input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] ?? null)} /></label>
+          <div className="category-editor-actions">
+            <button className="primary-button" type="submit" disabled={saving || !lookups}>{saving ? 'Saving…' : editingId === null ? 'Create category' : 'Save changes'}</button>
+            {editingId !== null && <button className="secondary-button" type="button" onClick={resetForm}>Cancel</button>}
+          </div>
+        </form>
+      </div>
+    </AdminModuleShell>
+  )
+}
+
+export function ReviewsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [reviews, setReviews] = useState<AdminReviewPage | null>(null)
+  const [filter, setFilter] = useState('pending')
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const query = new URLSearchParams({ pageSize: '100' })
+    if (filter !== 'all') query.set('isApproved', String(filter === 'approved'))
+    apiRequest<AdminReviewPage>(`/api/admin/reviews?${query}`, { signal: controller.signal })
+      .then(setReviews)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Reviews could not be loaded.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [filter, refreshKey])
+
+  async function reviewAction(id: number, action: 'approve' | 'featured' | 'delete', featured?: boolean) {
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    if (action === 'delete' && !window.confirm('Delete this customer review?')) return
+    const path = action === 'featured' ? `/api/admin/reviews/${id}/featured` : `/api/admin/reviews/${id}${action === 'approve' ? '/approve' : ''}`
+    const method = action === 'approve' ? 'POST' : action === 'featured' ? 'PUT' : 'DELETE'
+    try {
+      await apiRequest<void>(path, { method, ...(action === 'featured' ? { body: JSON.stringify({ isFeatured: featured }) } : {}) }, csrfToken)
+      setError(null)
+      setNotice(action === 'approve' ? 'Review approved.' : action === 'featured' ? 'Review featuring updated.' : 'Review deleted.')
+      setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The review action failed.')
+    }
+  }
+
+  return (
+    <AdminModuleShell activeModule="Reviews" title="Product reviews" eyebrow="CUSTOMER VOICE" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <section className="panel operations-panel">
+        <div className="operations-toolbar">
+          <div><span className="eyebrow">MODERATION QUEUE</span><h2>{reviews?.totalCount ?? 0} reviews</h2></div>
+          <label>Show<select value={filter} onChange={(e) => { setFilter(e.target.value); setLoading(true) }}><option value="pending">Pending</option><option value="approved">Approved</option><option value="all">All reviews</option></select></label>
+        </div>
+        {loading && <p className="empty-state" role="status">Loading reviews…</p>}
+        {!loading && reviews?.items.length === 0 && <p className="empty-state">No reviews in this view.</p>}
+        <div className="review-admin-list">
+          {reviews?.items.map((review) => (
+            <article className="review-admin-card" key={review.id}>
+              <div className="review-admin-heading"><div><strong>{review.customerName}</strong><span>{review.productName}</span></div><span className={review.isApproved ? 'category-state active-state' : 'category-state'}>{review.isApproved ? 'Approved' : 'Pending'}</span></div>
+              <div className="review-admin-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}</div>
+              <p>{review.comment}</p>
+              <div className="review-admin-actions">
+                {!review.isApproved && <button className="secondary-button" type="button" onClick={() => void reviewAction(review.id, 'approve')}>Approve</button>}
+                {review.isApproved && <button className="secondary-button" type="button" onClick={() => void reviewAction(review.id, 'featured', !review.isFeatured)}>{review.isFeatured ? 'Remove from home' : 'Feature on home'}</button>}
+                <button className="text-button danger-text" type="button" onClick={() => void reviewAction(review.id, 'delete')}>Delete</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </AdminModuleShell>
+  )
+}
+
+export function StockAlertsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [groups, setGroups] = useState<AdminStockAlertGroup[]>([])
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<AdminStockAlertGroup[]>('/api/admin/stock-alerts', { signal: controller.signal })
+      .then(setGroups)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Stock alerts could not be loaded.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refreshKey])
+
+  async function markNotified(productItemId: number) {
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    try {
+      await apiRequest<void>(`/api/admin/stock-alerts/products/${productItemId}/mark-notified`, { method: 'POST' }, csrfToken)
+      setError(null); setNotice('All pending requests for this product were marked notified.')
+      setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Stock alerts could not be updated.')
+    }
+  }
+
+  return (
+    <AdminModuleShell activeModule="StockAlerts" title="Stock alerts" eyebrow="RESTOCK FOLLOW-UP" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      {loading && <p className="notice" role="status">Loading pending requests…</p>}
+      {!loading && groups.length === 0 && <p className="notice">No customers are waiting for restocks.</p>}
+      <div className="stock-alert-grid">
+        {groups.map((group) => (
+          <section className="panel stock-alert-card" key={group.productItemId}>
+            <div className="panel-heading"><div><span className="eyebrow">{group.requests.length} WAITING</span><h2>{group.productName}</h2></div><a href={`/products/${group.productItemId}`} target="_blank" rel="noreferrer">View item ↗</a></div>
+            <ul>{group.requests.map((r) => <li key={r.id}><a href={`https://wa.me/${encodeURIComponent(r.contactValue)}`} target="_blank" rel="noreferrer">{r.contactValue}</a><time>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(r.createdAt))}</time></li>)}</ul>
+            <button className="primary-button" type="button" onClick={() => void markNotified(group.productItemId)}>Mark all notified</button>
+          </section>
+        ))}
+      </div>
+    </AdminModuleShell>
+  )
+}
+
+export function FeedbackPhotosScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [photos, setPhotos] = useState<AdminFeedbackPhoto[]>([])
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<AdminFeedbackPhoto[]>('/api/admin/feedback-photos', { signal: controller.signal })
+      .then(setPhotos)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Feedback photos could not be loaded.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refreshKey])
+
+  async function photoAction(photo: AdminFeedbackPhoto, action: 'featured' | 'delete') {
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    if (action === 'delete' && !window.confirm('Delete this customer photo?')) return
+    try {
+      await apiRequest<void>(
+        action === 'featured' ? `/api/admin/feedback-photos/${photo.id}/featured` : `/api/admin/feedback-photos/${photo.id}`,
+        action === 'featured' ? { method: 'PUT', body: JSON.stringify({ isFeatured: !photo.isFeatured }) } : { method: 'DELETE' },
+        csrfToken,
+      )
+      setError(null); setNotice(action === 'featured' ? 'Photo featuring updated.' : 'Photo deleted.')
+      setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The photo action failed.')
+    }
+  }
+
+  return (
+    <AdminModuleShell activeModule="FeedbackPhotos" title="Customer photos" eyebrow="STOREFRONT COMMUNITY" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      {loading && <p className="notice" role="status">Loading customer photos…</p>}
+      {!loading && photos.length === 0 && <p className="notice">No customer photos have been submitted.</p>}
+      <div className="feedback-admin-grid">
+        {photos.map((photo) => (
+          <article className="panel feedback-admin-card" key={photo.id}>
+            <img src={photo.imageUrl} alt={photo.customerName ? `Shared by ${photo.customerName}` : 'Customer shared photo'} loading="lazy" />
+            <div className="feedback-admin-info"><strong>{photo.customerName || 'A happy customer'}</strong><span>{photo.rating ? `${'★'.repeat(photo.rating)} · ` : ''}{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date(photo.createdAt))}</span></div>
+            <div className="feedback-admin-actions">
+              <button className="secondary-button" type="button" onClick={() => void photoAction(photo, 'featured')}>{photo.isFeatured ? 'Remove feature' : 'Feature on store'}</button>
+              <button className="text-button danger-text" type="button" onClick={() => void photoAction(photo, 'delete')}>Delete</button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </AdminModuleShell>
+  )
+}
+
+export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [productTypes, setProductTypes] = useState<AdminProductType[]>([])
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [name, setName] = useState('')
+  const [isActive, setIsActive] = useState(true)
+  const [attributes, setAttributes] = useState<AdminProductTypeAttribute[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<AdminProductType[]>('/api/admin/product-types', { signal: controller.signal })
+      .then(setProductTypes)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Product types could not be loaded.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refreshKey])
+
+  function resetForm() { setEditingId(null); setName(''); setIsActive(true); setAttributes([]); setError(null); setNotice(null) }
+
+  function editProductType(pt: AdminProductType) {
+    setEditingId(pt.id); setName(pt.name); setIsActive(pt.isActive)
+    setAttributes(pt.attributes.map((a) => ({ ...a }))); setError(null); setNotice(null)
+  }
+
+  async function saveProductType(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    setSaving(true); setError(null); setNotice(null)
+    try {
+      await apiRequest<AdminProductType>(
+        editingId === null ? '/api/admin/product-types' : `/api/admin/product-types/${editingId}`,
+        {
+          method: editingId === null ? 'POST' : 'PUT',
+          body: JSON.stringify({
+            name,
+            isActive,
+            attributes: attributes.map(({ id, name: attrName, dataType, isRequired, defaultValue }) => ({
+              id, name: attrName, dataType, isRequired, defaultValue: defaultValue || null,
+            })),
+          }),
+        },
+        csrfToken,
+      )
+      const msg = editingId === null ? 'Product type created.' : 'Product type updated.'
+      resetForm(); setNotice(msg); setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Product type could not be saved.')
+    } finally { setSaving(false) }
+  }
+
+  async function deleteProductType(pt: AdminProductType) {
+    if (!csrfToken) { setError('Anti-forgery token is unavailable. Refresh and sign in again.'); return }
+    if (!window.confirm(`Delete “${pt.name}”?`)) return
+    try {
+      await apiRequest<void>(`/api/admin/product-types/${pt.id}`, { method: 'DELETE' }, csrfToken)
+      setNotice('Product type deleted.'); setLoading(true); setRefreshKey((c) => c + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Product type could not be deleted.')
+    }
+  }
+
+  return (
+    <AdminModuleShell activeModule="ProductTypes" title="Product types" eyebrow="PRODUCT CONFIGURATION" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <div className="product-type-layout">
+        <section className="panel product-type-list-panel">
+          <div className="panel-heading"><div><span className="eyebrow">TYPE LIBRARY</span><h2>{productTypes.length} product types</h2></div><button className="secondary-button" type="button" onClick={resetForm}>New type</button></div>
+          {loading && <p className="empty-state" role="status">Loading product types…</p>}
+          {!loading && productTypes.length === 0 && <p className="empty-state">No product types have been created.</p>}
+          <div className="product-type-list">
+            {productTypes.map((pt) => (
+              <article className={`product-type-row${editingId === pt.id ? ' selected' : ''}`} key={pt.id}>
+                <div><strong>{pt.name}</strong><span>{pt.attributes.length} attributes · {pt.categoryCount} categories · {pt.productItemCount} products</span></div>
+                <span className={pt.isActive ? 'category-state active-state' : 'category-state'}>{pt.isActive ? 'Active' : 'Inactive'}</span>
+                <button className="text-button" type="button" onClick={() => editProductType(pt)}>Edit</button>
+                <button className="text-button danger-text" type="button" onClick={() => void deleteProductType(pt)}>Delete</button>
+              </article>
+            ))}
+          </div>
+        </section>
+        <form className="panel product-type-editor" onSubmit={(e) => void saveProductType(e)}>
+          <div className="panel-heading"><div><span className="eyebrow">{editingId === null ? 'NEW ENTRY' : `EDITING #${editingId}`}</span><h2>{editingId === null ? 'Create product type' : 'Edit product type'}</h2></div></div>
+          <label>Type name<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
+          <div className="attribute-editor-heading"><strong>Product attributes</strong><button className="text-button" type="button" onClick={() => setAttributes((c) => [...c, { id: 0, name: '', dataType: 'Text', isRequired: false, displayOrder: c.length, defaultValue: null }])}>+ Add attribute</button></div>
+          {attributes.map((attr, idx) => (
+            <fieldset className="attribute-editor-row" key={`${attr.id}-${idx}`}>
+              <legend>Attribute {idx + 1}</legend>
+              <label>Name<input required maxLength={100} value={attr.name} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, name: e.target.value } : it))} /></label>
+              <label>Data type<select value={attr.dataType} onChange={(e) => { const dt = e.target.value === 'Number' ? 'Number' : 'Text'; setAttributes((c) => c.map((it, i) => i === idx ? { ...it, dataType: dt } : it)) }}><option value="Text">Text</option><option value="Number">Number</option></select></label>
+              <label>Default value<input maxLength={200} value={attr.defaultValue ?? ''} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, defaultValue: e.target.value || null } : it))} /></label>
+              <label className="admin-check-label"><input type="checkbox" checked={attr.isRequired} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, isRequired: e.target.checked } : it))} /> Required</label>
+              <button className="text-button danger-text" type="button" onClick={() => setAttributes((c) => c.filter((_, i) => i !== idx))}>Remove attribute</button>
+            </fieldset>
+          ))}
+          <div className="category-editor-actions">
+            <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : editingId === null ? 'Create product type' : 'Save changes'}</button>
+            {editingId !== null && <button className="secondary-button" type="button" onClick={resetForm}>Cancel</button>}
+          </div>
+        </form>
+      </div>
+    </AdminModuleShell>
+  )
+}

@@ -1,0 +1,174 @@
+@store_suite_Api_HostAddress = http://localhost:5275
+@antiForgeryToken = replace-with-requestToken-from-antiforgery-response
+
+### Storefront API: browse all categories
+GET {{store_suite_Api_HostAddress}}/api/storefront/catalog
+Accept: application/json
+
+### Storefront API: search and filter catalog items
+GET {{store_suite_Api_HostAddress}}/api/storefront/catalog?q=bracelet&minPrice=500&maxPrice=5000&inStock=true&sort=price-low&page=1
+Accept: application/json
+
+### Storefront API: browse a category
+GET {{store_suite_Api_HostAddress}}/api/storefront/catalog?categoryId=1
+Accept: application/json
+
+### Storefront API: get curated home content
+GET {{store_suite_Api_HostAddress}}/api/storefront/home
+Accept: application/json
+
+### Storefront API: get active combos
+GET {{store_suite_Api_HostAddress}}/api/storefront/combos
+Accept: application/json
+
+### Storefront API: get current offers
+GET {{store_suite_Api_HostAddress}}/api/storefront/offers
+Accept: application/json
+
+### Storefront API: get store contact information
+GET {{store_suite_Api_HostAddress}}/api/storefront/contact
+Accept: application/json
+
+### Storefront API: get featured customer photos
+GET {{store_suite_Api_HostAddress}}/api/storefront/customer-feedback/wall
+Accept: application/json
+
+### Storefront API: upload customer photo (requires an image and a rating)
+POST {{store_suite_Api_HostAddress}}/api/storefront/customer-feedback/photos
+X-XSRF-TOKEN: {{antiForgeryToken}}
+Content-Type: multipart/form-data; boundary=feedback
+
+--feedback
+Content-Disposition: form-data; name="Photo"; filename="customer-photo.jpg"
+Content-Type: image/jpeg
+
+< ./customer-photo.jpg
+--feedback
+Content-Disposition: form-data; name="Rating"
+
+5
+--feedback--
+
+### Storefront API: get product details
+GET {{store_suite_Api_HostAddress}}/api/storefront/products/1
+Accept: application/json
+
+### Storefront API: missing product returns 404
+GET {{store_suite_Api_HostAddress}}/api/storefront/products/0
+Accept: application/json
+
+### Storefront API: submit review for moderation (creates a pending review)
+POST {{store_suite_Api_HostAddress}}/api/storefront/products/1/reviews
+Content-Type: application/json
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+{
+  "customerName": "Test Customer",
+  "rating": 5,
+  "comment": "Replace with a product review.",
+  "honeypot": ""
+}
+
+### Storefront API: request a restock notification
+POST {{store_suite_Api_HostAddress}}/api/storefront/products/1/stock-notifications
+Content-Type: application/json
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+{
+  "contact": "9876543210"
+}
+
+### Storefront API: get anti-forgery token before checkout
+GET {{store_suite_Api_HostAddress}}/api/auth/antiforgery
+Accept: application/json
+
+### Storefront API: place order (replace the token and product ID; this creates a real order)
+POST {{store_suite_Api_HostAddress}}/api/storefront/checkout
+Content-Type: application/json
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+{
+  "customerName": "Test Customer",
+  "customerPhone": "9876543210",
+  "customerAddress": "Replace with delivery address",
+  "items": [
+    { "productItemId": 1, "quantity": 1 }
+  ],
+  "isGiftWrap": false
+}
+
+### Admin API: get the anti-forgery token before sign-in
+GET {{store_suite_Api_HostAddress}}/api/auth/antiforgery
+Accept: application/json
+
+### Admin API: sign in with an existing Identity account (copy requestToken above into @antiForgeryToken)
+POST {{store_suite_Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+{
+  "username": "admin",
+  "password": "replace-with-password",
+  "rememberMe": true
+}
+
+### Admin API: get the current session (requires the sign-in cookie)
+GET {{store_suite_Api_HostAddress}}/api/auth/session
+Accept: application/json
+
+### Admin API: get the dashboard (requires Dashboard permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/dashboard
+Accept: application/json
+
+### Admin API: list categories (requires Categories permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/categories?page=1&pageSize=20
+Accept: application/json
+
+### Admin API: list product types (requires ProductTypes permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/product-types
+Accept: application/json
+
+### Admin API: get product type details (requires ProductTypes permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/product-types/1
+Accept: application/json
+
+### Admin API: load category editor choices (requires Categories permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/categories/lookups
+Accept: application/json
+
+### Admin API: get category details (requires Categories permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/categories/1
+Accept: application/json
+
+### Admin API: list pending reviews (requires Reviews permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/reviews?isApproved=false&page=1&pageSize=20
+Accept: application/json
+
+### Admin API: approve review 1 (changes moderation state)
+POST {{store_suite_Api_HostAddress}}/api/admin/reviews/1/approve
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+### Admin API: feature review 1 on the storefront home page
+PUT {{store_suite_Api_HostAddress}}/api/admin/reviews/1/featured
+Content-Type: application/json
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+{
+  "isFeatured": true
+}
+
+### Admin API: get customer feedback photos (requires FeedbackPhotos permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/feedback-photos
+Accept: application/json
+
+### Admin API: get pending stock alerts (requires StockAlerts permission)
+GET {{store_suite_Api_HostAddress}}/api/admin/stock-alerts
+Accept: application/json
+
+### Admin API: mark all requests for product 1 as notified
+POST {{store_suite_Api_HostAddress}}/api/admin/stock-alerts/products/1/mark-notified
+X-XSRF-TOKEN: {{antiForgeryToken}}
+
+### Admin API: sign out (requires the sign-in cookie and anti-forgery token)
+POST {{store_suite_Api_HostAddress}}/api/auth/logout
+X-XSRF-TOKEN: {{antiForgeryToken}}

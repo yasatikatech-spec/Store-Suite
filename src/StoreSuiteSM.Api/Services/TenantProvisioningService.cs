@@ -1,0 +1,297 @@
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using StoreSuiteSM.Application.Authorization;
+using StoreSuiteSM.Application.DTOs;
+using StoreSuiteSM.Application.Interfaces;
+using StoreSuiteSM.Domain.Entities;
+using StoreSuiteSM.Infrastructure.Identity;
+using StoreSuiteSM.Infrastructure.Persistence;
+
+namespace StoreSuiteSM.Api.Services;
+
+public interface ITenantProvisioningService
+{
+    Task<IReadOnlyList<TenantSummaryDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> CreateTenantAsync(
+        CreateTenantRequest request, CancellationToken cancellationToken = default);
+    Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> UpdateTenantAsync(
+        int id, UpdateTenantRequest request, CancellationToken cancellationToken = default);
+    Task<(bool Succeeded, string? Error)> MigrateTenantAsync(int id, CancellationToken cancellationToken = default);
+}
+
+public sealed record TenantSummaryDto(
+    int Id,
+    string Name,
+    string Slug,
+    string? CustomDomain,
+    string PlanName,
+    bool IsActive,
+    string DatabaseName,
+    DateTime CreatedAt);
+
+public sealed record CreateTenantRequest(
+    string Name,
+    string Slug,
+    string PlanName,
+    string AdminEmail,
+    string AdminPassword,
+    string? CustomDomain = null,
+    string? ConnectionString = null);
+
+public sealed record UpdateTenantRequest(
+    string Name,
+    string PlanName,
+    string? CustomDomain,
+    bool IsActive);
+
+public sealed partial class TenantProvisioningService(
+    MasterDbContext masterDb,
+    IServiceScopeFactory scopeFactory,
+    IConfiguration configuration) : ITenantProvisioningService
+{
+    [GeneratedRegex("^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$")]
+    private static partial Regex SlugRegex();
+
+    public async Task<IReadOnlyList<TenantSummaryDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var tenants = await masterDb.Tenants
+            .AsNoTracking()
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return tenants.Select(ToSummary).ToList();
+    }
+
+    public async Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> CreateTenantAsync(
+        CreateTenantRequest request, CancellationToken cancellationToken = default)
+    {
+        var name = request.Name.Trim();
+        var slug = request.Slug.Trim().ToLowerInvariant();
+        var email = request.AdminEmail.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+            return (false, "Company name is required.", null);
+        if (!SlugRegex().IsMatch(slug))
+            return (false, "Slug must be 3-50 characters, lowercase letters, numbers, or hyphens.", null);
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.AdminPassword))
+            return (false, "Initial admin email and password are required.", null);
+
+        if (await masterDb.Tenants.AnyAsync(t => t.Slug == slug, cancellationToken))
+            return (false, $"A company with slug '{slug}' already exists.", null);
+
+        var connectionString = string.IsNullOrWhiteSpace(request.ConnectionString)
+            ? BuildTenantConnectionString(slug)
+            : request.ConnectionString.Trim();
+
+        try
+        {
+            await EnsurePostgresDatabaseExistsAsync(connectionString, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Could not create tenant database: {ex.Message}", null);
+        }
+
+        var tenant = new Tenant
+        {
+            Name = name,
+            Slug = slug,
+            CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant(),
+            ConnectionString = connectionString,
+            PlanName = string.IsNullOrWhiteSpace(request.PlanName) ? "Starter" : request.PlanName.Trim(),
+            IsActive = true
+        };
+
+        // Provision schema, roles, permissions, store settings, and initial admin user in the new tenant DB
+        using (var scope = scopeFactory.CreateScope())
+        {
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            tenantContext.SetTenant(new TenantInfo(
+                0, tenant.Name, tenant.Slug, tenant.CustomDomain,
+                tenant.ConnectionString, tenant.PlanName, tenant.IsActive));
+
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await dbContext.Database.MigrateAsync(cancellationToken);
+
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var permissionService = scope.ServiceProvider.GetRequiredService<IRolePermissionService>();
+
+            await SeedRolesAndPermissionsAsync(dbContext, roleManager, permissionService);
+
+            if (!await dbContext.StoreSettings.AnyAsync(cancellationToken))
+            {
+                dbContext.StoreSettings.Add(new StoreSettings { StoreName = name });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            var existingUser = await userManager.FindByNameAsync(email);
+            if (existingUser is null)
+            {
+                var adminUser = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true
+                };
+                var userResult = await userManager.CreateAsync(adminUser, request.AdminPassword);
+                if (!userResult.Succeeded)
+                {
+                    return (false, string.Join(" ", userResult.Errors.Select(e => e.Description)), null);
+                }
+                await userManager.AddToRoleAsync(adminUser, BuiltInRoles.Admin);
+            }
+        }
+
+        masterDb.Tenants.Add(tenant);
+        await masterDb.SaveChangesAsync(cancellationToken);
+
+        return (true, null, ToSummary(tenant));
+    }
+
+    public async Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> UpdateTenantAsync(
+        int id, UpdateTenantRequest request, CancellationToken cancellationToken = default)
+    {
+        var tenant = await masterDb.Tenants.FindAsync([id], cancellationToken);
+        if (tenant is null) return (false, "Company not found.", null);
+
+        tenant.Name = request.Name.Trim();
+        tenant.PlanName = string.IsNullOrWhiteSpace(request.PlanName) ? tenant.PlanName : request.PlanName.Trim();
+        tenant.CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant();
+        tenant.IsActive = request.IsActive;
+        tenant.UpdatedAt = DateTime.UtcNow;
+
+        await masterDb.SaveChangesAsync(cancellationToken);
+        return (true, null, ToSummary(tenant));
+    }
+
+    public async Task<(bool Succeeded, string? Error)> MigrateTenantAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var tenant = await masterDb.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (tenant is null) return (false, "Company not found.");
+
+        using var scope = scopeFactory.CreateScope();
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+        tenantContext.SetTenant(new TenantInfo(
+            tenant.Id, tenant.Name, tenant.Slug, tenant.CustomDomain,
+            tenant.ConnectionString, tenant.PlanName, tenant.IsActive));
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await dbContext.Database.MigrateAsync(cancellationToken);
+        return (true, null);
+    }
+
+    private string BuildTenantConnectionString(string slug)
+    {
+        var template = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("DefaultConnection is not configured.");
+        var builder = new NpgsqlConnectionStringBuilder(template)
+        {
+            Database = $"storesuite_tenant_{slug.Replace('-', '_')}"
+        };
+        return builder.ConnectionString;
+    }
+
+    public static async Task EnsurePostgresDatabaseExistsAsync(string tenantConnectionString, CancellationToken cancellationToken = default)
+    {
+        var targetBuilder = new NpgsqlConnectionStringBuilder(tenantConnectionString);
+        var dbName = targetBuilder.Database;
+        if (string.IsNullOrWhiteSpace(dbName))
+            throw new InvalidOperationException("Target database name is missing in connection string.");
+
+        var adminBuilder = new NpgsqlConnectionStringBuilder(tenantConnectionString)
+        {
+            Database = "postgres"
+        };
+
+        await using var conn = new NpgsqlConnection(adminBuilder.ConnectionString);
+        await conn.OpenAsync(cancellationToken);
+
+        await using var checkCmd = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", conn);
+        checkCmd.Parameters.AddWithValue("name", dbName);
+        var exists = await checkCmd.ExecuteScalarAsync(cancellationToken) is not null;
+
+        if (!exists)
+        {
+            var safeDbName = dbName.Replace("\"", "\"\"");
+            await using var createCmd = new NpgsqlCommand($"CREATE DATABASE \"{safeDbName}\"", conn);
+            await createCmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    public static async Task SeedRolesAndPermissionsAsync(
+        ApplicationDbContext dbContext,
+        RoleManager<IdentityRole> roleManager,
+        IRolePermissionService permissionService)
+    {
+        foreach (var roleName in BuiltInRoles.All)
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                await roleManager.CreateAsync(new IdentityRole(roleName));
+            }
+        }
+
+        var adminRole = await roleManager.FindByNameAsync(BuiltInRoles.Admin);
+        if (adminRole is not null && !await dbContext.RolePermissions.AnyAsync(p => p.RoleId == adminRole.Id))
+        {
+            var allEnabled = AppModule.All.Select(m => new RolePermissionItemDto { ModuleKey = m.Key, IsEnabled = true }).ToList();
+            await permissionService.UpdateRolePermissionsAsync(adminRole.Id, allEnabled);
+        }
+
+        foreach (var roleName in new[] { BuiltInRoles.Manager, BuiltInRoles.Staff })
+        {
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role is null || await dbContext.RolePermissions.AnyAsync(p => p.RoleId == role.Id))
+            {
+                continue;
+            }
+
+            var defaultPermissions = AppModule.All
+                .Select(m => new RolePermissionItemDto { ModuleKey = m.Key, IsEnabled = m.Key != AppModule.Roles })
+                .ToList();
+            await permissionService.UpdateRolePermissionsAsync(role.Id, defaultPermissions);
+        }
+
+        foreach (var role in await roleManager.Roles.ToListAsync())
+        {
+            var existingModuleKeys = await dbContext.RolePermissions
+                .Where(p => p.RoleId == role.Id)
+                .Select(p => p.ModuleKey)
+                .ToListAsync();
+
+            var missingModules = AppModule.All.Where(m => !existingModuleKeys.Contains(m.Key)).ToList();
+            foreach (var module in missingModules)
+            {
+                dbContext.RolePermissions.Add(new RolePermission { RoleId = role.Id, ModuleKey = module.Key, IsEnabled = true });
+            }
+        }
+
+        await dbContext.SaveChangesAsync();
+    }
+
+    private static TenantSummaryDto ToSummary(Tenant tenant)
+    {
+        string dbName;
+        try
+        {
+            dbName = new NpgsqlConnectionStringBuilder(tenant.ConnectionString).Database ?? "unknown";
+        }
+        catch
+        {
+            dbName = "custom";
+        }
+
+        return new TenantSummaryDto(
+            tenant.Id,
+            tenant.Name,
+            tenant.Slug,
+            tenant.CustomDomain,
+            tenant.PlanName,
+            tenant.IsActive,
+            dbName,
+            tenant.CreatedAt);
+    }
+}

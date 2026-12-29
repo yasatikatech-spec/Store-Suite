@@ -1,0 +1,39 @@
+# Build & package artifacts
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/out/
+package-lock.json
+
+# Non-API directories
+apps/
+tests/
+scripts/
+Library/
+
+# VCS & IDE files
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+.local/
+*.user
+*.suo
+*.sln
+*.slnx
+
+# Docker & dev files
+Dockerfile
+.dockerignore
+*.sh
+*.md
+*.log
+*.http
+.env*
+**/appsettings.Development.json
+
+# OS files
+**/.DS_Store
+Thumbs.db

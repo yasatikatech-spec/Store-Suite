@@ -1,0 +1,737 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { apiRequest, currency, formatDate } from '../api'
+import { AdminModuleShell } from '../components/AdminModuleShell'
+import type { ScreenProps } from '../types'
+
+type ProductImage = { url: string; description?: string | null }
+type ProductAttrVal = { productAttributeId: number; attributeName?: string; value: string }
+
+type ProductItem = {
+  id: number
+  sku: string
+  name: string
+  description: string | null
+  categoryId: number
+  categoryName: string
+  productTypeId: number
+  productTypeName: string
+  reorderLevel: number
+  isActive: boolean
+  quantityInStock: number
+  isBelowReorderLevel: boolean
+  isMarkedOutOfStock: boolean
+  isOutOfStock: boolean
+  images: ProductImage[]
+  storefrontPrice: number | null
+  compareAtPrice: number | null
+  isPublishedOnline: boolean
+  isFeatured: boolean
+  attributeValues: ProductAttrVal[]
+}
+
+type PagedProducts = {
+  items: ProductItem[]
+  page: number
+  pageSize: number
+  totalCount: number
+  totalPages: number
+}
+
+type ProductLookups = {
+  categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
+  productTypes: {
+    id: number
+    name: string
+    attributes: { id: number; name: string; dataType: string; isRequired: boolean; defaultValue: string | null }[]
+  }[]
+}
+
+type ProductBatch = {
+  id: number
+  productItemId: number
+  productItemSku: string
+  productItemName: string
+  productTypeName: string
+  imageUrl: string | null
+  batchNumber: string
+  quantityPurchased: number
+  quantityRemaining: number
+  costPrice: number
+  deliveryCharge: number
+  otherCharge: number
+  unitPrice: number
+  purchaseDate: string
+}
+
+type StockCorrection = {
+  id: number
+  productBatchId: number
+  productItemId: number
+  productItemSku: string
+  productItemName: string
+  batchNumber: string
+  correctionDate: string
+  quantityDelta: number
+  reason: string
+  quantityAfter: number
+}
+
+type ComboItem = {
+  id?: number
+  productItemId: number
+  productName?: string
+  quantity: number
+  standaloneUnitPrice?: number
+  alternatives?: { productItemId: number; productName?: string; priceAdjustment: number }[]
+}
+
+type ProductCombo = {
+  id: number
+  name: string
+  description: string | null
+  imageUrl: string | null
+  comboPrice: number
+  isActive: boolean
+  displayOrder: number
+  standaloneTotal: number
+  savings: number
+  items: ComboItem[]
+}
+
+export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [data, setData] = useState<PagedProducts | null>(null)
+  const [lookups, setLookups] = useState<ProductLookups | null>(null)
+  const [search, setSearch] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [categoryId, setCategoryId] = useState('')
+  const [stockFilter, setStockFilter] = useState('')
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [showEditor, setShowEditor] = useState(false)
+  const [sku, setSku] = useState('')
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [formCategoryId, setFormCategoryId] = useState('')
+  const [formProductTypeId, setFormProductTypeId] = useState('')
+  const [reorderLevel, setReorderLevel] = useState('5')
+  const [storefrontPrice, setStorefrontPrice] = useState('')
+  const [compareAtPrice, setCompareAtPrice] = useState('')
+  const [isActive, setIsActive] = useState(true)
+  const [isPublishedOnline, setIsPublishedOnline] = useState(true)
+  const [isFeatured, setIsFeatured] = useState(false)
+  const [isMarkedOutOfStock, setIsMarkedOutOfStock] = useState(false)
+  const [existingImages, setExistingImages] = useState<ProductImage[]>([])
+  const [imageFiles, setImageFiles] = useState<File[]>([])
+  const [attrValues, setAttrValues] = useState<Record<number, string>>({})
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const query = new URLSearchParams({ page: String(page), pageSize: '25' })
+    if (search) query.set('search', search)
+    if (categoryId) query.set('categoryId', categoryId)
+    if (stockFilter) query.set('stockFilter', stockFilter)
+    apiRequest<PagedProducts>(`/api/admin/products?${query}`, { signal: controller.signal })
+      .then(setData)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Unable to load products.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [page, search, categoryId, stockFilter, refreshKey])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<ProductLookups>('/api/admin/products/lookups', { signal: controller.signal })
+      .then(setLookups)
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+
+  function openNew() {
+    setEditingId(null); setSku(''); setName(''); setDescription('')
+    setFormCategoryId(''); setFormProductTypeId(''); setReorderLevel('5')
+    setStorefrontPrice(''); setCompareAtPrice('')
+    setIsActive(true); setIsPublishedOnline(true); setIsFeatured(false); setIsMarkedOutOfStock(false)
+    setExistingImages([]); setImageFiles([]); setAttrValues({})
+    setShowEditor(true); setError(null); setNotice(null)
+  }
+
+  function openEdit(p: ProductItem) {
+    setEditingId(p.id); setSku(p.sku); setName(p.name); setDescription(p.description ?? '')
+    setFormCategoryId(String(p.categoryId)); setFormProductTypeId(String(p.productTypeId))
+    setReorderLevel(String(p.reorderLevel))
+    setStorefrontPrice(p.storefrontPrice !== null ? String(p.storefrontPrice) : '')
+    setCompareAtPrice(p.compareAtPrice !== null ? String(p.compareAtPrice) : '')
+    setIsActive(p.isActive); setIsPublishedOnline(p.isPublishedOnline); setIsFeatured(p.isFeatured)
+    setIsMarkedOutOfStock(p.isMarkedOutOfStock); setExistingImages(p.images); setImageFiles([])
+    const map: Record<number, string> = {}
+    for (const av of p.attributeValues ?? []) map[av.productAttributeId] = av.value
+    setAttrValues(map)
+    setShowEditor(true); setError(null); setNotice(null)
+  }
+
+  async function saveProduct(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken) return
+    setSaving(true); setError(null); setNotice(null)
+
+    const body = new FormData()
+    body.set('Sku', sku)
+    body.set('Name', name)
+    body.set('Description', description)
+    body.set('CategoryId', formCategoryId)
+    body.set('ProductTypeId', formProductTypeId)
+    body.set('ReorderLevel', reorderLevel || '0')
+    if (storefrontPrice) body.set('StorefrontPrice', storefrontPrice)
+    if (compareAtPrice) body.set('CompareAtPrice', compareAtPrice)
+    body.set('IsActive', String(isActive))
+    body.set('IsPublishedOnline', String(isPublishedOnline))
+    body.set('IsFeatured', String(isFeatured))
+    body.set('IsMarkedOutOfStock', String(isMarkedOutOfStock))
+    body.set('ExistingImagesJson', JSON.stringify(existingImages))
+
+    const activeType = lookups?.productTypes.find((t) => t.id === Number(formProductTypeId))
+    const attrsPayload = (activeType?.attributes ?? []).map((a) => ({
+      productAttributeId: a.id,
+      value: attrValues[a.id] ?? a.defaultValue ?? '',
+    })).filter((a) => a.value !== '')
+    body.set('AttributesJson', JSON.stringify(attrsPayload))
+    for (const file of imageFiles) body.append('ImageFiles', file)
+
+    try {
+      await apiRequest<ProductItem>(
+        editingId === null ? '/api/admin/products' : `/api/admin/products/${editingId}`,
+        { method: editingId === null ? 'POST' : 'PUT', body },
+        csrfToken,
+      )
+      setNotice(editingId === null ? 'Product created.' : 'Product updated.')
+      setShowEditor(false); setLoading(true); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save product.')
+    } finally { setSaving(false) }
+  }
+
+  async function toggleOutOfStock(p: ProductItem) {
+    if (!csrfToken) return
+    try {
+      await apiRequest(`/api/admin/products/${p.id}/toggle-out-of-stock`, { method: 'POST' }, csrfToken)
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to toggle stock status.')
+    }
+  }
+
+  async function deleteProduct(p: ProductItem) {
+    if (!csrfToken || !window.confirm(`Delete “${p.name}”?`)) return
+    try {
+      await apiRequest<void>(`/api/admin/products/${p.id}`, { method: 'DELETE' }, csrfToken)
+      setNotice('Product deleted.'); setLoading(true); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete product.')
+    }
+  }
+
+  const selectedType = lookups?.productTypes.find((t) => t.id === Number(formProductTypeId))
+
+  return (
+    <AdminModuleShell
+      activeModule="Products"
+      title="Products & catalog"
+      eyebrow="CATALOG & STOCK"
+      session={session}
+      onSignOut={onSignOut}
+      onNavigate={onNavigate}
+      actions={<button className="primary-button" type="button" style={{ padding: '0 16px' }} onClick={openNew}>+ New product</button>}
+    >
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+
+      <section className="panel admin-panel">
+        <div className="admin-toolbar">
+          <form className="admin-filters" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(searchInput.trim()); setLoading(true) }}>
+            <input placeholder="Search SKU or name…" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+            <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(1); setLoading(true) }}>
+              <option value="">All categories</option>
+              {lookups?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <select value={stockFilter} onChange={(e) => { setStockFilter(e.target.value); setPage(1); setLoading(true) }}>
+              <option value="">All stock levels</option>
+              <option value="low">Low stock</option>
+              <option value="out">Out of stock</option>
+              <option value="in">In stock</option>
+            </select>
+            <button className="secondary-button" type="submit">Filter</button>
+          </form>
+          <span className="date-label">{data?.totalCount ?? 0} products</span>
+        </div>
+
+        {loading ? <p className="empty-state">Loading products…</p> : !data?.items.length ? <p className="empty-state">No products match.</p> : (
+          <>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Storefront Price</th><th>Status</th><th /></tr></thead>
+                <tbody>
+                  {data.items.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          {p.images[0]?.url ? <img className="thumb-sm" src={p.images[0].url} alt={p.name} /> : <div className="thumb-sm" />}
+                          <div><strong>{p.name}</strong><small>{p.sku} · {p.productTypeName}</small></div>
+                        </div>
+                      </td>
+                      <td>{p.categoryName}</td>
+                      <td>
+                        <span className={`badge ${p.quantityInStock <= 0 ? 'danger' : p.isBelowReorderLevel ? 'warn' : 'success'}`}>
+                          {p.quantityInStock} in stock
+                        </span>
+                      </td>
+                      <td>
+                        {p.storefrontPrice !== null ? currency.format(p.storefrontPrice) : '—'}
+                        {p.compareAtPrice !== null && <small>MRP {currency.format(p.compareAtPrice)}</small>}
+                      </td>
+                      <td>
+                        <span className={`badge ${p.isActive ? 'success' : ''}`}>{p.isActive ? 'Active' : 'Inactive'}</span>{' '}
+                        {p.isPublishedOnline && <span className="badge info">Online</span>}{' '}
+                        {p.isMarkedOutOfStock && <span className="badge danger">OOS Flag</span>}
+                      </td>
+                      <td className="row-actions">
+                        <button className="text-button" type="button" onClick={() => openEdit(p)}>Edit</button>
+                        <button className="text-button" type="button" onClick={() => void toggleOutOfStock(p)}>{p.isMarkedOutOfStock ? 'Unflag OOS' : 'Mark OOS'}</button>
+                        <button className="text-button danger-text" type="button" onClick={() => void deleteProduct(p)}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {data.totalPages > 1 && (
+              <nav className="category-pagination">
+                <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => { setPage((p) => p - 1); setLoading(true) }}>Previous</button>
+                <span>Page {page} of {data.totalPages}</span>
+                <button className="secondary-button" type="button" disabled={page >= data.totalPages} onClick={() => { setPage((p) => p + 1); setLoading(true) }}>Next</button>
+              </nav>
+            )}
+          </>
+        )}
+      </section>
+
+      {showEditor && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <form className="modal-card admin-form" onSubmit={(e) => void saveProduct(e)}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">{editingId === null ? 'NEW PRODUCT' : `EDIT #${editingId}`}</span><h2>{editingId === null ? 'Create product' : 'Edit product'}</h2></div>
+              <button className="text-button" type="button" onClick={() => setShowEditor(false)}>Close ✕</button>
+            </div>
+            <div className="admin-form-grid">
+              <label>SKU<input required value={sku} onChange={(e) => setSku(e.target.value)} /></label>
+              <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
+              <label>Product type
+                <select required value={formProductTypeId} onChange={(e) => setFormProductTypeId(e.target.value)}>
+                  <option value="">Select type</option>
+                  {lookups?.productTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+              <label>Category
+                <select required value={formCategoryId} onChange={(e) => setFormCategoryId(e.target.value)}>
+                  <option value="">Select category</option>
+                  {lookups?.categories
+                    .filter((c) => !formProductTypeId || c.productTypeId === Number(formProductTypeId))
+                    .map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label>Storefront price (₹)<input type="number" step="0.01" value={storefrontPrice} onChange={(e) => setStorefrontPrice(e.target.value)} /></label>
+              <label>Compare at price / MRP (₹)<input type="number" step="0.01" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} /></label>
+              <label>Reorder level<input type="number" min="0" value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} /></label>
+            </div>
+            <label>Description<textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+
+            {selectedType && selectedType.attributes.length > 0 && (
+              <div className="admin-stack" style={{ gap: '8px' }}>
+                <strong style={{ fontSize: '11px', color: '#536174' }}>Attributes ({selectedType.name})</strong>
+                <div className="admin-form-grid">
+                  {selectedType.attributes.map((attr) => (
+                    <label key={attr.id}>
+                      {attr.name}
+                      <input
+                        required={attr.isRequired}
+                        type={attr.dataType === 'Number' ? 'number' : 'text'}
+                        value={attrValues[attr.id] ?? attr.defaultValue ?? ''}
+                        onChange={(e) => setAttrValues((curr) => ({ ...curr, [attr.id]: e.target.value }))}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="row-actions">
+              <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
+              <label className="admin-check-label"><input type="checkbox" checked={isPublishedOnline} onChange={(e) => setIsPublishedOnline(e.target.checked)} /> Published online</label>
+              <label className="admin-check-label"><input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} /> Bestseller</label>
+              <label className="admin-check-label"><input type="checkbox" checked={isMarkedOutOfStock} onChange={(e) => setIsMarkedOutOfStock(e.target.checked)} /> Mark OOS</label>
+            </div>
+
+            {existingImages.length > 0 && (
+              <div className="row-actions">
+                {existingImages.map((img, i) => (
+                  <div key={img.url} style={{ textAlign: 'center' }}>
+                    <img className="thumb-sm" src={img.url} alt="" />
+                    <button className="text-button danger-text" type="button" style={{ display: 'block', fontSize: '10px' }} onClick={() => setExistingImages((curr) => curr.filter((_, idx) => idx !== i))}>Remove</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <label>Add photos<input type="file" multiple accept="image/*" onChange={(e) => setImageFiles(Array.from(e.target.files ?? []))} /></label>
+
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save product'}</button>
+              <button className="secondary-button" type="button" onClick={() => setShowEditor(false)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </AdminModuleShell>
+  )
+}
+
+export function BatchesScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [batches, setBatches] = useState<ProductBatch[]>([])
+  const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState<ProductBatch | null>(null)
+  const [sellingPrice, setSellingPrice] = useState('')
+  const [deliveryCharge, setDeliveryCharge] = useState('')
+  const [otherCharge, setOtherCharge] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<ProductBatch[]>('/api/admin/batches', { signal: controller.signal })
+      .then(setBatches)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Unable to load batches.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refreshKey])
+
+  function startEdit(b: ProductBatch) {
+    setEditing(b)
+    setSellingPrice(String(b.unitPrice))
+    setDeliveryCharge(String(b.deliveryCharge))
+    setOtherCharge(String(b.otherCharge))
+  }
+
+  async function savePricing(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !editing) return
+    setSaving(true); setError(null); setNotice(null)
+    try {
+      await apiRequest(`/api/admin/batches/${editing.id}/pricing`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          sellingPrice: Number(sellingPrice),
+          deliveryCharge: Number(deliveryCharge),
+          otherCharge: Number(otherCharge),
+        }),
+      }, csrfToken)
+      setNotice(`Updated pricing for batch ${editing.batchNumber}.`)
+      setEditing(null); setLoading(true); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update batch pricing.')
+    } finally { setSaving(false) }
+  }
+
+  const filtered = batches.filter((b) =>
+    !search || b.productItemName.toLowerCase().includes(search.toLowerCase()) || b.batchNumber.toLowerCase().includes(search.toLowerCase()) || b.productItemSku.toLowerCase().includes(search.toLowerCase()),
+  )
+
+  return (
+    <AdminModuleShell activeModule="Batches" title="Product batches" eyebrow="INVENTORY LOTS" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <div className="admin-two-col">
+        <section className="panel admin-panel">
+          <div className="admin-toolbar">
+            <div className="admin-filters"><input placeholder="Filter by product, SKU, or batch…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+            <span className="date-label">{filtered.length} batches</span>
+          </div>
+          {loading ? <p className="empty-state">Loading batches…</p> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Product</th><th>Batch</th><th>Qty (Rem / Pur)</th><th>Cost</th><th>Selling</th><th>Date</th><th /></tr></thead>
+                <tbody>
+                  {filtered.map((b) => (
+                    <tr key={b.id}>
+                      <td><strong>{b.productItemName}</strong><small>{b.productItemSku}</small></td>
+                      <td>{b.batchNumber}</td>
+                      <td><span className={`badge ${b.quantityRemaining > 0 ? 'success' : ''}`}>{b.quantityRemaining}</span> / {b.quantityPurchased}</td>
+                      <td>{currency.format(b.costPrice)}</td>
+                      <td>{currency.format(b.unitPrice)}</td>
+                      <td>{formatDate(b.purchaseDate)}</td>
+                      <td><button className="text-button" type="button" onClick={() => startEdit(b)}>Pricing</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <form className="panel admin-panel admin-form" onSubmit={(e) => void savePricing(e)}>
+          <div className="panel-heading"><div><span className="eyebrow">BATCH PRICING</span><h2>{editing ? editing.batchNumber : 'Select a batch'}</h2></div></div>
+          {editing ? (
+            <>
+              <p style={{ fontSize: '12px', color: '#536174', margin: 0 }}>{editing.productItemName} (Cost: {currency.format(editing.costPrice)})</p>
+              <label>Selling price (₹)<input type="number" step="0.01" required value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} /></label>
+              <label>Delivery charge (₹)<input type="number" step="0.01" required value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} /></label>
+              <label>Other charge (₹)<input type="number" step="0.01" required value={otherCharge} onChange={(e) => setOtherCharge(e.target.value)} /></label>
+              <div className="category-editor-actions">
+                <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save pricing'}</button>
+                <button className="secondary-button" type="button" onClick={() => setEditing(null)}>Cancel</button>
+              </div>
+            </>
+          ) : <p className="empty-state">Click “Pricing” on a batch to adjust its selling price and charges.</p>}
+        </form>
+      </div>
+    </AdminModuleShell>
+  )
+}
+
+export function StockCorrectionsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [corrections, setCorrections] = useState<StockCorrection[]>([])
+  const [batches, setBatches] = useState<ProductBatch[]>([])
+  const [batchId, setBatchId] = useState('')
+  const [direction, setDirection] = useState<'increase' | 'decrease'>('decrease')
+  const [qty, setQty] = useState('1')
+  const [reason, setReason] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<{ corrections: StockCorrection[]; batches: ProductBatch[] }>('/api/admin/stock-corrections', { signal: controller.signal })
+      .then((res) => { setCorrections(res.corrections); setBatches(res.batches) })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Unable to load stock corrections.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refreshKey])
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken) return
+    setSaving(true); setError(null); setNotice(null)
+    const magnitude = Math.abs(Number(qty))
+    const delta = direction === 'decrease' ? -magnitude : magnitude
+    try {
+      await apiRequest('/api/admin/stock-corrections', {
+        method: 'POST',
+        body: JSON.stringify({ productBatchId: Number(batchId), quantityDelta: delta, reason, correctionDate: new Date().toISOString() }),
+      }, csrfToken)
+      setNotice('Stock correction recorded.'); setQty('1'); setReason(''); setLoading(true); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to record stock correction.')
+    } finally { setSaving(false) }
+  }
+
+  return (
+    <AdminModuleShell activeModule="StockCorrections" title="Stock corrections" eyebrow="INVENTORY ADJUSTMENTS" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <div className="admin-two-col">
+        <section className="panel admin-panel">
+          <div className="admin-toolbar"><h2>Correction history ({corrections.length})</h2></div>
+          {loading ? <p className="empty-state">Loading history…</p> : corrections.length === 0 ? <p className="empty-state">No corrections recorded.</p> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Date</th><th>Product / Batch</th><th>Delta</th><th>After</th><th>Reason</th></tr></thead>
+                <tbody>
+                  {corrections.map((c) => (
+                    <tr key={c.id}>
+                      <td>{formatDate(c.correctionDate)}</td>
+                      <td><strong>{c.productItemName}</strong><small>{c.batchNumber}</small></td>
+                      <td><span className={`badge ${c.quantityDelta >= 0 ? 'success' : 'danger'}`}>{c.quantityDelta > 0 ? `+${c.quantityDelta}` : c.quantityDelta}</span></td>
+                      <td>{c.quantityAfter}</td>
+                      <td>{c.reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <form className="panel admin-panel admin-form" onSubmit={(e) => void submit(e)}>
+          <div className="panel-heading"><div><span className="eyebrow">ADJUST STOCK</span><h2>Record correction</h2></div></div>
+          <label>Batch
+            <select required value={batchId} onChange={(e) => setBatchId(e.target.value)}>
+              <option value="">Select batch</option>
+              {batches.map((b) => <option key={b.id} value={b.id}>{b.productItemName} — {b.batchNumber} (Rem: {b.quantityRemaining})</option>)}
+            </select>
+          </label>
+          <div className="admin-form-grid">
+            <label>Direction<select value={direction} onChange={(e) => setDirection(e.target.value === 'increase' ? 'increase' : 'decrease')}><option value="decrease">Decrease (-)</option><option value="increase">Increase (+)</option></select></label>
+            <label>Quantity<input type="number" min="1" required value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+          </div>
+          <label>Reason<textarea required rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+          <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Apply correction'}</button>
+        </form>
+      </div>
+    </AdminModuleShell>
+  )
+}
+
+export function CombosScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [combos, setCombos] = useState<ProductCombo[]>([])
+  const [products, setProducts] = useState<{ id: number; name: string; sku: string; storefrontPrice: number | null }[]>([])
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [comboPrice, setComboPrice] = useState('')
+  const [displayOrder, setDisplayOrder] = useState('0')
+  const [isActive, setIsActive] = useState(true)
+  const [imageUrl, setImageUrl] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [items, setItems] = useState<ComboItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<{ combos: ProductCombo[]; products: { id: number; name: string; sku: string; storefrontPrice: number | null }[] }>('/api/admin/combos', { signal: controller.signal })
+      .then((res) => { setCombos(res.combos); setProducts(res.products) })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Unable to load combos.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [refreshKey])
+
+  function resetForm() {
+    setEditingId(null); setName(''); setDescription(''); setComboPrice(''); setDisplayOrder(String(combos.length))
+    setIsActive(true); setImageUrl(''); setImageFile(null); setItems([])
+  }
+
+  function startEdit(c: ProductCombo) {
+    setEditingId(c.id); setName(c.name); setDescription(c.description ?? '')
+    setComboPrice(String(c.comboPrice)); setDisplayOrder(String(c.displayOrder))
+    setIsActive(c.isActive); setImageUrl(c.imageUrl ?? ''); setImageFile(null)
+    setItems(c.items.map((it) => ({ productItemId: it.productItemId, quantity: it.quantity })))
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken) return
+    setSaving(true); setError(null); setNotice(null)
+    const body = new FormData()
+    body.set('Name', name); body.set('Description', description); body.set('ComboPrice', comboPrice)
+    body.set('DisplayOrder', displayOrder); body.set('IsActive', String(isActive))
+    body.set('ImageUrl', imageUrl); body.set('ItemsJson', JSON.stringify(items))
+    if (imageFile) body.set('ImageFile', imageFile)
+    try {
+      await apiRequest(
+        editingId === null ? '/api/admin/combos' : `/api/admin/combos/${editingId}`,
+        { method: editingId === null ? 'POST' : 'PUT', body },
+        csrfToken,
+      )
+      setNotice(editingId === null ? 'Combo created.' : 'Combo updated.')
+      resetForm(); setLoading(true); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save combo.')
+    } finally { setSaving(false) }
+  }
+
+  async function deleteCombo(c: ProductCombo) {
+    if (!csrfToken || !window.confirm(`Delete combo “${c.name}”?`)) return
+    try {
+      await apiRequest<void>(`/api/admin/combos/${c.id}`, { method: 'DELETE' }, csrfToken)
+      setNotice('Combo deleted.'); setLoading(true); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete combo.')
+    }
+  }
+
+  return (
+    <AdminModuleShell activeModule="Combos" title="Product combos" eyebrow="BUNDLES & SETS" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <div className="admin-two-col">
+        <section className="panel admin-panel">
+          <div className="admin-toolbar">
+            <h2>{combos.length} combos</h2>
+            <button className="secondary-button" type="button" onClick={resetForm}>New combo</button>
+          </div>
+          {loading ? <p className="empty-state">Loading combos…</p> : combos.length === 0 ? <p className="empty-state">No combos created.</p> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Combo</th><th>Price</th><th>Items</th><th>Status</th><th /></tr></thead>
+                <tbody>
+                  {combos.map((c) => (
+                    <tr key={c.id}>
+                      <td><strong>{c.name}</strong><small>Saves {currency.format(c.savings)}</small></td>
+                      <td>{currency.format(c.comboPrice)}</td>
+                      <td>{c.items.length}</td>
+                      <td><span className={`badge ${c.isActive ? 'success' : ''}`}>{c.isActive ? 'Active' : 'Inactive'}</span></td>
+                      <td className="row-actions">
+                        <button className="text-button" type="button" onClick={() => startEdit(c)}>Edit</button>
+                        <button className="text-button danger-text" type="button" onClick={() => void deleteCombo(c)}>Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <form className="panel admin-panel admin-form" onSubmit={(e) => void save(e)}>
+          <div className="panel-heading"><div><span className="eyebrow">{editingId === null ? 'NEW COMBO' : `EDITING #${editingId}`}</span><h2>{editingId === null ? 'Create combo' : 'Edit combo'}</h2></div></div>
+          <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label>Description<textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+          <div className="admin-form-grid">
+            <label>Combo price (₹)<input type="number" step="0.01" required value={comboPrice} onChange={(e) => setComboPrice(e.target.value)} /></label>
+            <label>Display order<input type="number" value={displayOrder} onChange={(e) => setDisplayOrder(e.target.value)} /></label>
+          </div>
+          <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
+          {imageUrl && <img className="category-image-preview" src={imageUrl} alt="Combo" />}
+          <label>Combo image<input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] ?? null)} /></label>
+          <div className="attribute-editor-heading">
+            <strong>Included products</strong>
+            <button className="text-button" type="button" onClick={() => setItems((c) => [...c, { productItemId: products[0]?.id ?? 0, quantity: 1 }])}>+ Add item</button>
+          </div>
+          {items.map((item, idx) => (
+            <div key={idx} className="line-item-row" style={{ gridTemplateColumns: '2fr 80px auto' }}>
+              <select value={item.productItemId} onChange={(e) => setItems((c) => c.map((x, i) => i === idx ? { ...x, productItemId: Number(e.target.value) } : x))}>
+                {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
+              </select>
+              <input type="number" min="1" value={item.quantity} onChange={(e) => setItems((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
+              <button className="text-button danger-text" type="button" onClick={() => setItems((c) => c.filter((_, i) => i !== idx))}>✕</button>
+            </div>
+          ))}
+          <div className="category-editor-actions">
+            <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save combo'}</button>
+            {editingId !== null && <button className="secondary-button" type="button" onClick={resetForm}>Cancel</button>}
+          </div>
+        </form>
+      </div>
+    </AdminModuleShell>
+  )
+}
