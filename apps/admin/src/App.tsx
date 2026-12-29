@@ -31,7 +31,6 @@ import {
 import {
   BankTransactionsScreen,
   ExpensesScreen,
-  PartnersScreen,
   PurchaseOrdersScreen,
   ReportsScreen,
 } from './pages/ProcurementFinanceScreens'
@@ -184,9 +183,6 @@ function App() {
               {submitting ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
-          <p className="login-footnote">
-            <button className="text-button" type="button" onClick={() => navigate('/superadmin')}>SuperAdmin Console →</button>
-          </p>
         </section>
       </main>
     )
@@ -228,9 +224,6 @@ function App() {
   }
   if (pathname === '/purchase-orders' && session.modules.includes('PurchaseOrders')) {
     return <PurchaseOrdersScreen {...screenProps} />
-  }
-  if (pathname === '/partners' && session.modules.includes('Partners')) {
-    return <PartnersScreen {...screenProps} />
   }
   if (pathname === '/expenses' && session.modules.includes('Expenses')) {
     return <ExpensesScreen {...screenProps} />

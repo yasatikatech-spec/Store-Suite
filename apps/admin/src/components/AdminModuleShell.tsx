@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { AdminSession } from '../types'
+
+const FONT_SIZE_STORAGE_KEY = 'store-suite.admin.font-size'
+const FONT_SIZE_OPTIONS = ['0.9', '1', '1.1', '1.2'] as const
+type FontSizeScale = (typeof FONT_SIZE_OPTIONS)[number]
+
+function getSavedFontSize(): FontSizeScale {
+  const savedValue = window.localStorage.getItem(FONT_SIZE_STORAGE_KEY)
+  return FONT_SIZE_OPTIONS.find((option) => option === savedValue) ?? '1'
+}
 
 type NavItem = {
   key: string
@@ -45,7 +54,6 @@ const NAV_GROUPS: NavGroup[] = [
     caption: 'PROCUREMENT & FINANCE',
     items: [
       { key: 'PurchaseOrders', moduleKey: 'PurchaseOrders', label: 'Purchase orders', href: '/purchase-orders', icon: '⬒' },
-      { key: 'Partners', moduleKey: 'Partners', label: 'Partners', href: '/partners', icon: '⇄' },
       { key: 'Expenses', moduleKey: 'Expenses', label: 'Expenses', href: '/expenses', icon: '⊖' },
       { key: 'BankTransactions', moduleKey: 'BankTransactions', label: 'Bank ledger', href: '/bank-transactions', icon: '🏛' },
     ],
@@ -91,6 +99,13 @@ export function AdminModuleShell({
   actions?: ReactNode
   children: ReactNode
 }) {
+  const [fontSize, setFontSize] = useState<FontSizeScale>(getSavedFontSize)
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--admin-font-scale', fontSize)
+    window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, fontSize)
+  }, [fontSize])
+
   return (
     <div className="admin-shell">
       <aside className="sidebar">
@@ -148,7 +163,25 @@ export function AdminModuleShell({
             <span className="eyebrow">{eyebrow}</span>
             <h1>{title}</h1>
           </div>
-          {actions && <div className="topbar-actions">{actions}</div>}
+          <div className="topbar-actions">
+            <label className="font-size-control">
+              <span>Text size</span>
+              <select
+                aria-label="Text size"
+                value={fontSize}
+                onChange={(event) => {
+                  const selectedSize = FONT_SIZE_OPTIONS.find((option) => option === event.target.value)
+                  if (selectedSize) setFontSize(selectedSize)
+                }}
+              >
+                <option value="0.9">Small</option>
+                <option value="1">Default</option>
+                <option value="1.1">Large</option>
+                <option value="1.2">Extra large</option>
+              </select>
+            </label>
+            {actions}
+          </div>
         </header>
         {children}
       </main>

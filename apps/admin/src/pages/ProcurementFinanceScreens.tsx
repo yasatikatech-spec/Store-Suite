@@ -34,24 +34,6 @@ type PagedPOs = {
   totalPages: number
 }
 
-type PartnerSummary = {
-  partnerId: number
-  partnerName: string
-  isActive: boolean
-  defaultPurchaseSharePercent: number
-  totalInvested: number
-  totalSaleCostRecovered: number
-  totalProfitEarned: number
-  totalWithdrawn: number
-  cashInHand: number
-}
-
-type WalletDto = {
-  totalBalance: number
-  pendingCredit: number
-  cashBalance: number
-}
-
 type Expense = {
   id: number
   expenseCategoryId: number
@@ -276,130 +258,6 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
           </form>
         </div>
       )}
-    </AdminModuleShell>
-  )
-}
-
-export function PartnersScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
-  const [summaries, setSummaries] = useState<PartnerSummary[]>([])
-  const [wallet, setWallet] = useState<WalletDto | null>(null)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [share, setShare] = useState('50')
-  const [withdrawPartnerId, setWithdrawPartnerId] = useState('')
-  const [withdrawAmount, setWithdrawAmount] = useState('')
-  const [withdrawNotes, setWithdrawNotes] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    apiRequest<{ summaries: PartnerSummary[]; wallet: WalletDto }>('/api/admin/partners', { signal: controller.signal })
-      .then((res) => {
-        setSummaries(res.summaries)
-        setWallet(res.wallet)
-        if (!withdrawPartnerId && res.summaries[0]) setWithdrawPartnerId(String(res.summaries[0].partnerId))
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        setError(err instanceof Error ? err.message : 'Unable to load partners.')
-      })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => controller.abort()
-  }, [refreshKey, withdrawPartnerId])
-
-  async function createPartner(e: FormEvent) {
-    e.preventDefault()
-    if (!csrfToken) return
-    setSaving(true); setError(null); setNotice(null)
-    try {
-      await apiRequest('/api/admin/partners', {
-        method: 'POST',
-        body: JSON.stringify({ name, email: email || null, defaultPurchaseSharePercent: Number(share) || 0, isActive: true }),
-      }, csrfToken)
-      setNotice('Partner created.'); setName(''); setEmail(''); setRefreshKey((k) => k + 1)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create partner.')
-    } finally { setSaving(false) }
-  }
-
-  async function recordWithdrawal(e: FormEvent) {
-    e.preventDefault()
-    if (!csrfToken) return
-    setSaving(true); setError(null); setNotice(null)
-    try {
-      await apiRequest('/api/admin/partners/withdrawals', {
-        method: 'POST',
-        body: JSON.stringify({
-          partnerId: Number(withdrawPartnerId),
-          amount: Number(withdrawAmount),
-          withdrawalDate: new Date().toISOString(),
-          notes: withdrawNotes || null,
-        }),
-      }, csrfToken)
-      setNotice('Withdrawal recorded.'); setWithdrawAmount(''); setWithdrawNotes(''); setRefreshKey((k) => k + 1)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Withdrawal failed.')
-    } finally { setSaving(false) }
-  }
-
-  return (
-    <AdminModuleShell activeModule="Partners" title="Partners & wallet" eyebrow="EQUITY & FINANCE" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
-      {error && <p className="notice error-notice" role="alert">{error}</p>}
-      {notice && <p className="notice success-notice" role="status">{notice}</p>}
-      {wallet && (
-        <div className="kpi-strip" style={{ marginBottom: '16px' }}>
-          <div className="kpi-box"><span>Wallet cash balance</span><strong>{currency.format(wallet.cashBalance)}</strong></div>
-          <div className="kpi-box"><span>Pending credit</span><strong>{currency.format(wallet.pendingCredit)}</strong></div>
-          <div className="kpi-box"><span>Total wallet value</span><strong>{currency.format(wallet.totalBalance)}</strong></div>
-        </div>
-      )}
-      <div className="admin-two-col">
-        <section className="panel admin-panel">
-          <div className="admin-toolbar"><h2>Partner ledger ({summaries.length})</h2></div>
-          {loading ? <p className="empty-state">Loading partners…</p> : (
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead><tr><th>Partner</th><th>Share %</th><th>Invested</th><th>Recovered</th><th>Profit</th><th>Withdrawn</th><th>Cash in Hand</th></tr></thead>
-                <tbody>
-                  {summaries.map((p) => (
-                    <tr key={p.partnerId}>
-                      <td><strong>{p.partnerName}</strong></td>
-                      <td>{p.defaultPurchaseSharePercent}%</td>
-                      <td>{currency.format(p.totalInvested)}</td>
-                      <td>{currency.format(p.totalSaleCostRecovered)}</td>
-                      <td>{currency.format(p.totalProfitEarned)}</td>
-                      <td>{currency.format(p.totalWithdrawn)}</td>
-                      <td><strong>{currency.format(p.cashInHand)}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-        <div className="admin-stack">
-          <form className="panel admin-panel admin-form" onSubmit={(e) => void recordWithdrawal(e)}>
-            <div className="panel-heading"><div><span className="eyebrow">PAYOUT</span><h2>Record withdrawal</h2></div></div>
-            <label>Partner<select required value={withdrawPartnerId} onChange={(e) => setWithdrawPartnerId(e.target.value)}>{summaries.map((p) => <option key={p.partnerId} value={p.partnerId}>{p.partnerName} (Avail: {currency.format(p.cashInHand)})</option>)}</select></label>
-            <label>Amount (₹)<input type="number" step="0.01" min="0.01" required value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} /></label>
-            <label>Notes<input value={withdrawNotes} onChange={(e) => setWithdrawNotes(e.target.value)} /></label>
-            <button className="primary-button" type="submit" disabled={saving}>Record withdrawal</button>
-          </form>
-          <form className="panel admin-panel admin-form" onSubmit={(e) => void createPartner(e)}>
-            <div className="panel-heading"><div><span className="eyebrow">NEW PARTNER</span><h2>Add partner</h2></div></div>
-            <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
-            <div className="admin-form-grid">
-              <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-              <label>Default share %<input type="number" step="0.01" min="0" max="100" value={share} onChange={(e) => setShare(e.target.value)} /></label>
-            </div>
-            <button className="secondary-button" type="submit" disabled={saving}>Add partner</button>
-          </form>
-        </div>
-      </div>
     </AdminModuleShell>
   )
 }
@@ -635,7 +493,7 @@ export function BankTransactionsScreen({ csrfToken, session, onSignOut, onNaviga
   )
 }
 
-type ReportTab = 'stock' | 'sales' | 'purchases' | 'profit-loss' | 'cash-flow' | 'partner-shares'
+type ReportTab = 'stock' | 'sales' | 'purchases' | 'profit-loss' | 'cash-flow'
 
 export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
   const [tab, setTab] = useState<ReportTab>('stock')
@@ -680,7 +538,6 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
             ['purchases', 'Purchases'],
             ['profit-loss', 'Profit & Loss'],
             ['cash-flow', 'Cash Flow'],
-            ['partner-shares', 'Partner Shares'],
           ] as [ReportTab, string][]).map(([key, label]) => (
             <button key={key} type="button" className={`tab-btn${tab === key ? ' active' : ''}`} onClick={() => { setTab(key); setLoading(true); setError(null) }}>{label}</button>
           ))}
@@ -688,8 +545,8 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
         {tab !== 'stock' && (
           <div className="admin-toolbar">
             <div className="admin-filters">
-              <label style={{ fontSize: '11px', color: '#536174' }}>From <input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setLoading(true) }} /></label>
-              <label style={{ fontSize: '11px', color: '#536174' }}>To <input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setLoading(true) }} /></label>
+              <label style={{ fontSize: '0.6875rem', color: '#536174' }}>From <input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setLoading(true) }} /></label>
+              <label style={{ fontSize: '0.6875rem', color: '#536174' }}>To <input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setLoading(true) }} /></label>
             </div>
           </div>
         )}

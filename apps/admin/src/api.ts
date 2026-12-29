@@ -53,20 +53,59 @@ export function setTenantSlug(slug: string): void {
   }
 }
 
+let latestAdminCsrfToken: string | null = null
+let latestSuperAdminCsrfToken: string | null = null
+
+async function refreshCsrfToken(path: string): Promise<string> {
+  const isSuperAdmin = path.startsWith('/api/superadmin')
+  const endpoint = isSuperAdmin ? '/api/superadmin/auth/antiforgery' : '/api/auth/antiforgery'
+  const response = await fetch(endpoint, { credentials: 'include' })
+  if (!response.ok) {
+    throw new ApiError(`Request failed (${response.status}).`, response.status)
+  }
+  const data = (await response.json()) as { requestToken: string }
+  if (isSuperAdmin) {
+    latestSuperAdminCsrfToken = data.requestToken
+  } else {
+    latestAdminCsrfToken = data.requestToken
+  }
+  return data.requestToken
+}
+
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
   requestToken?: string | null,
 ): Promise<T> {
-  const headers = new Headers(init.headers)
-  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
-  if (requestToken) headers.set('X-XSRF-TOKEN', requestToken)
-  if (!path.startsWith('/api/superadmin')) {
-    const slug = getTenantSlug()
-    if (slug && !headers.has('X-Tenant-Slug')) headers.set('X-Tenant-Slug', slug)
+  const isSuperAdmin = path.startsWith('/api/superadmin')
+  const send = async (token: string | null | undefined) => {
+    const headers = new Headers(init.headers)
+    if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+    if (token) headers.set('X-XSRF-TOKEN', token)
+    if (!isSuperAdmin) {
+      const slug = getTenantSlug()
+      if (slug && !headers.has('X-Tenant-Slug')) headers.set('X-Tenant-Slug', slug)
+    }
+    return fetch(path, { ...init, headers, credentials: 'include' })
   }
 
-  const response = await fetch(path, { ...init, headers, credentials: 'include' })
+  const cachedToken = isSuperAdmin ? latestSuperAdminCsrfToken : latestAdminCsrfToken
+  const effectiveToken = requestToken ? (cachedToken ?? requestToken) : requestToken
+  let response = await send(effectiveToken)
+
+  if (!response.ok && response.status === 400 && requestToken) {
+    let problem: ApiProblem = {}
+    try {
+      problem = (await response.clone().json()) as ApiProblem
+    } catch {
+      // ignore parse failure here; handled below
+    }
+    if (problem.title === 'Invalid anti-forgery token') {
+      const freshToken = await refreshCsrfToken(path)
+      response = await send(freshToken)
+    }
+  }
+
   if (!response.ok) {
     let problem: ApiProblem = {}
     try {

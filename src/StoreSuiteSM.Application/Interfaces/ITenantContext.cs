@@ -7,7 +7,8 @@ public sealed record TenantInfo(
     string? CustomDomain,
     string ConnectionString,
     string PlanName,
-    bool IsActive);
+    bool IsActive,
+    IReadOnlyList<string>? AllowedModules = null);
 
 public interface ITenantContext
 {

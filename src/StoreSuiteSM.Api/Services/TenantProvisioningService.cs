@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ public interface ITenantProvisioningService
     Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> UpdateTenantAsync(
         int id, UpdateTenantRequest request, CancellationToken cancellationToken = default);
     Task<(bool Succeeded, string? Error)> MigrateTenantAsync(int id, CancellationToken cancellationToken = default);
+    Task MigrateAllTenantsAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record TenantSummaryDto(
@@ -26,7 +28,10 @@ public sealed record TenantSummaryDto(
     string Name,
     string Slug,
     string? CustomDomain,
+    int? SubscriptionPlanId,
     string PlanName,
+    string SubscriptionStatus,
+    DateTime? SubscriptionExpiresAt,
     bool IsActive,
     string DatabaseName,
     DateTime CreatedAt);
@@ -38,18 +43,25 @@ public sealed record CreateTenantRequest(
     string AdminEmail,
     string AdminPassword,
     string? CustomDomain = null,
-    string? ConnectionString = null);
+    string? ConnectionString = null,
+    int? SubscriptionPlanId = null,
+    string? SubscriptionStatus = null,
+    DateTime? SubscriptionExpiresAt = null);
 
 public sealed record UpdateTenantRequest(
     string Name,
     string PlanName,
     string? CustomDomain,
-    bool IsActive);
+    bool IsActive,
+    int? SubscriptionPlanId = null,
+    string? SubscriptionStatus = null,
+    DateTime? SubscriptionExpiresAt = null);
 
 public sealed partial class TenantProvisioningService(
     MasterDbContext masterDb,
     IServiceScopeFactory scopeFactory,
-    IConfiguration configuration) : ITenantProvisioningService
+    IConfiguration configuration,
+    ILogger<TenantProvisioningService> logger) : ITenantProvisioningService
 {
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$")]
     private static partial Regex SlugRegex();
@@ -58,6 +70,7 @@ public sealed partial class TenantProvisioningService(
     {
         var tenants = await masterDb.Tenants
             .AsNoTracking()
+            .Include(t => t.SubscriptionPlan)
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -81,6 +94,8 @@ public sealed partial class TenantProvisioningService(
         if (await masterDb.Tenants.AnyAsync(t => t.Slug == slug, cancellationToken))
             return (false, $"A company with slug '{slug}' already exists.", null);
 
+        var plan = await ResolvePlanAsync(request.SubscriptionPlanId, request.PlanName, cancellationToken);
+
         var connectionString = string.IsNullOrWhiteSpace(request.ConnectionString)
             ? BuildTenantConnectionString(slug)
             : request.ConnectionString.Trim();
@@ -100,11 +115,13 @@ public sealed partial class TenantProvisioningService(
             Slug = slug,
             CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant(),
             ConnectionString = connectionString,
-            PlanName = string.IsNullOrWhiteSpace(request.PlanName) ? "Starter" : request.PlanName.Trim(),
+            SubscriptionPlanId = plan?.Id,
+            PlanName = plan?.Name ?? (string.IsNullOrWhiteSpace(request.PlanName) ? "Basic" : request.PlanName.Trim()),
+            SubscriptionStatus = string.IsNullOrWhiteSpace(request.SubscriptionStatus) ? "Active" : request.SubscriptionStatus.Trim(),
+            SubscriptionExpiresAt = request.SubscriptionExpiresAt,
             IsActive = true
         };
 
-        // Provision schema, roles, permissions, store settings, and initial admin user in the new tenant DB
         using (var scope = scopeFactory.CreateScope())
         {
             var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
@@ -157,8 +174,13 @@ public sealed partial class TenantProvisioningService(
         var tenant = await masterDb.Tenants.FindAsync([id], cancellationToken);
         if (tenant is null) return (false, "Company not found.", null);
 
+        var plan = await ResolvePlanAsync(request.SubscriptionPlanId, request.PlanName, cancellationToken);
+
         tenant.Name = request.Name.Trim();
-        tenant.PlanName = string.IsNullOrWhiteSpace(request.PlanName) ? tenant.PlanName : request.PlanName.Trim();
+        tenant.SubscriptionPlanId = plan?.Id ?? tenant.SubscriptionPlanId;
+        tenant.PlanName = plan?.Name ?? (string.IsNullOrWhiteSpace(request.PlanName) ? tenant.PlanName : request.PlanName.Trim());
+        tenant.SubscriptionStatus = string.IsNullOrWhiteSpace(request.SubscriptionStatus) ? tenant.SubscriptionStatus : request.SubscriptionStatus.Trim();
+        tenant.SubscriptionExpiresAt = request.SubscriptionExpiresAt;
         tenant.CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant();
         tenant.IsActive = request.IsActive;
         tenant.UpdatedAt = DateTime.UtcNow;
@@ -181,6 +203,41 @@ public sealed partial class TenantProvisioningService(
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await dbContext.Database.MigrateAsync(cancellationToken);
         return (true, null);
+    }
+
+    public async Task MigrateAllTenantsAsync(CancellationToken cancellationToken = default)
+    {
+        var tenantIds = await masterDb.Tenants
+            .AsNoTracking()
+            .Select(t => new { t.Id, t.Slug })
+            .ToListAsync(cancellationToken);
+
+        foreach (var tenant in tenantIds)
+        {
+            try
+            {
+                await MigrateTenantAsync(tenant.Id, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to apply automatic migrations for tenant {TenantSlug} (Id: {TenantId}).", tenant.Slug, tenant.Id);
+            }
+        }
+    }
+
+    private async Task<SubscriptionPlan?> ResolvePlanAsync(int? planId, string? planName, CancellationToken ct)
+    {
+        if (planId.HasValue)
+        {
+            return await masterDb.SubscriptionPlans.FirstOrDefaultAsync(p => p.Id == planId.Value, ct);
+        }
+        if (!string.IsNullOrWhiteSpace(planName))
+        {
+            var normalized = planName.Trim().ToLowerInvariant();
+            return await masterDb.SubscriptionPlans.FirstOrDefaultAsync(
+                p => p.Code.ToLower() == normalized || p.Name.ToLower() == normalized, ct);
+        }
+        return await masterDb.SubscriptionPlans.OrderBy(p => p.SortOrder).FirstOrDefaultAsync(ct);
     }
 
     private string BuildTenantConnectionString(string slug)
@@ -219,6 +276,60 @@ public sealed partial class TenantProvisioningService(
             await using var createCmd = new NpgsqlCommand($"CREATE DATABASE \"{safeDbName}\"", conn);
             await createCmd.ExecuteNonQueryAsync(cancellationToken);
         }
+    }
+
+    public static async Task SeedDefaultPlansAsync(MasterDbContext masterDb)
+    {
+        if (await masterDb.SubscriptionPlans.AnyAsync()) return;
+
+        var basicModules = new[]
+        {
+            AppModule.Dashboard, AppModule.ProductTypes, AppModule.Categories,
+            AppModule.Products, AppModule.Batches, AppModule.Sales, AppModule.StockAlerts
+        };
+
+        var standardModules = basicModules.Concat(new[]
+        {
+            AppModule.PurchaseOrders, AppModule.StockCorrections, AppModule.Expenses,
+            AppModule.Reports, AppModule.Banners, AppModule.Coupons,
+            AppModule.Reviews, AppModule.FeedbackPhotos, AppModule.Combos
+        }).Distinct().ToArray();
+
+        var premiumModules = AppModule.All.Select(m => m.Key).ToArray();
+
+        masterDb.SubscriptionPlans.AddRange(
+            new SubscriptionPlan
+            {
+                Code = "Basic",
+                Name = "Basic",
+                Description = "Essential POS, catalog, batch stock & alerts for small stores.",
+                MonthlyPrice = 999m,
+                IsActive = true,
+                SortOrder = 1,
+                EnabledModulesJson = JsonSerializer.Serialize(basicModules)
+            },
+            new SubscriptionPlan
+            {
+                Code = "Standard",
+                Name = "Standard",
+                Description = "Full inventory, purchase orders, expenses, reports & storefront marketing.",
+                MonthlyPrice = 2499m,
+                IsActive = true,
+                SortOrder = 2,
+                EnabledModulesJson = JsonSerializer.Serialize(standardModules)
+            },
+            new SubscriptionPlan
+            {
+                Code = "Premium",
+                Name = "Premium",
+                Description = "Complete suite including Partner equity/wallet, Bank ledger & Role access.",
+                MonthlyPrice = 4999m,
+                IsActive = true,
+                SortOrder = 3,
+                EnabledModulesJson = JsonSerializer.Serialize(premiumModules)
+            });
+
+        await masterDb.SaveChangesAsync();
     }
 
     public static async Task SeedRolesAndPermissionsAsync(
@@ -289,7 +400,10 @@ public sealed partial class TenantProvisioningService(
             tenant.Name,
             tenant.Slug,
             tenant.CustomDomain,
-            tenant.PlanName,
+            tenant.SubscriptionPlanId,
+            tenant.SubscriptionPlan?.Name ?? tenant.PlanName,
+            tenant.SubscriptionStatus,
+            tenant.SubscriptionExpiresAt,
             tenant.IsActive,
             dbName,
             tenant.CreatedAt);

@@ -14,17 +14,29 @@ public class RolePermissionService : IRolePermissionService
     private readonly ApplicationDbContext _context;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ITenantContext _tenantContext;
 
-    public RolePermissionService(ApplicationDbContext context, RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager)
+    public RolePermissionService(
+        ApplicationDbContext context,
+        RoleManager<IdentityRole> roleManager,
+        UserManager<ApplicationUser> userManager,
+        ITenantContext tenantContext)
     {
         _context = context;
         _roleManager = roleManager;
         _userManager = userManager;
+        _tenantContext = tenantContext;
     }
 
     public async Task<bool> HasAccessAsync(ClaimsPrincipal user, string moduleKey)
     {
         if (user.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        if (_tenantContext.CurrentTenant?.AllowedModules is { Count: > 0 } allowedModules
+            && !allowedModules.Contains(moduleKey, StringComparer.OrdinalIgnoreCase))
         {
             return false;
         }

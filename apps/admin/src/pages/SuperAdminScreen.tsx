@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, apiRequest, formatDate, setTenantSlug } from '../api'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ApiError, apiRequest, currency, formatDate, setTenantSlug } from '../api'
 
 type SuperAdminSession = {
   email: string
@@ -11,10 +11,29 @@ type TenantSummary = {
   name: string
   slug: string
   customDomain: string | null
+  subscriptionPlanId: number | null
   planName: string
+  subscriptionStatus: string
+  subscriptionExpiresAt: string | null
   isActive: boolean
   databaseName: string
   createdAt: string
+}
+
+type SubscriptionPlan = {
+  id: number
+  code: string
+  name: string
+  description: string | null
+  monthlyPrice: number
+  isActive: boolean
+  sortOrder: number
+  enabledModules: string[]
+}
+
+type ModuleOption = {
+  key: string
+  displayName: string
 }
 
 export function SuperAdminScreen({
@@ -31,20 +50,46 @@ export function SuperAdminScreen({
   const [loginError, setLoginError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  const [tab, setTab] = useState<'companies' | 'create-company' | 'plans'>('companies')
   const [tenants, setTenants] = useState<TenantSummary[]>([])
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([])
+  const [modules, setModules] = useState<ModuleOption[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
+  // New company form
   const [companyName, setCompanyName] = useState('')
   const [slug, setSlug] = useState('')
-  const [planName, setPlanName] = useState('Starter')
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('')
+  const [subscriptionStatus, setSubscriptionStatus] = useState('Active')
+  const [subscriptionExpiresAt, setSubscriptionExpiresAt] = useState('')
   const [customDomain, setCustomDomain] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [adminPassword, setAdminPassword] = useState('')
   const [connectionString, setConnectionString] = useState('')
   const [creating, setCreating] = useState(false)
+
+  // Edit company subscription modal
+  const [editingTenant, setEditingTenant] = useState<TenantSummary | null>(null)
+  const [editPlanId, setEditPlanId] = useState<string>('')
+  const [editSubStatus, setEditSubStatus] = useState('Active')
+  const [editExpiresAt, setEditExpiresAt] = useState('')
+  const [savingTenant, setSavingTenant] = useState(false)
+
+  // Plan editor
+  const [editingPlanId, setEditingPlanId] = useState<number | null>(null)
+  const [planCode, setPlanCode] = useState('')
+  const [planName, setPlanName] = useState('')
+  const [planDesc, setPlanDesc] = useState('')
+  const [planPrice, setPlanPrice] = useState('0')
+  const [planSort, setPlanSort] = useState('1')
+  const [planActive, setPlanActive] = useState(true)
+  const [planModules, setPlanModules] = useState<string[]>([])
+  const [savingPlan, setSavingPlan] = useState(false)
+  const planFormRef = useRef<HTMLFormElement>(null)
+  const planNameInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -66,15 +111,25 @@ export function SuperAdminScreen({
   useEffect(() => {
     if (!session) return
     const controller = new AbortController()
-    apiRequest<TenantSummary[]>('/api/superadmin/tenants', { signal: controller.signal })
-      .then(setTenants)
+    Promise.all([
+      apiRequest<TenantSummary[]>('/api/superadmin/tenants', { signal: controller.signal }),
+      apiRequest<{ plans: SubscriptionPlan[]; modules: ModuleOption[] }>('/api/superadmin/plans', { signal: controller.signal }),
+    ])
+      .then(([tenantList, planData]) => {
+        setTenants(tenantList)
+        setPlans(planData.plans)
+        setModules(planData.modules)
+        if (!selectedPlanId && planData.plans[0]) {
+          setSelectedPlanId(String(planData.plans[0].id))
+        }
+      })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return
-        setError(err instanceof Error ? err.message : 'Unable to load companies.')
+        setError(err instanceof Error ? err.message : 'Unable to load SuperAdmin data.')
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [session, refreshKey])
+  }, [session, refreshKey, selectedPlanId])
 
   async function login(e: FormEvent) {
     e.preventDefault()
@@ -105,6 +160,7 @@ export function SuperAdminScreen({
     e.preventDefault()
     if (!csrfToken) return
     setCreating(true); setError(null); setNotice(null)
+    const chosenPlan = plans.find((p) => String(p.id) === selectedPlanId)
     try {
       const created = await apiRequest<TenantSummary>(
         '/api/superadmin/tenants',
@@ -113,7 +169,10 @@ export function SuperAdminScreen({
           body: JSON.stringify({
             name: companyName,
             slug,
-            planName,
+            subscriptionPlanId: chosenPlan?.id ?? null,
+            planName: chosenPlan?.name ?? 'Basic',
+            subscriptionStatus,
+            subscriptionExpiresAt: subscriptionExpiresAt ? new Date(subscriptionExpiresAt).toISOString() : null,
             customDomain: customDomain || null,
             adminEmail,
             adminPassword,
@@ -122,52 +181,101 @@ export function SuperAdminScreen({
         },
         csrfToken,
       )
-      setNotice(`Company "${created.name}" provisioned with database "${created.databaseName}".`)
+      setNotice(`Company "${created.name}" provisioned on ${created.planName} plan (DB: ${created.databaseName}).`)
       setCompanyName(''); setSlug(''); setCustomDomain(''); setAdminEmail(''); setAdminPassword(''); setConnectionString('')
+      setSubscriptionExpiresAt('')
+      setTab('companies')
       setLoading(true); setRefreshKey((k) => k + 1)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create company.')
     } finally { setCreating(false) }
   }
 
-  async function toggleStatus(t: TenantSummary) {
-    if (!csrfToken) return
-    setError(null); setNotice(null)
+  function openEditTenant(t: TenantSummary) {
+    setEditingTenant(t)
+    const matched = plans.find((p) => p.id === t.subscriptionPlanId || p.name === t.planName)
+    setEditPlanId(matched ? String(matched.id) : '')
+    setEditSubStatus(t.subscriptionStatus || 'Active')
+    setEditExpiresAt(t.subscriptionExpiresAt ? t.subscriptionExpiresAt.slice(0, 10) : '')
+  }
+
+  async function saveTenantSubscription(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !editingTenant) return
+    setSavingTenant(true); setError(null); setNotice(null)
+    const chosenPlan = plans.find((p) => String(p.id) === editPlanId)
     try {
       await apiRequest<TenantSummary>(
-        `/api/superadmin/tenants/${t.id}`,
+        `/api/superadmin/tenants/${editingTenant.id}`,
         {
           method: 'PUT',
           body: JSON.stringify({
-            name: t.name,
-            planName: t.planName,
-            customDomain: t.customDomain,
-            isActive: !t.isActive,
+            name: editingTenant.name,
+            subscriptionPlanId: chosenPlan?.id ?? null,
+            planName: chosenPlan?.name ?? editingTenant.planName,
+            subscriptionStatus: editSubStatus,
+            subscriptionExpiresAt: editExpiresAt ? new Date(editExpiresAt).toISOString() : null,
+            customDomain: editingTenant.customDomain,
+            isActive: editSubStatus !== 'Suspended',
           }),
         },
         csrfToken,
       )
-      setNotice(`${t.name} ${t.isActive ? 'suspended' : 'activated'}.`)
+      setNotice(`Updated subscription for ${editingTenant.name}.`)
+      setEditingTenant(null)
       setRefreshKey((k) => k + 1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update status.')
-    }
+      setError(err instanceof Error ? err.message : 'Failed to update company subscription.')
+    } finally { setSavingTenant(false) }
   }
 
-  async function migrateTenant(t: TenantSummary) {
-    if (!csrfToken) return
+  function focusPlanForm() {
+    planFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    planNameInputRef.current?.focus({ preventScroll: true })
+  }
+
+  function resetPlanForm(shouldFocus = false) {
+    setEditingPlanId(null); setPlanCode(''); setPlanName(''); setPlanDesc('')
+    setPlanPrice('0'); setPlanSort(String(plans.length + 1)); setPlanActive(true)
+    setPlanModules([])
+    if (shouldFocus) focusPlanForm()
+  }
+
+  function startEditPlan(p: SubscriptionPlan) {
+    setEditingPlanId(p.id); setPlanCode(p.code); setPlanName(p.name)
+    setPlanDesc(p.description ?? ''); setPlanPrice(String(p.monthlyPrice))
+    setPlanSort(String(p.sortOrder)); setPlanActive(p.isActive)
+    setPlanModules([...p.enabledModules])
     setError(null); setNotice(null)
-    try {
-      await apiRequest<void>(`/api/superadmin/tenants/${t.id}/migrate`, { method: 'POST' }, csrfToken)
-      setNotice(`Migrations applied to ${t.databaseName}.`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Migration failed.')
-    }
+    focusPlanForm()
   }
 
-  function openTenantAdmin(t: TenantSummary) {
-    setTenantSlug(t.slug)
-    onNavigate('/')
+  async function savePlan(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken) return
+    setSavingPlan(true); setError(null); setNotice(null)
+    try {
+      await apiRequest<SubscriptionPlan>(
+        editingPlanId === null ? '/api/superadmin/plans' : `/api/superadmin/plans/${editingPlanId}`,
+        {
+          method: editingPlanId === null ? 'POST' : 'PUT',
+          body: JSON.stringify({
+            code: planCode || planName,
+            name: planName,
+            description: planDesc || null,
+            monthlyPrice: Number(planPrice) || 0,
+            isActive: planActive,
+            sortOrder: Number(planSort) || 0,
+            enabledModules: planModules,
+          }),
+        },
+        csrfToken,
+      )
+      setNotice(editingPlanId === null ? 'Subscription plan created.' : 'Subscription plan updated.')
+      resetPlanForm(); setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save plan.')
+    } finally { setSavingPlan(false) }
   }
 
   if (!ready) {
@@ -184,7 +292,7 @@ export function SuperAdminScreen({
           </div>
           <div className="eyebrow">PLATFORM CONTROL PLANE</div>
           <h1>SuperAdmin sign in</h1>
-          <p className="login-intro">Manage SaaS companies, isolated tenant databases, and plans.</p>
+          <p className="login-intro">Manage SaaS companies, subscription plans, and isolated tenant databases.</p>
           {loginError && <p className="notice error-notice" role="alert">{loginError}</p>}
           <form className="login-form" onSubmit={(e) => void login(e)}>
             <label>Email<input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -209,7 +317,15 @@ export function SuperAdminScreen({
           <span>store_suite<small>SUPERADMIN</small></span>
         </div>
         <div className="sidebar-caption">PLATFORM</div>
-        <div className="sidebar-link active"><span className="nav-icon">◈</span><span className="nav-label">Companies</span></div>
+        <button type="button" className={`sidebar-link${tab === 'companies' ? ' active' : ''}`} style={{ border: 0, background: tab === 'companies' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => setTab('companies')}>
+          <span className="nav-icon">◈</span><span className="nav-label">Created companies</span>
+        </button>
+        <button type="button" className={`sidebar-link${tab === 'create-company' ? ' active' : ''}`} style={{ border: 0, background: tab === 'create-company' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => setTab('create-company')}>
+          <span className="nav-icon">＋</span><span className="nav-label">Create new company</span>
+        </button>
+        <button type="button" className={`sidebar-link${tab === 'plans' ? ' active' : ''}`} style={{ border: 0, background: tab === 'plans' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => setTab('plans')}>
+          <span className="nav-icon">❖</span><span className="nav-label">Subscription plans</span>
+        </button>
         <div className="sidebar-bottom">
           <div className="user-avatar">SA</div>
           <div className="user-info"><strong>{session.displayName}</strong><span>{session.email}</span></div>
@@ -218,7 +334,16 @@ export function SuperAdminScreen({
       </aside>
       <main className="admin-content admin-module-content">
         <header className="topbar">
-          <div><span className="eyebrow">MULTI-TENANT SAAS</span><h1>Companies & databases</h1></div>
+          <div>
+            <span className="eyebrow">MULTI-TENANT SAAS</span>
+            <h1>
+              {tab === 'companies'
+                ? 'Created companies & subscriptions'
+                : tab === 'create-company'
+                  ? 'Create new company'
+                  : 'Subscription plans & menus'}
+            </h1>
+          </div>
           <div className="topbar-actions">
             <button className="secondary-button" type="button" onClick={() => onNavigate('/')}>Company Admin ↗</button>
           </div>
@@ -227,27 +352,31 @@ export function SuperAdminScreen({
         {error && <p className="notice error-notice" role="alert">{error}</p>}
         {notice && <p className="notice success-notice" role="status">{notice}</p>}
 
-        <div className="admin-two-col">
+        {tab === 'companies' ? (
           <section className="panel admin-panel">
             <div className="admin-toolbar">
               <h2>Registered companies ({tenants.length})</h2>
+              <button className="secondary-button" type="button" onClick={() => setTab('create-company')}>+ Create new company</button>
             </div>
             {loading ? <p className="empty-state">Loading companies…</p> : tenants.length === 0 ? <p className="empty-state">No companies provisioned yet.</p> : (
               <div className="admin-table-wrap">
                 <table className="admin-table">
-                  <thead><tr><th>Company</th><th>Database</th><th>Plan</th><th>Status</th><th>Created</th><th /></tr></thead>
+                  <thead><tr><th>Company</th><th>Database</th><th>Plan</th><th>Subscription</th><th /></tr></thead>
                   <tbody>
                     {tenants.map((t) => (
                       <tr key={t.id}>
                         <td><strong>{t.name}</strong><small>{t.slug}{t.customDomain ? ` · ${t.customDomain}` : ''}</small></td>
                         <td><code>{t.databaseName}</code></td>
                         <td><span className="badge info">{t.planName}</span></td>
-                        <td><span className={`badge ${t.isActive ? 'success' : 'danger'}`}>{t.isActive ? 'Active' : 'Suspended'}</span></td>
-                        <td>{formatDate(t.createdAt)}</td>
+                        <td>
+                          <span className={`badge ${t.subscriptionStatus === 'Active' && t.isActive ? 'success' : t.subscriptionStatus === 'Trial' ? 'warn' : 'danger'}`}>
+                            {t.isActive ? t.subscriptionStatus : 'Suspended'}
+                          </span>
+                          {t.subscriptionExpiresAt && <small>Exp: {formatDate(t.subscriptionExpiresAt)}</small>}
+                        </td>
                         <td className="row-actions">
-                          <button className="text-button" type="button" onClick={() => openTenantAdmin(t)}>Open Admin</button>
-                          <button className="text-button" type="button" onClick={() => void migrateTenant(t)}>Migrate DB</button>
-                          <button className="text-button danger-text" type="button" onClick={() => void toggleStatus(t)}>{t.isActive ? 'Suspend' : 'Activate'}</button>
+                          <button className="text-button" type="button" onClick={() => { setTenantSlug(t.slug); onNavigate('/') }}>Open Admin</button>
+                          <button className="text-button" type="button" onClick={() => openEditTenant(t)}>Plan / Status</button>
                         </td>
                       </tr>
                     ))}
@@ -256,45 +385,151 @@ export function SuperAdminScreen({
               </div>
             )}
           </section>
-
-          <form className="panel admin-panel admin-form" onSubmit={(e) => void createCompany(e)}>
+        ) : tab === 'create-company' ? (
+          <form className="panel admin-panel admin-form" style={{ maxWidth: '720px' }} onSubmit={(e) => void createCompany(e)}>
             <div className="panel-heading"><div><span className="eyebrow">PROVISION TENANT</span><h2>Add new company</h2></div></div>
-            <label>
-              Company name
-              <input
-                required
-                placeholder="Acme Retail Pvt Ltd"
-                value={companyName}
-                onChange={(e) => {
-                  const val = e.target.value
-                  setCompanyName(val)
-                  if (!slug || slug === companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) {
-                    setSlug(val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))
-                  }
-                }}
-              />
-            </label>
-            <div className="admin-form-grid">
-              <label>Slug (subdomain)<input required pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]" placeholder="acme-retail" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} /></label>
-              <label>Plan
-                <select value={planName} onChange={(e) => setPlanName(e.target.value)}>
-                  <option value="Starter">Starter</option>
-                  <option value="Growth">Growth</option>
-                  <option value="Enterprise">Enterprise</option>
+              <label>
+                Company name
+                <input
+                  required
+                  placeholder="Acme Retail Pvt Ltd"
+                  value={companyName}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setCompanyName(val)
+                    if (!slug || slug === companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) {
+                      setSlug(val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))
+                    }
+                  }}
+                />
+              </label>
+              <div className="admin-form-grid">
+                <label>Slug (subdomain)<input required pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]" placeholder="acme-retail" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} /></label>
+                <label>Subscription plan
+                  <select required value={selectedPlanId} onChange={(e) => setSelectedPlanId(e.target.value)}>
+                    {plans.filter((p) => p.isActive).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({currency.format(p.monthlyPrice)}/mo · {p.enabledModules.length} menus)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>Status
+                  <select value={subscriptionStatus} onChange={(e) => setSubscriptionStatus(e.target.value)}>
+                    <option value="Active">Active</option>
+                    <option value="Trial">Trial</option>
+                  </select>
+                </label>
+                <label>Expires on (optional)<input type="date" value={subscriptionExpiresAt} onChange={(e) => setSubscriptionExpiresAt(e.target.value)} /></label>
+              </div>
+              <label>Custom domain (optional)<input placeholder="shop.acmeretail.com" value={customDomain} onChange={(e) => setCustomDomain(e.target.value)} /></label>
+              <div className="admin-form-grid">
+                <label>Initial admin email<input type="email" required placeholder="admin@acmeretail.com" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} /></label>
+                <label>Initial admin password<input type="password" required minLength={6} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} /></label>
+              </div>
+              <label>Custom DB connection string (optional)<input placeholder="Leave blank to auto-create PostgreSQL DB" value={connectionString} onChange={(e) => setConnectionString(e.target.value)} /></label>
+              <button className="primary-button" type="submit" disabled={creating}>
+                {creating ? 'Provisioning database…' : 'Create company & database'}
+              </button>
+            </form>
+        ) : (
+          <div className="admin-two-col">
+            <section className="panel admin-panel">
+              <div className="admin-toolbar">
+                <h2>Plans ({plans.length})</h2>
+                <button className="secondary-button" type="button" onClick={() => resetPlanForm(true)}>+ New plan</button>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Plan</th><th>Price / mo</th><th>Enabled menus</th><th>Status</th><th /></tr></thead>
+                  <tbody>
+                    {plans.map((p) => (
+                      <tr key={p.id}>
+                        <td><strong>{p.name}</strong>{p.description && <small>{p.description}</small>}</td>
+                        <td>{currency.format(p.monthlyPrice)}</td>
+                        <td>{p.enabledModules.length} / {modules.length}</td>
+                        <td><span className={`badge ${p.isActive ? 'success' : ''}`}>{p.isActive ? 'Active' : 'Inactive'}</span></td>
+                        <td><button className="text-button" type="button" onClick={() => startEditPlan(p)}>Edit</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <form ref={planFormRef} className="panel admin-panel admin-form" onSubmit={(e) => void savePlan(e)}>
+              <div className="panel-heading">
+                <div><span className="eyebrow">{editingPlanId === null ? 'NEW PLAN' : `EDITING ${planCode.toUpperCase()}`}</span><h2>{editingPlanId === null ? 'Create plan' : `Edit ${planName}`}</h2></div>
+              </div>
+              <div className="admin-form-grid">
+                <label>Plan name<input ref={planNameInputRef} required value={planName} onChange={(e) => setPlanName(e.target.value)} /></label>
+                <label>Monthly price (₹)<input type="number" step="0.01" min="0" required value={planPrice} onChange={(e) => setPlanPrice(e.target.value)} /></label>
+              </div>
+              <label>Description<textarea rows={2} value={planDesc} onChange={(e) => setPlanDesc(e.target.value)} /></label>
+              <div className="admin-form-grid">
+                <label>Sort order<input type="number" value={planSort} onChange={(e) => setPlanSort(e.target.value)} /></label>
+                <label className="admin-check-label" style={{ alignSelf: 'end', paddingBottom: '8px' }}>
+                  <input type="checkbox" checked={planActive} onChange={(e) => setPlanActive(e.target.checked)} /> Plan active
+                </label>
+              </div>
+              <div className="attribute-editor-heading">
+                <strong>Enabled menus & features ({planModules.length})</strong>
+                <div className="row-actions">
+                  <button className="text-button" type="button" onClick={() => setPlanModules(modules.map((m) => m.key))}>Select all</button>
+                  <button className="text-button" type="button" onClick={() => setPlanModules([])}>Clear</button>
+                </div>
+              </div>
+              <div className="admin-form-grid" style={{ gap: '8px' }}>
+                {modules.map((mod) => {
+                  const checked = planModules.includes(mod.key)
+                  return (
+                    <label key={mod.key} className="admin-check-label">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => setPlanModules((curr) => e.target.checked ? [...curr, mod.key] : curr.filter((k) => k !== mod.key))}
+                      />
+                      {mod.displayName}
+                    </label>
+                  )
+                })}
+              </div>
+              <div className="category-editor-actions">
+                <button className="primary-button" type="submit" disabled={savingPlan}>{savingPlan ? 'Saving…' : 'Save plan'}</button>
+                {editingPlanId !== null && <button className="secondary-button" type="button" onClick={() => resetPlanForm()}>Cancel</button>}
+              </div>
+            </form>
+          </div>
+        )}
+
+        {editingTenant && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true">
+            <form className="modal-card admin-form" style={{ maxWidth: '460px' }} onSubmit={(e) => void saveTenantSubscription(e)}>
+              <div className="panel-heading">
+                <div><span className="eyebrow">SUBSCRIPTION</span><h2>{editingTenant.name}</h2></div>
+                <button className="text-button" type="button" onClick={() => setEditingTenant(null)}>Close ✕</button>
+              </div>
+              <label>Subscription plan
+                <select value={editPlanId} onChange={(e) => setEditPlanId(e.target.value)}>
+                  {plans.map((p) => <option key={p.id} value={p.id}>{p.name} ({currency.format(p.monthlyPrice)}/mo)</option>)}
                 </select>
               </label>
-            </div>
-            <label>Custom domain (optional)<input placeholder="shop.acmeretail.com" value={customDomain} onChange={(e) => setCustomDomain(e.target.value)} /></label>
-            <div className="admin-form-grid">
-              <label>Initial admin email<input type="email" required placeholder="admin@acmeretail.com" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} /></label>
-              <label>Initial admin password<input type="password" required minLength={6} value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} /></label>
-            </div>
-            <label>Custom DB connection string (optional — auto-created if blank)<input placeholder="Leave blank to auto-create PostgreSQL DB" value={connectionString} onChange={(e) => setConnectionString(e.target.value)} /></label>
-            <button className="primary-button" type="submit" disabled={creating}>
-              {creating ? 'Provisioning database…' : 'Create company & database'}
-            </button>
-          </form>
-        </div>
+              <label>Subscription status
+                <select value={editSubStatus} onChange={(e) => setEditSubStatus(e.target.value)}>
+                  <option value="Active">Active</option>
+                  <option value="Trial">Trial</option>
+                  <option value="Expired">Expired</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+              </label>
+              <label>Expires on (optional)<input type="date" value={editExpiresAt} onChange={(e) => setEditExpiresAt(e.target.value)} /></label>
+              <div className="category-editor-actions">
+                <button className="primary-button" type="submit" disabled={savingTenant}>{savingTenant ? 'Saving…' : 'Save subscription'}</button>
+                <button className="secondary-button" type="button" onClick={() => setEditingTenant(null)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        )}
       </main>
     </div>
   )

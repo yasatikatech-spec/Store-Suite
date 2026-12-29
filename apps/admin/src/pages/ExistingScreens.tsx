@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { apiRequest, integerCurrency } from '../api'
+import { apiRequest, getTenantSlug, integerCurrency } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
 import type {
   AdminCategory,
@@ -80,6 +80,15 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
     return () => controller.abort()
   }, [])
 
+  const tenantSlug = getTenantSlug()
+  const defaultStoreUrl =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? `http://localhost:5173/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
+      : tenantSlug
+        ? `${window.location.protocol}//${tenantSlug}.${window.location.host.replace(/^admin\./, '')}`
+        : null
+  const storeUrl = dashboard?.storeUrl || defaultStoreUrl
+
   return (
     <AdminModuleShell
       activeModule="Dashboard"
@@ -90,13 +99,19 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
       onNavigate={onNavigate}
       actions={
         <>
-          {dashboard?.storeUrl && <a className="store-link" href={dashboard.storeUrl} target="_blank" rel="noreferrer">View storefront ↗</a>}
+          {storeUrl && <a className="store-link" href={storeUrl} target="_blank" rel="noreferrer">View storefront ↗</a>}
           <span className="date-label">{dashboardDateLabel}</span>
         </>
       }
     >
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       {loading && <p className="notice" role="status">Loading dashboard data…</p>}
+      {storeUrl && (
+        <p className="notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
+          <span><strong>Online store URL:</strong> <a className="store-link" href={storeUrl} target="_blank" rel="noreferrer">{storeUrl}</a></span>
+          <a className="text-button" href={storeUrl} target="_blank" rel="noreferrer">Open store ↗</a>
+        </p>
+      )}
       {dashboard && (
         <>
           <section className="metric-grid" aria-label="Business summary">

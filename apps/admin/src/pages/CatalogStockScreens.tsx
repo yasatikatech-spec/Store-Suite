@@ -354,7 +354,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
 
             {selectedType && selectedType.attributes.length > 0 && (
               <div className="admin-stack" style={{ gap: '8px' }}>
-                <strong style={{ fontSize: '11px', color: '#536174' }}>Attributes ({selectedType.name})</strong>
+                <strong style={{ fontSize: '0.6875rem', color: '#536174' }}>Attributes ({selectedType.name})</strong>
                 <div className="admin-form-grid">
                   {selectedType.attributes.map((attr) => (
                     <label key={attr.id}>
@@ -383,7 +383,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                 {existingImages.map((img, i) => (
                   <div key={img.url} style={{ textAlign: 'center' }}>
                     <img className="thumb-sm" src={img.url} alt="" />
-                    <button className="text-button danger-text" type="button" style={{ display: 'block', fontSize: '10px' }} onClick={() => setExistingImages((curr) => curr.filter((_, idx) => idx !== i))}>Remove</button>
+                    <button className="text-button danger-text" type="button" style={{ display: 'block', fontSize: '0.625rem' }} onClick={() => setExistingImages((curr) => curr.filter((_, idx) => idx !== i))}>Remove</button>
                   </div>
                 ))}
               </div>
@@ -492,7 +492,7 @@ export function BatchesScreen({ csrfToken, session, onSignOut, onNavigate }: Scr
           <div className="panel-heading"><div><span className="eyebrow">BATCH PRICING</span><h2>{editing ? editing.batchNumber : 'Select a batch'}</h2></div></div>
           {editing ? (
             <>
-              <p style={{ fontSize: '12px', color: '#536174', margin: 0 }}>{editing.productItemName} (Cost: {currency.format(editing.costPrice)})</p>
+              <p style={{ fontSize: '0.75rem', color: '#536174', margin: 0 }}>{editing.productItemName} (Cost: {currency.format(editing.costPrice)})</p>
               <label>Selling price (₹)<input type="number" step="0.01" required value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} /></label>
               <label>Delivery charge (₹)<input type="number" step="0.01" required value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} /></label>
               <label>Other charge (₹)<input type="number" step="0.01" required value={otherCharge} onChange={(e) => setOtherCharge(e.target.value)} /></label>

@@ -9,12 +9,25 @@ public class MasterDbContext : DbContext
     {
     }
 
+    public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<SuperAdminAccount> SuperAdminAccounts => Set<SuperAdminAccount>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<SubscriptionPlan>(entity =>
+        {
+            entity.ToTable("subscription_plans");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Code).HasMaxLength(50).IsRequired();
+            entity.HasIndex(p => p.Code).IsUnique();
+            entity.Property(p => p.Name).HasMaxLength(100).IsRequired();
+            entity.Property(p => p.Description).HasMaxLength(500);
+            entity.Property(p => p.MonthlyPrice).HasPrecision(18, 2);
+            entity.Property(p => p.EnabledModulesJson).IsRequired();
+        });
 
         modelBuilder.Entity<Tenant>(entity =>
         {
@@ -26,6 +39,11 @@ public class MasterDbContext : DbContext
             entity.Property(t => t.CustomDomain).HasMaxLength(255);
             entity.Property(t => t.ConnectionString).IsRequired();
             entity.Property(t => t.PlanName).HasMaxLength(50).IsRequired();
+            entity.Property(t => t.SubscriptionStatus).HasMaxLength(30).IsRequired();
+            entity.HasOne(t => t.SubscriptionPlan)
+                .WithMany()
+                .HasForeignKey(t => t.SubscriptionPlanId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<SuperAdminAccount>(entity =>

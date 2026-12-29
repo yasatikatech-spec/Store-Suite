@@ -286,7 +286,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                 <button className="text-button danger-text" type="button" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
               </div>
             ))}
-            <div style={{ textAlign: 'right', fontWeight: 600, fontSize: '14px', color: '#26364b' }}>
+            <div style={{ textAlign: 'right', fontWeight: 600, fontSize: '0.875rem', color: '#26364b' }}>
               Grand Total: {currency.format(grandTotal)}
             </div>
             <div className="category-editor-actions">

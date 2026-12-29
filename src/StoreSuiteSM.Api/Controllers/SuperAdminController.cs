@@ -1,11 +1,15 @@
 using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using StoreSuiteSM.Api.Contracts;
 using StoreSuiteSM.Api.Filters;
 using StoreSuiteSM.Api.Services;
+using StoreSuiteSM.Application.Authorization;
 using StoreSuiteSM.Domain.Entities;
 using StoreSuiteSM.Infrastructure.Persistence;
 
@@ -20,6 +24,21 @@ public sealed class SuperAdminController(
 {
     public const string AuthScheme = "SuperAdminCookie";
     private static readonly PasswordHasher<SuperAdminAccount> PasswordHasher = new();
+
+    [AllowAnonymous]
+    [HttpGet("auth/antiforgery")]
+    public async Task<ActionResult<AntiForgeryTokenResponse>> GetAntiForgeryToken([FromServices] IAntiforgery antiforgery)
+    {
+        var authResult = await HttpContext.AuthenticateAsync(AuthScheme);
+        if (authResult.Succeeded && authResult.Principal is not null)
+        {
+            HttpContext.User = authResult.Principal;
+        }
+
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(new AntiForgeryTokenResponse(
+            tokens.RequestToken ?? throw new InvalidOperationException("The anti-forgery request token was not created.")));
+    }
 
     [AllowAnonymous]
     [HttpPost("auth/login")]
@@ -126,6 +145,130 @@ public sealed class SuperAdminController(
         return NoContent();
     }
 
+    [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
+    [HttpGet("plans")]
+    public async Task<ActionResult<object>> GetPlans(CancellationToken cancellationToken)
+    {
+        var plans = await masterDb.SubscriptionPlans
+            .AsNoTracking()
+            .OrderBy(p => p.SortOrder)
+            .ThenBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+        var items = plans.Select(ToPlanDto).ToList();
+        var modules = AppModule.All.Select(m => new { key = m.Key, displayName = m.DisplayName }).ToList();
+        return Ok(new { plans = items, modules });
+    }
+
+    [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
+    [HttpPost("plans")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<SubscriptionPlanDto>> CreatePlan(
+        SaveSubscriptionPlanRequest request, CancellationToken cancellationToken)
+    {
+        var code = (string.IsNullOrWhiteSpace(request.Code) ? request.Name : request.Code).Trim();
+        var name = request.Name.Trim();
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(code))
+        {
+            return Problem(statusCode: 400, title: "Invalid plan", detail: "Plan name is required.");
+        }
+
+        if (await masterDb.SubscriptionPlans.AnyAsync(p => p.Code.ToLower() == code.ToLower(), cancellationToken))
+        {
+            return Problem(statusCode: 400, title: "Duplicate plan", detail: $"Plan '{code}' already exists.");
+        }
+
+        var validKeys = AppModule.All.Select(m => m.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var modules = (request.EnabledModules ?? []).Where(m => validKeys.Contains(m)).Distinct().ToList();
+
+        var plan = new SubscriptionPlan
+        {
+            Code = code,
+            Name = name,
+            Description = request.Description?.Trim(),
+            MonthlyPrice = request.MonthlyPrice,
+            IsActive = request.IsActive,
+            SortOrder = request.SortOrder,
+            EnabledModulesJson = JsonSerializer.Serialize(modules)
+        };
+
+        masterDb.SubscriptionPlans.Add(plan);
+        await masterDb.SaveChangesAsync(cancellationToken);
+        return Ok(ToPlanDto(plan));
+    }
+
+    [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
+    [HttpPut("plans/{id:int}")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<SubscriptionPlanDto>> UpdatePlan(
+        int id, SaveSubscriptionPlanRequest request, CancellationToken cancellationToken)
+    {
+        var plan = await masterDb.SubscriptionPlans.FindAsync([id], cancellationToken);
+        if (plan is null) return NotFound();
+
+        var validKeys = AppModule.All.Select(m => m.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var modules = (request.EnabledModules ?? []).Where(m => validKeys.Contains(m)).Distinct().ToList();
+
+        plan.Name = request.Name.Trim();
+        plan.Description = request.Description?.Trim();
+        plan.MonthlyPrice = request.MonthlyPrice;
+        plan.IsActive = request.IsActive;
+        plan.SortOrder = request.SortOrder;
+        plan.EnabledModulesJson = JsonSerializer.Serialize(modules);
+        plan.UpdatedAt = DateTime.UtcNow;
+
+        var linkedTenants = await masterDb.Tenants
+            .Where(t => t.SubscriptionPlanId == id)
+            .ToListAsync(cancellationToken);
+        foreach (var t in linkedTenants)
+        {
+            t.PlanName = plan.Name;
+        }
+
+        await masterDb.SaveChangesAsync(cancellationToken);
+        return Ok(ToPlanDto(plan));
+    }
+
+    private static SubscriptionPlanDto ToPlanDto(SubscriptionPlan plan)
+    {
+        List<string> modules;
+        try
+        {
+            modules = JsonSerializer.Deserialize<List<string>>(plan.EnabledModulesJson) ?? [];
+        }
+        catch
+        {
+            modules = [];
+        }
+
+        return new SubscriptionPlanDto(
+            plan.Id,
+            plan.Code,
+            plan.Name,
+            plan.Description,
+            plan.MonthlyPrice,
+            plan.IsActive,
+            plan.SortOrder,
+            modules);
+    }
+
     public sealed record SuperAdminLoginRequest(string Email, string Password, bool RememberMe = true);
     public sealed record SuperAdminSessionDto(string Email, string DisplayName);
+    public sealed record SubscriptionPlanDto(
+        int Id,
+        string Code,
+        string Name,
+        string? Description,
+        decimal MonthlyPrice,
+        bool IsActive,
+        int SortOrder,
+        IReadOnlyList<string> EnabledModules);
+    public sealed record SaveSubscriptionPlanRequest(
+        string? Code,
+        string Name,
+        string? Description,
+        decimal MonthlyPrice,
+        bool IsActive,
+        int SortOrder,
+        List<string>? EnabledModules);
 }

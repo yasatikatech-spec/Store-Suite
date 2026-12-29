@@ -481,7 +481,7 @@ export function MediaCleanupScreen({ csrfToken, session, onSignOut, onNavigate }
                     <img src={img.url} alt={img.publicId} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} />
                     <div className="admin-check-label" style={{ marginTop: '8px' }}>
                       <input type="checkbox" checked={checked} onChange={(e) => setSelectedOrphans((curr) => e.target.checked ? [...curr, img.publicId] : curr.filter((x) => x !== img.publicId))} />
-                      <span style={{ fontSize: '10px', wordBreak: 'break-all' }}>{img.publicId}</span>
+                      <span style={{ fontSize: '0.625rem', wordBreak: 'break-all' }}>{img.publicId}</span>
                     </div>
                   </label>
                 )
