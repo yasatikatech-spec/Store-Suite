@@ -16,7 +16,6 @@ namespace StoreSuiteSM.Api.Controllers;
 public sealed class AdminPurchaseOrdersController(
     IPurchaseOrderService purchaseOrderService,
     IProductItemService productItemService,
-    IPartnerService partnerService,
     IRolePermissionService rolePermissionService) : ControllerBase
 {
     [HttpGet]
@@ -31,11 +30,10 @@ public sealed class AdminPurchaseOrdersController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var products = await productItemService.GetAllAsync();
-        var partners = await partnerService.GetAllAsync();
         return Ok(new
         {
             products = products.Where(p => p.IsActive).Select(p => new { p.Id, p.Name, p.Sku }),
-            partners = partners.Select(p => new { p.Id, p.Name, p.DefaultPurchaseSharePercentage })
+            partners = Array.Empty<object>()
         });
     }
 

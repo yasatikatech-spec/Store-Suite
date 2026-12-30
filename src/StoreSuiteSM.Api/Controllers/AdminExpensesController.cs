@@ -14,7 +14,6 @@ namespace StoreSuiteSM.Api.Controllers;
 public sealed class AdminExpensesController(
     IExpenseService expenseService,
     IExpenseCategoryService categoryService,
-    IPartnerService partnerService,
     IRolePermissionService rolePermissionService) : ControllerBase
 {
     [HttpGet]
@@ -23,12 +22,11 @@ public sealed class AdminExpensesController(
         if (!await HasAccessAsync()) return Forbid();
         var expenses = await expenseService.GetAllAsync();
         var categories = await categoryService.GetAllAsync();
-        var partners = await partnerService.GetAllAsync();
         return Ok(new
         {
             expenses,
             categories,
-            partners = partners.Select(p => new { p.Id, p.Name })
+            partners = Array.Empty<object>()
         });
     }
 
