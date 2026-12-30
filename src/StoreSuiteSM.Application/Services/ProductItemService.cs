@@ -15,12 +15,17 @@ public class ProductItemService : IProductItemService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMemoryCache _cache;
+    private readonly ITenantContext? _tenantContext;
 
-    public ProductItemService(IUnitOfWork unitOfWork, IMemoryCache cache)
+    public ProductItemService(IUnitOfWork unitOfWork, IMemoryCache cache, ITenantContext? tenantContext = null)
     {
         _unitOfWork = unitOfWork;
         _cache = cache;
+        _tenantContext = tenantContext;
     }
+
+    private string GetStorefrontCacheKey() =>
+        $"{StorefrontCacheKey}:{_tenantContext?.CurrentTenant?.Slug ?? "default"}";
 
     public async Task<IReadOnlyList<ProductItemDto>> GetAllAsync()
     {
@@ -63,7 +68,8 @@ public class ProductItemService : IProductItemService
     public async Task<IReadOnlyList<ProductItemDto>> GetPublishedForStorefrontAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (_cache.TryGetValue(StorefrontCacheKey, out IReadOnlyList<ProductItemDto>? cached) && cached is not null)
+        var cacheKey = GetStorefrontCacheKey();
+        if (_cache.TryGetValue(cacheKey, out IReadOnlyList<ProductItemDto>? cached) && cached is not null)
         {
             return cached;
         }
@@ -74,7 +80,7 @@ public class ProductItemService : IProductItemService
             .Select(i => i.ToDto())
             .ToList();
 
-        _cache.Set(StorefrontCacheKey, (IReadOnlyList<ProductItemDto>)result, TimeSpan.FromSeconds(30));
+        _cache.Set(cacheKey, (IReadOnlyList<ProductItemDto>)result, TimeSpan.FromSeconds(30));
         return result;
     }
 

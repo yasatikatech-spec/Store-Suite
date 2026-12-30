@@ -230,7 +230,7 @@ public sealed class AdminCategoriesController(
             return null;
         }
 
-        return await imageService.UploadAsync(file, "yasatika-styles/categories");
+        return await imageService.UploadAsync(file, "storesuite/categories");
     }
 
     private async Task DeleteUploadedImageAsync(string? imageUrl, Microsoft.AspNetCore.Http.IFormFile? file)

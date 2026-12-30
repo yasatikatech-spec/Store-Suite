@@ -33,19 +33,19 @@ public sealed class AdminSettingsController(
 
         var current = await storeSettingsService.GetAsync();
 
-        var logoUrl = await ResolveImageAsync(form.LogoFile, form.RemoveLogo, current.LogoUrl, "yasatika-styles/logo");
+        var logoUrl = await ResolveImageAsync(form.LogoFile, form.RemoveLogo, current.LogoUrl, "storesuite/logo");
         if (logoUrl.Error is not null) return Problem(statusCode: 400, title: "Image upload not configured", detail: logoUrl.Error);
 
-        var heroImageUrl = await ResolveImageAsync(form.HeroImageFile, false, current.HeroImageUrl, "yasatika-styles/hero");
+        var heroImageUrl = await ResolveImageAsync(form.HeroImageFile, false, current.HeroImageUrl, "storesuite/hero");
         if (heroImageUrl.Error is not null) return Problem(statusCode: 400, title: "Image upload not configured", detail: heroImageUrl.Error);
 
-        var aboutImageUrl = await ResolveImageAsync(form.AboutImageFile, form.RemoveAboutImage, current.AboutImageUrl, "yasatika-styles/about");
+        var aboutImageUrl = await ResolveImageAsync(form.AboutImageFile, form.RemoveAboutImage, current.AboutImageUrl, "storesuite/about");
         if (aboutImageUrl.Error is not null) return Problem(statusCode: 400, title: "Image upload not configured", detail: aboutImageUrl.Error);
 
-        var firstEditorialUrl = await ResolveImageAsync(form.MobileEditorialFirstImageFile, false, current.MobileEditorialFirstImageUrl, "yasatika-styles/mobile-editorial/first");
+        var firstEditorialUrl = await ResolveImageAsync(form.MobileEditorialFirstImageFile, false, current.MobileEditorialFirstImageUrl, "storesuite/mobile-editorial/first");
         if (firstEditorialUrl.Error is not null) return Problem(statusCode: 400, title: "Image upload not configured", detail: firstEditorialUrl.Error);
 
-        var secondEditorialUrl = await ResolveImageAsync(form.MobileEditorialSecondImageFile, false, current.MobileEditorialSecondImageUrl, "yasatika-styles/mobile-editorial/second");
+        var secondEditorialUrl = await ResolveImageAsync(form.MobileEditorialSecondImageFile, false, current.MobileEditorialSecondImageUrl, "storesuite/mobile-editorial/second");
         if (secondEditorialUrl.Error is not null) return Problem(statusCode: 400, title: "Image upload not configured", detail: secondEditorialUrl.Error);
 
         var result = await storeSettingsService.UpdateAsync(new StoreSettingsDto

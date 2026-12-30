@@ -5,7 +5,7 @@ namespace StoreSuiteSM.Application.Interfaces;
 public interface ICloudinaryImageService
 {
     bool IsConfigured { get; }
-    Task<string> UploadAsync(IFormFile file, string folder = "yasatika-styles/products");
+    Task<string> UploadAsync(IFormFile file, string folder = "storesuite/products");
 
     /// <summary>Derives the Cloudinary public_id from a URL this service generated. Null if the
     /// URL doesn't match that shape (e.g. it isn't one of our own Cloudinary uploads).</summary>

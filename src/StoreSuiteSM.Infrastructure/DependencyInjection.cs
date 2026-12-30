@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IStoreSettingsService, StoreSettingsService>();
         services.AddScoped<IPurchaseOrderExcelImportService, PurchaseOrderExcelImportService>();
 
+        services.AddHttpContextAccessor();
         services.AddSingleton<ICloudinaryImageService, CloudinaryImageService>();
 
         return services;

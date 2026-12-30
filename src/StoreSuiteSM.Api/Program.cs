@@ -31,6 +31,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }));
 builder.Services.AddProblemDetails();
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplicationServices();
 builder.Services.AddScoped<IStorefrontCatalogService, StorefrontCatalogService>();
@@ -81,7 +82,7 @@ builder.Services.AddAuthentication()
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-XSRF-TOKEN";
-    options.Cookie.Name = "Yasatika.Admin.Antiforgery";
+    options.Cookie.Name = "StoreSuite.Admin.Antiforgery";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None;
     options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -91,7 +92,7 @@ builder.Services.AddAntiforgery(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.Cookie.Name = "Yasatika.Admin.Api";
+    options.Cookie.Name = "StoreSuite.Admin.Api";
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
     options.Cookie.SameSite = builder.Environment.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.None;
@@ -211,6 +212,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseResponseCompression();
 
 if (app.Environment.IsDevelopment())
 {

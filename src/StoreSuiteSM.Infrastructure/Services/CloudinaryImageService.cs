@@ -3,6 +3,7 @@ using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using StoreSuiteSM.Application.Interfaces;
 
@@ -10,11 +11,17 @@ namespace StoreSuiteSM.Infrastructure.Services;
 
 public partial class CloudinaryImageService : ICloudinaryImageService
 {
+    private const string DefaultRootFolder = "storesuite";
     private readonly Cloudinary? _cloudinary;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<CloudinaryImageService> _logger;
 
-    public CloudinaryImageService(IConfiguration configuration, ILogger<CloudinaryImageService> logger)
+    public CloudinaryImageService(
+        IConfiguration configuration,
+        IHttpContextAccessor httpContextAccessor,
+        ILogger<CloudinaryImageService> logger)
     {
+        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
         var cloudName = configuration["Cloudinary:CloudName"];
         var apiKey = configuration["Cloudinary:ApiKey"];
@@ -28,18 +35,49 @@ public partial class CloudinaryImageService : ICloudinaryImageService
 
     public bool IsConfigured => _cloudinary is not null;
 
-    public async Task<string> UploadAsync(IFormFile file, string folder = "yasatika-styles/products")
+    private string GetTenantRootFolder()
+    {
+        var slug = _httpContextAccessor.HttpContext?.RequestServices
+            .GetService<ITenantContext>()?.CurrentTenant?.Slug;
+        return string.IsNullOrWhiteSpace(slug) ? DefaultRootFolder : slug;
+    }
+
+    private string ResolveFolder(string folder)
+    {
+        var root = GetTenantRootFolder();
+        if (string.Equals(root, DefaultRootFolder, StringComparison.Ordinal))
+        {
+            return folder;
+        }
+
+        if (folder.StartsWith($"{DefaultRootFolder}/", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{root}/{folder[(DefaultRootFolder.Length + 1)..]}";
+        }
+
+        if (string.Equals(folder, DefaultRootFolder, StringComparison.OrdinalIgnoreCase))
+        {
+            return root;
+        }
+
+        return folder.StartsWith($"{root}/", StringComparison.OrdinalIgnoreCase)
+            ? folder
+            : $"{root}/{folder.TrimStart('/')}";
+    }
+
+    public async Task<string> UploadAsync(IFormFile file, string folder = "storesuite/products")
     {
         if (_cloudinary is null)
         {
             throw new InvalidOperationException("Cloudinary is not configured. Set Cloudinary:CloudName/ApiKey/ApiSecret.");
         }
 
+        var targetFolder = ResolveFolder(folder);
         await using var stream = file.OpenReadStream();
         var uploadParams = new ImageUploadParams
         {
             File = new FileDescription(file.FileName, stream),
-            Folder = folder,
+            Folder = targetFolder,
             // WebP at equivalent visual quality runs 25-35% smaller than JPEG/PNG and has
             // universal browser support today, so it's forced as the actual stored format (not
             // just a delivery-time hint) rather than left to fetch_format's per-viewer guess.
@@ -107,11 +145,12 @@ public partial class CloudinaryImageService : ICloudinaryImageService
             return assets;
         }
 
+        var rootFolder = GetTenantRootFolder();
         string? cursor = null;
         do
         {
             var search = _cloudinary.Search()
-                .Expression("folder:yasatika-styles/*")
+                .Expression($"folder:{rootFolder}/*")
                 .MaxResults(500);
             if (cursor is not null)
             {

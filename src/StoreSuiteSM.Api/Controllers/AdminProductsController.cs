@@ -79,7 +79,7 @@ public sealed class AdminProductsController(
             }
             foreach (var file in form.ImageFiles)
             {
-                var url = await imageService.UploadAsync(file, "yasatika-styles/products");
+                var url = await imageService.UploadAsync(file, "storesuite/products");
                 images.Add(new ProductImageDto { Url = url });
             }
         }
@@ -124,7 +124,7 @@ public sealed class AdminProductsController(
             }
             foreach (var file in form.ImageFiles)
             {
-                var url = await imageService.UploadAsync(file, "yasatika-styles/products");
+                var url = await imageService.UploadAsync(file, "storesuite/products");
                 images.Add(new ProductImageDto { Url = url });
             }
         }

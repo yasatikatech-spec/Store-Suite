@@ -38,7 +38,7 @@ public sealed class AdminBannersController(
             {
                 return Problem(statusCode: 400, title: "Image upload not configured", detail: "Image upload isn't configured yet. Set up Cloudinary first.");
             }
-            imageUrl = await imageService.UploadAsync(form.ImageFile, "yasatika-styles/banners");
+            imageUrl = await imageService.UploadAsync(form.ImageFile, "storesuite/banners");
         }
 
         if (string.IsNullOrWhiteSpace(imageUrl))
@@ -76,7 +76,7 @@ public sealed class AdminBannersController(
             {
                 return Problem(statusCode: 400, title: "Image upload not configured", detail: "Image upload isn't configured yet. Set up Cloudinary first.");
             }
-            imageUrl = await imageService.UploadAsync(form.ImageFile, "yasatika-styles/banners");
+            imageUrl = await imageService.UploadAsync(form.ImageFile, "storesuite/banners");
             await imageCleanupService.DeleteIfUnusedAsync(existing.ImageUrl);
         }
 

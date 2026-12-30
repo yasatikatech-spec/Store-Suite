@@ -55,7 +55,7 @@ public sealed class AdminCombosController(
             {
                 return Problem(statusCode: 400, title: "Image upload not configured", detail: "Cloudinary is not configured.");
             }
-            imageUrl = await imageService.UploadAsync(form.ImageFile, "yasatika-styles/combos");
+            imageUrl = await imageService.UploadAsync(form.ImageFile, "storesuite/combos");
         }
 
         var dto = new ProductComboDto
@@ -89,7 +89,7 @@ public sealed class AdminCombosController(
             {
                 return Problem(statusCode: 400, title: "Image upload not configured", detail: "Cloudinary is not configured.");
             }
-            imageUrl = await imageService.UploadAsync(form.ImageFile, "yasatika-styles/combos");
+            imageUrl = await imageService.UploadAsync(form.ImageFile, "storesuite/combos");
             await imageCleanupService.DeleteIfUnusedAsync(existing.ImageUrl);
         }
 

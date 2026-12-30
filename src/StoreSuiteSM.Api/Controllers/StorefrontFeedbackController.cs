@@ -62,7 +62,7 @@ public sealed class StorefrontFeedbackController(
             });
         }
 
-        var imageUrl = await imageService.UploadAsync(request.Photo, "yasatika-styles/customer-feedback");
+        var imageUrl = await imageService.UploadAsync(request.Photo, "storesuite/customer-feedback");
         var result = await photoService.SubmitAsync(imageUrl, request.CustomerName, request.Rating);
         if (!result.Succeeded)
         {
