@@ -41,7 +41,7 @@ public sealed class AdminOnlineOrdersController(
         return Ok(result.Data);
     }
 
-    private Task<bool> HasAccessAsync() => rolePermissionService.HasAccessAsync(User, AppModule.Sales);
+    private Task<bool> HasAccessAsync() => rolePermissionService.HasAccessAsync(User, AppModule.OnlineStore);
 
     public sealed record UpdateOrderStatusRequest(OnlineOrderStatus Status);
 }

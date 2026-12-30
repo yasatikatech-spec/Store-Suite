@@ -36,6 +36,8 @@ type ModuleOption = {
   displayName: string
 }
 
+const ONLINE_STORE_SUBMODULES = new Set(['Banners', 'Reviews', 'Combos', 'FeedbackPhotos', 'StockAlerts', 'Coupons'])
+
 export function SuperAdminScreen({
   csrfToken,
   onNavigate,
@@ -51,6 +53,7 @@ export function SuperAdminScreen({
   const [submitting, setSubmitting] = useState(false)
 
   const [tab, setTab] = useState<'companies' | 'create-company' | 'plans'>('companies')
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [tenants, setTenants] = useState<TenantSummary[]>([])
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
   const [modules, setModules] = useState<ModuleOption[]>([])
@@ -317,19 +320,34 @@ export function SuperAdminScreen({
 
   return (
     <div className="admin-shell">
-      <aside className="sidebar">
+      <div className="mobile-nav-bar">
+        <div className="admin-brand">
+          <span className="brand-mark">S</span>
+          <span>store_suite<small>SUPERADMIN</small></span>
+        </div>
+        <button
+          className="secondary-button"
+          type="button"
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          {mobileNavOpen ? 'Close ✕' : '☰ Menu'}
+        </button>
+      </div>
+      {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
+      <aside className={`sidebar${mobileNavOpen ? ' open' : ''}`}>
         <div className="admin-brand">
           <span className="brand-mark">S</span>
           <span>store_suite<small>SUPERADMIN</small></span>
         </div>
         <div className="sidebar-caption">PLATFORM</div>
-        <button type="button" className={`sidebar-link${tab === 'companies' ? ' active' : ''}`} style={{ border: 0, background: tab === 'companies' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => setTab('companies')}>
+        <button type="button" className={`sidebar-link${tab === 'companies' ? ' active' : ''}`} style={{ border: 0, background: tab === 'companies' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => { setTab('companies'); setMobileNavOpen(false) }}>
           <span className="nav-icon">◈</span><span className="nav-label">Created companies</span>
         </button>
-        <button type="button" className={`sidebar-link${tab === 'create-company' ? ' active' : ''}`} style={{ border: 0, background: tab === 'create-company' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => setTab('create-company')}>
+        <button type="button" className={`sidebar-link${tab === 'create-company' ? ' active' : ''}`} style={{ border: 0, background: tab === 'create-company' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => { setTab('create-company'); setMobileNavOpen(false) }}>
           <span className="nav-icon">＋</span><span className="nav-label">Create new company</span>
         </button>
-        <button type="button" className={`sidebar-link${tab === 'plans' ? ' active' : ''}`} style={{ border: 0, background: tab === 'plans' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => setTab('plans')}>
+        <button type="button" className={`sidebar-link${tab === 'plans' ? ' active' : ''}`} style={{ border: 0, background: tab === 'plans' ? '#eef2f8' : 'transparent', textAlign: 'left', cursor: 'pointer' }} onClick={() => { setTab('plans'); setMobileNavOpen(false) }}>
           <span className="nav-icon">❖</span><span className="nav-label">Subscription plans</span>
         </button>
         <div className="sidebar-bottom">
@@ -493,7 +511,22 @@ export function SuperAdminScreen({
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={(e) => setPlanModules((curr) => e.target.checked ? [...curr, mod.key] : curr.filter((k) => k !== mod.key))}
+                        onChange={(e) => {
+                          const isChecked = e.target.checked
+                          setPlanModules((curr) => {
+                            if (mod.key === 'OnlineStore') {
+                              return isChecked
+                                ? Array.from(new Set([...curr, 'OnlineStore']))
+                                : curr.filter((k) => k !== 'OnlineStore' && !ONLINE_STORE_SUBMODULES.has(k))
+                            }
+                            if (isChecked) {
+                              return ONLINE_STORE_SUBMODULES.has(mod.key)
+                                ? Array.from(new Set([...curr, 'OnlineStore', mod.key]))
+                                : [...curr, mod.key]
+                            }
+                            return curr.filter((k) => k !== mod.key)
+                          })
+                        }}
                       />
                       {mod.displayName}
                     </label>

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using StoreSuiteSM.Application.Authorization;
 using StoreSuiteSM.Application.Interfaces;
 using StoreSuiteSM.Domain.Entities;
 using StoreSuiteSM.Infrastructure.Persistence;
@@ -48,6 +49,12 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
                 return;
             }
 
+            if (IsStorefrontBlocked(path, tenantContext))
+            {
+                await WriteStorefrontDisabledAsync(context);
+                return;
+            }
+
             await next(context);
             return;
         }
@@ -75,9 +82,30 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
             {
                 return;
             }
+
+            if (IsStorefrontBlocked(path, tenantContext))
+            {
+                await WriteStorefrontDisabledAsync(context);
+                return;
+            }
         }
 
         await next(context);
+    }
+
+    private static bool IsStorefrontBlocked(PathString path, ITenantContext tenantContext) =>
+        path.StartsWithSegments("/api/storefront")
+        && tenantContext.CurrentTenant?.AllowedModules is { } modules
+        && !modules.Contains(AppModule.OnlineStore, StringComparer.OrdinalIgnoreCase);
+
+    private static async Task WriteStorefrontDisabledAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(new
+        {
+            title = "Online store disabled",
+            detail = "The Online Store feature is not enabled on this company's subscription plan."
+        });
     }
 
     private static async Task<bool> TrySetTenantOrRejectAsync(

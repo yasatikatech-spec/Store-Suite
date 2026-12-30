@@ -9,6 +9,7 @@ public static class AppModule
     public const string Batches = "Batches";
     public const string PurchaseOrders = "PurchaseOrders";
     public const string Sales = "Sales";
+    public const string OnlineStore = "OnlineStore";
     public const string Partners = "Partners";
     public const string Expenses = "Expenses";
     public const string Reports = "Reports";
@@ -32,6 +33,7 @@ public static class AppModule
         (StockCorrections, "Stock Corrections"),
         (PurchaseOrders, "Purchase Orders"),
         (Sales, "Sales"),
+        (OnlineStore, "Online Store"),
         (Expenses, "Expenses"),
         (BankTransactions, "Bank Transactions"),
         (Reports, "Reports"),
@@ -56,7 +58,7 @@ public static class AppModule
         ["StockCorrections"] = StockCorrections,
         ["PurchaseOrders"] = PurchaseOrders,
         ["Sales"] = Sales,
-        ["OnlineOrders"] = Sales,
+        ["OnlineOrders"] = OnlineStore,
         ["SaleEstimations"] = Sales,
         ["Expenses"] = Expenses,
         ["BankTransactions"] = BankTransactions,

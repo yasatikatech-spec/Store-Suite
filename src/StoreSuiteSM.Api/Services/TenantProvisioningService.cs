@@ -339,7 +339,7 @@ public sealed partial class TenantProvisioningService(
 
         var standardModules = basicModules.Concat(new[]
         {
-            AppModule.PurchaseOrders, AppModule.StockCorrections, AppModule.Expenses,
+            AppModule.OnlineStore, AppModule.PurchaseOrders, AppModule.StockCorrections, AppModule.Expenses,
             AppModule.Reports, AppModule.Banners, AppModule.Coupons,
             AppModule.Reviews, AppModule.FeedbackPhotos, AppModule.Combos
         }).Distinct().ToArray();

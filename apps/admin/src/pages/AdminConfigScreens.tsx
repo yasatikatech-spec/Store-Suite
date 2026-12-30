@@ -299,6 +299,7 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
 }
 
 export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const hasOnlineStore = session.modules.includes('OnlineStore')
   const [settings, setSettings] = useState<StoreSettings | null>(null)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [heroFile, setHeroFile] = useState<File | null>(null)
@@ -371,7 +372,7 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
           <div className="admin-form-grid">
             <label>Store name<input required value={settings.storeName} onChange={(e) => setField('storeName', e.target.value)} /></label>
             <label>Tagline<input value={settings.storeTagline ?? ''} onChange={(e) => setField('storeTagline', e.target.value || null)} /></label>
-            <label>Storefront URL<input value={settings.storeUrl ?? ''} onChange={(e) => setField('storeUrl', e.target.value || null)} /></label>
+            {hasOnlineStore && <label>Storefront URL<input value={settings.storeUrl ?? ''} onChange={(e) => setField('storeUrl', e.target.value || null)} /></label>}
             <label>WhatsApp number<input value={settings.whatsAppBusinessNumber ?? ''} onChange={(e) => setField('whatsAppBusinessNumber', e.target.value || null)} /></label>
             <label>Email<input value={settings.email ?? ''} onChange={(e) => setField('email', e.target.value || null)} /></label>
             <label>Business hours<input value={settings.businessHours ?? ''} onChange={(e) => setField('businessHours', e.target.value || null)} /></label>
@@ -383,36 +384,42 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
               <label>Logo image<input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)} /></label>
               {settings.logoUrl && <label className="admin-check-label"><input type="checkbox" checked={removeLogo} onChange={(e) => setRemoveLogo(e.target.checked)} /> Remove logo</label>}
             </div>
-            <div>
-              {settings.heroImageUrl && <img className="category-image-preview" src={settings.heroImageUrl} alt="Hero" />}
-              <label>Hero image<input type="file" accept="image/*" onChange={(e) => setHeroFile(e.target.files?.[0] ?? null)} /></label>
-            </div>
+            {hasOnlineStore && (
+              <div>
+                {settings.heroImageUrl && <img className="category-image-preview" src={settings.heroImageUrl} alt="Hero" />}
+                <label>Hero image<input type="file" accept="image/*" onChange={(e) => setHeroFile(e.target.files?.[0] ?? null)} /></label>
+              </div>
+            )}
           </div>
-          <h3>Hero & Editorial</h3>
-          <div className="admin-form-grid">
-            <label>Hero eyebrow<input value={settings.heroEyebrow ?? ''} onChange={(e) => setField('heroEyebrow', e.target.value || null)} /></label>
-            <label>Hero headline<input value={settings.heroHeadline ?? ''} onChange={(e) => setField('heroHeadline', e.target.value || null)} /></label>
-            <label>Hero button text<input value={settings.heroButtonText ?? ''} onChange={(e) => setField('heroButtonText', e.target.value || null)} /></label>
-            <label>Hero button link<input value={settings.heroButtonLink ?? ''} onChange={(e) => setField('heroButtonLink', e.target.value || null)} /></label>
-          </div>
-          <label>Hero subtext<textarea rows={2} value={settings.heroSubtext ?? ''} onChange={(e) => setField('heroSubtext', e.target.value || null)} /></label>
-          <label>About title<input value={settings.aboutTitle ?? ''} onChange={(e) => setField('aboutTitle', e.target.value || null)} /></label>
-          <label>About body<textarea rows={3} value={settings.aboutBody ?? ''} onChange={(e) => setField('aboutBody', e.target.value || null)} /></label>
-          <div>
-            {settings.aboutImageUrl && <img className="category-image-preview" src={settings.aboutImageUrl} alt="About" />}
-            <label>About image<input type="file" accept="image/*" onChange={(e) => setAboutFile(e.target.files?.[0] ?? null)} /></label>
-            {settings.aboutImageUrl && <label className="admin-check-label"><input type="checkbox" checked={removeAboutImage} onChange={(e) => setRemoveAboutImage(e.target.checked)} /> Remove about image</label>}
-          </div>
-          <h3>Policies & Social</h3>
-          <div className="admin-form-grid">
-            <label>Instagram URL<input value={settings.instagramUrl ?? ''} onChange={(e) => setField('instagramUrl', e.target.value || null)} /></label>
-            <label>Facebook URL<input value={settings.facebookUrl ?? ''} onChange={(e) => setField('facebookUrl', e.target.value || null)} /></label>
-            <label>YouTube URL<input value={settings.youtubeUrl ?? ''} onChange={(e) => setField('youtubeUrl', e.target.value || null)} /></label>
-            <label>Trust bar items (pipe-separated)<input value={settings.trustBarItems ?? ''} onChange={(e) => setField('trustBarItems', e.target.value || null)} /></label>
-          </div>
-          <label>Shipping info<textarea rows={2} value={settings.shippingInfo ?? ''} onChange={(e) => setField('shippingInfo', e.target.value || null)} /></label>
-          <label>Returns info<textarea rows={2} value={settings.returnsInfo ?? ''} onChange={(e) => setField('returnsInfo', e.target.value || null)} /></label>
-          <label>Care instructions<textarea rows={2} value={settings.careInstructions ?? ''} onChange={(e) => setField('careInstructions', e.target.value || null)} /></label>
+          {hasOnlineStore && (
+            <>
+              <h3>Hero & Editorial</h3>
+              <div className="admin-form-grid">
+                <label>Hero eyebrow<input value={settings.heroEyebrow ?? ''} onChange={(e) => setField('heroEyebrow', e.target.value || null)} /></label>
+                <label>Hero headline<input value={settings.heroHeadline ?? ''} onChange={(e) => setField('heroHeadline', e.target.value || null)} /></label>
+                <label>Hero button text<input value={settings.heroButtonText ?? ''} onChange={(e) => setField('heroButtonText', e.target.value || null)} /></label>
+                <label>Hero button link<input value={settings.heroButtonLink ?? ''} onChange={(e) => setField('heroButtonLink', e.target.value || null)} /></label>
+              </div>
+              <label>Hero subtext<textarea rows={2} value={settings.heroSubtext ?? ''} onChange={(e) => setField('heroSubtext', e.target.value || null)} /></label>
+              <label>About title<input value={settings.aboutTitle ?? ''} onChange={(e) => setField('aboutTitle', e.target.value || null)} /></label>
+              <label>About body<textarea rows={3} value={settings.aboutBody ?? ''} onChange={(e) => setField('aboutBody', e.target.value || null)} /></label>
+              <div>
+                {settings.aboutImageUrl && <img className="category-image-preview" src={settings.aboutImageUrl} alt="About" />}
+                <label>About image<input type="file" accept="image/*" onChange={(e) => setAboutFile(e.target.files?.[0] ?? null)} /></label>
+                {settings.aboutImageUrl && <label className="admin-check-label"><input type="checkbox" checked={removeAboutImage} onChange={(e) => setRemoveAboutImage(e.target.checked)} /> Remove about image</label>}
+              </div>
+              <h3>Policies & Social</h3>
+              <div className="admin-form-grid">
+                <label>Instagram URL<input value={settings.instagramUrl ?? ''} onChange={(e) => setField('instagramUrl', e.target.value || null)} /></label>
+                <label>Facebook URL<input value={settings.facebookUrl ?? ''} onChange={(e) => setField('facebookUrl', e.target.value || null)} /></label>
+                <label>YouTube URL<input value={settings.youtubeUrl ?? ''} onChange={(e) => setField('youtubeUrl', e.target.value || null)} /></label>
+                <label>Trust bar items (pipe-separated)<input value={settings.trustBarItems ?? ''} onChange={(e) => setField('trustBarItems', e.target.value || null)} /></label>
+              </div>
+              <label>Shipping info<textarea rows={2} value={settings.shippingInfo ?? ''} onChange={(e) => setField('shippingInfo', e.target.value || null)} /></label>
+              <label>Returns info<textarea rows={2} value={settings.returnsInfo ?? ''} onChange={(e) => setField('returnsInfo', e.target.value || null)} /></label>
+              <label>Care instructions<textarea rows={2} value={settings.careInstructions ?? ''} onChange={(e) => setField('careInstructions', e.target.value || null)} /></label>
+            </>
+          )}
           <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
         </form>
       )}

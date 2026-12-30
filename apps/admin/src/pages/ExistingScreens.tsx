@@ -80,6 +80,7 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
     return () => controller.abort()
   }, [])
 
+  const hasOnlineStore = session.modules.includes('OnlineStore')
   const tenantSlug = getTenantSlug()
   const defaultStoreUrl =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
@@ -87,7 +88,7 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
       : tenantSlug
         ? `${window.location.protocol}//${tenantSlug}.${window.location.host.replace(/^admin\./, '')}`
         : null
-  const storeUrl = dashboard?.storeUrl || defaultStoreUrl
+  const storeUrl = hasOnlineStore ? (dashboard?.storeUrl || defaultStoreUrl) : null
 
   return (
     <AdminModuleShell

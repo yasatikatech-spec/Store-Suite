@@ -210,13 +210,13 @@ function App() {
   if (pathname === '/stock-corrections' && session.modules.includes('StockCorrections')) {
     return <StockCorrectionsScreen {...screenProps} />
   }
-  if (pathname === '/combos' && session.modules.includes('Combos')) {
+  if (pathname === '/combos' && session.modules.includes('OnlineStore') && session.modules.includes('Combos')) {
     return <CombosScreen {...screenProps} />
   }
   if (pathname === '/sales' && session.modules.includes('Sales')) {
     return <SalesScreen {...screenProps} />
   }
-  if (pathname === '/online-orders' && session.modules.includes('Sales')) {
+  if (pathname === '/online-orders' && session.modules.includes('OnlineStore')) {
     return <OnlineOrdersScreen {...screenProps} />
   }
   if (pathname === '/sale-estimations' && session.modules.includes('Sales')) {
@@ -234,19 +234,19 @@ function App() {
   if (pathname === '/reports' && session.modules.includes('Reports')) {
     return <ReportsScreen {...screenProps} />
   }
-  if (pathname === '/banners' && session.modules.includes('Banners')) {
+  if (pathname === '/banners' && session.modules.includes('OnlineStore') && session.modules.includes('Banners')) {
     return <BannersScreen {...screenProps} />
   }
-  if (pathname === '/coupons' && session.modules.includes('Coupons')) {
+  if (pathname === '/coupons' && session.modules.includes('OnlineStore') && session.modules.includes('Coupons')) {
     return <CouponsScreen {...screenProps} />
   }
-  if (pathname === '/reviews' && session.modules.includes('Reviews')) {
+  if (pathname === '/reviews' && session.modules.includes('OnlineStore') && session.modules.includes('Reviews')) {
     return <ReviewsScreen {...screenProps} />
   }
-  if (pathname === '/feedback-photos' && session.modules.includes('FeedbackPhotos')) {
+  if (pathname === '/feedback-photos' && session.modules.includes('OnlineStore') && session.modules.includes('FeedbackPhotos')) {
     return <FeedbackPhotosScreen {...screenProps} />
   }
-  if (pathname === '/stock-alerts' && session.modules.includes('StockAlerts')) {
+  if (pathname === '/stock-alerts' && session.modules.includes('OnlineStore') && session.modules.includes('StockAlerts')) {
     return <StockAlertsScreen {...screenProps} />
   }
   if (pathname === '/roles' && session.modules.includes('Roles')) {

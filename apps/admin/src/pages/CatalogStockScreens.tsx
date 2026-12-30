@@ -99,6 +99,7 @@ type ProductCombo = {
 }
 
 export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const hasOnlineStore = session.modules.includes('OnlineStore')
   const [data, setData] = useState<PagedProducts | null>(null)
   const [lookups, setLookups] = useState<ProductLookups | null>(null)
   const [search, setSearch] = useState('')
@@ -276,7 +277,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
           <>
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Storefront Price</th><th>Status</th><th /></tr></thead>
+                <thead><tr><th>Product</th><th>Category</th><th>Stock</th>{hasOnlineStore && <th>Storefront Price</th>}<th>Status</th><th /></tr></thead>
                 <tbody>
                   {data.items.map((p) => (
                     <tr key={p.id}>
@@ -292,13 +293,15 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                           {p.quantityInStock} in stock
                         </span>
                       </td>
-                      <td>
-                        {p.storefrontPrice !== null ? currency.format(p.storefrontPrice) : '—'}
-                        {p.compareAtPrice !== null && <small>MRP {currency.format(p.compareAtPrice)}</small>}
-                      </td>
+                      {hasOnlineStore && (
+                        <td>
+                          {p.storefrontPrice !== null ? currency.format(p.storefrontPrice) : '—'}
+                          {p.compareAtPrice !== null && <small>MRP {currency.format(p.compareAtPrice)}</small>}
+                        </td>
+                      )}
                       <td>
                         <span className={`badge ${p.isActive ? 'success' : ''}`}>{p.isActive ? 'Active' : 'Inactive'}</span>{' '}
-                        {p.isPublishedOnline && <span className="badge info">Online</span>}{' '}
+                        {hasOnlineStore && p.isPublishedOnline && <span className="badge info">Online</span>}{' '}
                         {p.isMarkedOutOfStock && <span className="badge danger">OOS Flag</span>}
                       </td>
                       <td className="row-actions">
@@ -346,8 +349,12 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                     .map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
-              <label>Storefront price (₹)<input type="number" step="0.01" value={storefrontPrice} onChange={(e) => setStorefrontPrice(e.target.value)} /></label>
-              <label>Compare at price / MRP (₹)<input type="number" step="0.01" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} /></label>
+              {hasOnlineStore && (
+                <>
+                  <label>Storefront price (₹)<input type="number" step="0.01" value={storefrontPrice} onChange={(e) => setStorefrontPrice(e.target.value)} /></label>
+                  <label>Compare at price / MRP (₹)<input type="number" step="0.01" value={compareAtPrice} onChange={(e) => setCompareAtPrice(e.target.value)} /></label>
+                </>
+              )}
               <label>Reorder level<input type="number" min="0" value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} /></label>
             </div>
             <label>Description<textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
@@ -373,8 +380,12 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
 
             <div className="row-actions">
               <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
-              <label className="admin-check-label"><input type="checkbox" checked={isPublishedOnline} onChange={(e) => setIsPublishedOnline(e.target.checked)} /> Published online</label>
-              <label className="admin-check-label"><input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} /> Bestseller</label>
+              {hasOnlineStore && (
+                <>
+                  <label className="admin-check-label"><input type="checkbox" checked={isPublishedOnline} onChange={(e) => setIsPublishedOnline(e.target.checked)} /> Published online</label>
+                  <label className="admin-check-label"><input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} /> Bestseller</label>
+                </>
+              )}
               <label className="admin-check-label"><input type="checkbox" checked={isMarkedOutOfStock} onChange={(e) => setIsMarkedOutOfStock(e.target.checked)} /> Mark OOS</label>
             </div>
 

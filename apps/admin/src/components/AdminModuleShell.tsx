@@ -25,55 +25,50 @@ type NavGroup = {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    caption: 'OVERVIEW',
+    caption: 'DAILY',
     items: [
       { key: 'Dashboard', moduleKey: 'Dashboard', label: 'Dashboard', href: '/', icon: '⌂' },
-      { key: 'Reports', moduleKey: 'Reports', label: 'Reports', href: '/reports', icon: '▤' },
-    ],
-  },
-  {
-    caption: 'CATALOG & STOCK',
-    items: [
-      { key: 'Products', moduleKey: 'Products', label: 'Products', href: '/products', icon: '◫' },
-      { key: 'ProductTypes', moduleKey: 'ProductTypes', label: 'Product types', href: '/product-types', icon: '◈' },
-      { key: 'Categories', moduleKey: 'Categories', label: 'Categories', href: '/categories', icon: '▦' },
-      { key: 'Batches', moduleKey: 'Batches', label: 'Batches', href: '/batches', icon: '❐' },
-      { key: 'StockCorrections', moduleKey: 'StockCorrections', label: 'Stock corrections', href: '/stock-corrections', icon: '±' },
-      { key: 'Combos', moduleKey: 'Combos', label: 'Product combos', href: '/combos', icon: '❖' },
-    ],
-  },
-  {
-    caption: 'SALES & ORDERS',
-    items: [
       { key: 'Sales', moduleKey: 'Sales', label: 'Sales & POS', href: '/sales', icon: '₹' },
-      { key: 'OnlineOrders', moduleKey: 'Sales', label: 'Online orders', href: '/online-orders', icon: '⛟' },
+      { key: 'OnlineOrders', moduleKey: 'OnlineStore', label: 'Online orders', href: '/online-orders', icon: '↗' },
       { key: 'SaleEstimations', moduleKey: 'Sales', label: 'Estimations', href: '/sale-estimations', icon: '≡' },
     ],
   },
   {
-    caption: 'PROCUREMENT & FINANCE',
+    caption: 'INVENTORY',
     items: [
+      { key: 'Products', moduleKey: 'Products', label: 'Products', href: '/products', icon: '◫' },
+      { key: 'Categories', moduleKey: 'Categories', label: 'Categories', href: '/categories', icon: '▦' },
+      { key: 'Batches', moduleKey: 'Batches', label: 'Batches', href: '/batches', icon: '❐' },
       { key: 'PurchaseOrders', moduleKey: 'PurchaseOrders', label: 'Purchase orders', href: '/purchase-orders', icon: '⬒' },
-      { key: 'Expenses', moduleKey: 'Expenses', label: 'Expenses', href: '/expenses', icon: '⊖' },
-      { key: 'BankTransactions', moduleKey: 'BankTransactions', label: 'Bank ledger', href: '/bank-transactions', icon: '🏛' },
+      { key: 'StockCorrections', moduleKey: 'StockCorrections', label: 'Stock corrections', href: '/stock-corrections', icon: '±' },
+      { key: 'Combos', moduleKey: 'Combos', label: 'Product combos', href: '/combos', icon: '❖' },
+      { key: 'ProductTypes', moduleKey: 'ProductTypes', label: 'Product types', href: '/product-types', icon: '◈' },
     ],
   },
   {
-    caption: 'STOREFRONT',
+    caption: 'FINANCE',
+    items: [
+      { key: 'Expenses', moduleKey: 'Expenses', label: 'Expenses', href: '/expenses', icon: '⊖' },
+      { key: 'BankTransactions', moduleKey: 'BankTransactions', label: 'Bank ledger', href: '/bank-transactions', icon: '◩' },
+      { key: 'Reports', moduleKey: 'Reports', label: 'Reports', href: '/reports', icon: '▤' },
+    ],
+  },
+  {
+    caption: 'ONLINE STORE',
     items: [
       { key: 'Banners', moduleKey: 'Banners', label: 'Banners', href: '/banners', icon: '▭' },
-      { key: 'Coupons', moduleKey: 'Coupons', label: 'Coupons', href: '/coupons', icon: '％' },
+      { key: 'Coupons', moduleKey: 'Coupons', label: 'Coupons', href: '/coupons', icon: '%' },
       { key: 'Reviews', moduleKey: 'Reviews', label: 'Reviews', href: '/reviews', icon: '★' },
       { key: 'FeedbackPhotos', moduleKey: 'FeedbackPhotos', label: 'Feedback photos', href: '/feedback-photos', icon: '▧' },
       { key: 'StockAlerts', moduleKey: 'StockAlerts', label: 'Stock alerts', href: '/stock-alerts', icon: '!' },
     ],
   },
   {
-    caption: 'ADMINISTRATION',
+    caption: 'SETTINGS',
     items: [
+      { key: 'Settings', moduleKey: 'Roles', label: 'Store settings', href: '/settings', icon: '⚙' },
       { key: 'Users', moduleKey: 'Roles', label: 'Users', href: '/users', icon: '☺' },
       { key: 'Roles', moduleKey: 'Roles', label: 'Roles & access', href: '/roles', icon: '⚿' },
-      { key: 'Settings', moduleKey: 'Roles', label: 'Store settings', href: '/settings', icon: '⚙' },
       { key: 'MediaCleanup', moduleKey: 'Roles', label: 'Media cleanup', href: '/media-cleanup', icon: '⌫' },
       { key: 'Account', label: 'My account', href: '/account', icon: '◉' },
     ],
@@ -100,6 +95,7 @@ export function AdminModuleShell({
   children: ReactNode
 }) {
   const [fontSize, setFontSize] = useState<FontSizeScale>(getSavedFontSize)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   useEffect(() => {
     document.documentElement.style.setProperty('--admin-font-scale', fontSize)
@@ -108,7 +104,30 @@ export function AdminModuleShell({
 
   return (
     <div className="admin-shell">
-      <aside className="sidebar">
+      <div className="mobile-nav-bar">
+        <a
+          className="admin-brand"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault()
+            setMobileNavOpen(false)
+            onNavigate('/')
+          }}
+        >
+          <span className="brand-mark">S</span>
+          <span>store_suite<small>ADMIN</small></span>
+        </a>
+        <button
+          className="secondary-button"
+          type="button"
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          {mobileNavOpen ? 'Close ✕' : '☰ Menu'}
+        </button>
+      </div>
+      {mobileNavOpen && <div className="mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} />}
+      <aside className={`sidebar${mobileNavOpen ? ' open' : ''}`}>
         <a
           className="admin-brand"
           href="/"
@@ -123,6 +142,7 @@ export function AdminModuleShell({
         </a>
         <nav className="sidebar-nav" aria-label="Admin navigation">
           {NAV_GROUPS.map((group) => {
+            if (group.caption === 'ONLINE STORE' && !session.modules.includes('OnlineStore')) return null
             const visibleItems = group.items.filter(
               (item) => !item.moduleKey || session.modules.includes(item.moduleKey),
             )
@@ -137,6 +157,7 @@ export function AdminModuleShell({
                     key={link.key}
                     onClick={(e) => {
                       e.preventDefault()
+                      setMobileNavOpen(false)
                       onNavigate(link.href)
                     }}
                   >
