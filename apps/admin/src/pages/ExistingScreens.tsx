@@ -207,16 +207,16 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
             <Metric label="This month" value={integerCurrency.format(dashboard.monthSalesTotal)} detail={`${dashboard.monthSalesCount} transactions`} tone="teal" />
             {!staffOnly && (
               <>
-                <Metric label="Today's gross profit" value={integerCurrency.format(dashboard.todayGrossProfit)} detail={`Net ${integerCurrency.format(dashboard.todayNetSales)} · Cost ${integerCurrency.format(dashboard.todayCostOfGoodsSold)}`} tone="green" />
-                <Metric label="Month gross profit" value={integerCurrency.format(dashboard.monthGrossProfit)} detail={`Net ${integerCurrency.format(dashboard.monthNetSales)} · Cost ${integerCurrency.format(dashboard.monthCostOfGoodsSold)}`} tone="teal" />
+                <Metric label="Today's gross profit" value={integerCurrency.format(dashboard.todayGrossProfit ?? 0)} detail={`Net ${integerCurrency.format(dashboard.todayNetSales ?? 0)} · Cost ${integerCurrency.format(dashboard.todayCostOfGoodsSold ?? 0)}`} tone="green" />
+                <Metric label="Month gross profit" value={integerCurrency.format(dashboard.monthGrossProfit ?? 0)} detail={`Net ${integerCurrency.format(dashboard.monthNetSales ?? 0)} · Cost ${integerCurrency.format(dashboard.monthCostOfGoodsSold ?? 0)}`} tone="teal" />
               </>
             )}
-            <Metric label="Expenses this month" value={integerCurrency.format(dashboard.monthExpensesTotal)} detail="operating & sale expenses" tone="rose" />
+            <Metric label="Expenses this month" value={integerCurrency.format(dashboard.monthExpensesTotal ?? 0)} detail="operating & sale expenses" tone="rose" />
             {!staffOnly && (
-              <Metric label="Month net profit" value={integerCurrency.format(dashboard.monthNetProfit)} detail="gross profit minus expenses" tone={dashboard.monthNetProfit >= 0 ? 'green' : 'rose'} />
+              <Metric label="Month net profit" value={integerCurrency.format(dashboard.monthNetProfit ?? 0)} detail="gross profit minus expenses" tone={(dashboard.monthNetProfit ?? 0) >= 0 ? 'green' : 'rose'} />
             )}
-            <Metric label="Receivables" value={integerCurrency.format(dashboard.receivablesTotal)} detail={`${integerCurrency.format(dashboard.receivablesOverdue)} overdue`} tone="amber" />
-            <Metric label="Payables" value={integerCurrency.format(dashboard.payablesTotal)} detail={`${integerCurrency.format(dashboard.payablesOverdue)} overdue`} tone="rose" />
+            <Metric label="Receivables" value={integerCurrency.format(dashboard.receivablesTotal ?? 0)} detail={`${integerCurrency.format(dashboard.receivablesOverdue ?? 0)} overdue`} tone="amber" />
+            <Metric label="Payables" value={integerCurrency.format(dashboard.payablesTotal ?? 0)} detail={`${integerCurrency.format(dashboard.payablesOverdue ?? 0)} overdue`} tone="rose" />
             <Metric label="Pending orders" value={dashboard.pendingOrdersCount.toLocaleString('en-IN')} detail={`${integerCurrency.format(dashboard.pendingOrdersValue)} awaiting receipt`} tone="amber" />
             <Metric label="Low stock alerts" value={dashboard.lowStockCount.toLocaleString('en-IN')} detail={`of ${dashboard.totalProducts} products`} tone="rose" />
             {!staffOnly && (
@@ -225,28 +225,30 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
             <Metric label="Cash wallet" value={integerCurrency.format(dashboard.walletCashBalance)} detail={`${integerCurrency.format(dashboard.walletPendingCredit)} pending credit`} tone="green" />
           </section>
 
-          <section className="panel admin-panel" style={{ marginTop: '16px' }} aria-label="Period comparison">
-            <div className="panel-heading" style={{ marginBottom: '12px' }}>
-              <div><span className="eyebrow">PERIOD COMPARISON</span><h2>{dashboard.periodComparison.periodLabel} vs {dashboard.periodComparison.previousPeriodLabel}</h2></div>
-            </div>
-            <div className="kpi-strip">
-              {[
-                { label: 'Sales', curr: dashboard.periodComparison.salesTotal, prev: dashboard.periodComparison.previousSalesTotal },
-                ...(!staffOnly ? [{ label: 'Gross profit', curr: dashboard.periodComparison.grossProfit, prev: dashboard.periodComparison.previousGrossProfit }] : []),
-                { label: 'Expenses', curr: dashboard.periodComparison.expensesTotal, prev: dashboard.periodComparison.previousExpensesTotal },
-                ...(!staffOnly ? [{ label: 'Net profit', curr: dashboard.periodComparison.netProfit, prev: dashboard.periodComparison.previousNetProfit }] : []),
-              ].map((item) => {
-                const delta = formatDelta(item.curr, item.prev)
-                return (
-                  <div key={item.label} className="kpi-box">
-                    <span>{item.label}</span>
-                    <strong>{integerCurrency.format(item.curr)}</strong>
-                    <small className={`delta-label delta-${delta.tone}`}>{delta.text}</small>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
+          {dashboard.periodComparison && (
+            <section className="panel admin-panel" style={{ marginTop: '16px' }} aria-label="Period comparison">
+              <div className="panel-heading" style={{ marginBottom: '12px' }}>
+                <div><span className="eyebrow">PERIOD COMPARISON</span><h2>{dashboard.periodComparison.periodLabel} vs {dashboard.periodComparison.previousPeriodLabel}</h2></div>
+              </div>
+              <div className="kpi-strip">
+                {[
+                  { label: 'Sales', curr: dashboard.periodComparison.salesTotal, prev: dashboard.periodComparison.previousSalesTotal },
+                  ...(!staffOnly ? [{ label: 'Gross profit', curr: dashboard.periodComparison.grossProfit, prev: dashboard.periodComparison.previousGrossProfit }] : []),
+                  { label: 'Expenses', curr: dashboard.periodComparison.expensesTotal, prev: dashboard.periodComparison.previousExpensesTotal },
+                  ...(!staffOnly ? [{ label: 'Net profit', curr: dashboard.periodComparison.netProfit, prev: dashboard.periodComparison.previousNetProfit }] : []),
+                ].map((item) => {
+                  const delta = formatDelta(item.curr, item.prev)
+                  return (
+                    <div key={item.label} className="kpi-box">
+                      <span>{item.label}</span>
+                      <strong>{integerCurrency.format(item.curr)}</strong>
+                      <small className={`delta-label delta-${delta.tone}`}>{delta.text}</small>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
 
           <section className="trend-grid" aria-label="Monthly trends">
             <TrendChart
@@ -268,9 +270,9 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
           <section className="panel admin-panel" style={{ marginTop: '16px' }} aria-label="Recent transactions">
             <div className="panel-heading" style={{ marginBottom: '12px' }}>
               <div><span className="eyebrow">ACTIVITY</span><h2>Recent transactions</h2></div>
-              <span className="panel-period">Last {dashboard.recentTransactions.length} sales &amp; purchases</span>
+              <span className="panel-period">Last {(dashboard.recentTransactions ?? []).length} sales &amp; purchases</span>
             </div>
-            {dashboard.recentTransactions.length === 0 ? (
+            {(dashboard.recentTransactions ?? []).length === 0 ? (
               <div className="chart-empty-state" style={{ minHeight: '110px' }}>
                 <p className="empty-state" style={{ margin: 0 }}>No sales or purchases recorded yet.</p>
                 {session.modules.includes('Sales') && (
@@ -282,7 +284,7 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
                 <table className="admin-table">
                   <thead><tr><th>Type</th><th>Reference</th><th>Customer / Supplier</th><th>Date</th><th>Amount</th><th>Status</th><th /></tr></thead>
                   <tbody>
-                    {dashboard.recentTransactions.map((tx, idx) => (
+                    {(dashboard.recentTransactions ?? []).map((tx, idx) => (
                       <tr key={`${tx.type}-${tx.reference}-${idx}`}>
                         <td><span className={`badge ${tx.type === 'Sale' ? 'info' : 'warn'}`}>{tx.type}</span></td>
                         <td><strong>{tx.reference}</strong></td>
@@ -338,12 +340,12 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
 
           <section className="insight-grid">
             <section className="panel insight-panel">
-              <div className="panel-heading"><div><span className="eyebrow">COLLECTIONS</span><h2>Payment split</h2></div><span className="panel-period">{dashboard.periodComparison.periodLabel}</span></div>
-              {dashboard.paymentSplit.every((p) => p.amount === 0) ? (
+              <div className="panel-heading"><div><span className="eyebrow">COLLECTIONS</span><h2>Payment split</h2></div><span className="panel-period">{dashboard.periodComparison?.periodLabel ?? 'This month'}</span></div>
+              {!(dashboard.paymentSplit ?? []).some((p) => p.amount > 0) ? (
                 <p className="empty-state">No sales payments recorded in this period.</p>
               ) : (
                 <div className="category-list">
-                  {dashboard.paymentSplit.map((p, idx) => (
+                  {(dashboard.paymentSplit ?? []).map((p, idx) => (
                     <div className="category-row" key={p.method}>
                       <div className={`category-swatch swatch-${idx % 6}`} />
                       <span className="category-name">{p.method} ({p.count})</span>
@@ -356,15 +358,15 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
             </section>
 
             <section className="panel insight-panel">
-              <div className="panel-heading"><div><span className="eyebrow">PRODUCTS</span><h2>Top-selling &amp; slow-moving</h2></div><span className="panel-period">{dashboard.periodComparison.periodLabel}</span></div>
+              <div className="panel-heading"><div><span className="eyebrow">PRODUCTS</span><h2>Top-selling &amp; slow-moving</h2></div><span className="panel-period">{dashboard.periodComparison?.periodLabel ?? 'This month'}</span></div>
               <div className="product-insights-split">
                 <div>
                   <strong className="insights-subheading">Top selling</strong>
-                  {dashboard.topSellingProducts.length === 0 ? (
+                  {(dashboard.topSellingProducts ?? []).length === 0 ? (
                     <p className="empty-state" style={{ marginTop: '8px' }}>No product sales in this period.</p>
                   ) : (
                     <ul className="insight-mini-list">
-                      {dashboard.topSellingProducts.map((p) => (
+                      {(dashboard.topSellingProducts ?? []).map((p) => (
                         <li key={`top-${p.name}`}><span>{p.name}</span><strong>{p.quantitySold} sold · {integerCurrency.format(p.revenue)}</strong></li>
                       ))}
                     </ul>
@@ -372,11 +374,11 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
                 </div>
                 <div>
                   <strong className="insights-subheading">Slow moving (in stock)</strong>
-                  {dashboard.slowMovingProducts.length === 0 ? (
+                  {(dashboard.slowMovingProducts ?? []).length === 0 ? (
                     <p className="empty-state" style={{ marginTop: '8px' }}>No in-stock items found.</p>
                   ) : (
                     <ul className="insight-mini-list">
-                      {dashboard.slowMovingProducts.map((p) => (
+                      {(dashboard.slowMovingProducts ?? []).map((p) => (
                         <li key={`slow-${p.name}`}><span>{p.name}</span><strong>{p.quantitySold} sold · {p.stockRemaining} left</strong></li>
                       ))}
                     </ul>
