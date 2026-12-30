@@ -291,7 +291,7 @@ public class PurchaseOrderService : IPurchaseOrderService
     {
         if (shares.Count == 0)
         {
-            return "Add at least one partner and their share percentage for this purchase order.";
+            return null;
         }
 
         if (shares.Select(s => s.PartnerId).Distinct().Count() != shares.Count || shares.Any(s => s.SharePercentage <= 0 || s.SharePercentage > 100))

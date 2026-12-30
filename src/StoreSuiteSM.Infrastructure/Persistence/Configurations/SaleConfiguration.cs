@@ -26,6 +26,7 @@ public class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.Property(s => s.DeliveryCharge).HasPrecision(18, 2);
 
         builder.Ignore(s => s.TotalAmount);
+        builder.Ignore(s => s.TotalTaxAmount);
         builder.Ignore(s => s.RoundOffAmount);
         builder.Ignore(s => s.GrandTotal);
 
@@ -45,7 +46,10 @@ public class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
         builder.HasKey(i => i.Id);
 
         builder.Property(i => i.UnitPrice).HasPrecision(18, 2);
+        builder.Property(i => i.UnitCost).HasPrecision(18, 2);
         builder.Property(i => i.Discount).HasPrecision(18, 2);
+        builder.Property(i => i.GstRate).HasPrecision(5, 2);
+        builder.Property(i => i.TaxAmount).HasPrecision(18, 2);
 
         builder.HasOne(i => i.ProductBatch)
             .WithMany(b => b.SaleItems)

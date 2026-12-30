@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { apiRequest, getTenantSlug, integerCurrency } from '../api'
+import { apiRequest, currency, formatDate, getTenantSlug, integerCurrency } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
+import { isStaffOnly } from '../types'
 import type {
   AdminCategory,
   AdminCategoryList,
@@ -17,7 +18,20 @@ import type {
 
 const dashboardDateLabel = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' }).format(new Date())
 
-function TrendChart({ title, points }: { title: string; points: DashboardMonth[] }) {
+function TrendChart({
+  title,
+  points,
+  emptyMessage,
+  emptyActionLabel,
+  onEmptyAction,
+}: {
+  title: string
+  points: DashboardMonth[]
+  emptyMessage: string
+  emptyActionLabel?: string
+  onEmptyAction?: () => void
+}) {
+  const hasData = points.some((point) => point.value > 0)
   const maxValue = Math.max(1, ...points.map((point) => point.value))
   const plottedPoints = points.map((point, index) => {
     const x = points.length < 2 ? 320 : 24 + index * (592 / (points.length - 1))
@@ -34,20 +48,29 @@ function TrendChart({ title, points }: { title: string; points: DashboardMonth[]
         </div>
         <span className="panel-period">Last 6 months</span>
       </div>
-      <svg className="trend-chart" viewBox="0 0 640 220" role="img" aria-label={`${title} monthly trend`}>
-        {[30, 78, 126, 174].map((y) => <line key={y} x1="20" x2="620" y1={y} y2={y} className="chart-gridline" />)}
-        <polyline points={plottedPoints} className="chart-line" />
-        {points.map((point, index) => {
-          const x = points.length < 2 ? 320 : 24 + index * (592 / (points.length - 1))
-          const y = 172 - (point.value / maxValue) * 142
-          return (
-            <g key={point.label}>
-              <circle cx={x} cy={y} r="4" className="chart-dot" />
-              <text x={x} y="204" className="chart-label" textAnchor="middle">{point.label}</text>
-            </g>
-          )
-        })}
-      </svg>
+      {!hasData ? (
+        <div className="chart-empty-state">
+          <p className="empty-state" style={{ margin: 0 }}>{emptyMessage}</p>
+          {emptyActionLabel && onEmptyAction && (
+            <button className="secondary-button" type="button" onClick={onEmptyAction}>{emptyActionLabel}</button>
+          )}
+        </div>
+      ) : (
+        <svg className="trend-chart" viewBox="0 0 640 220" role="img" aria-label={`${title} monthly trend`}>
+          {[30, 78, 126, 174].map((y) => <line key={y} x1="20" x2="620" y1={y} y2={y} className="chart-gridline" />)}
+          <polyline points={plottedPoints} className="chart-line" />
+          {points.map((point, index) => {
+            const x = points.length < 2 ? 320 : 24 + index * (592 / (points.length - 1))
+            const y = 172 - (point.value / maxValue) * 142
+            return (
+              <g key={point.label}>
+                <circle cx={x} cy={y} r="4" className="chart-dot" />
+                <text x={x} y="204" className="chart-label" textAnchor="middle">{point.label}</text>
+              </g>
+            )
+          })}
+        </svg>
+      )}
     </section>
   )
 }
@@ -63,23 +86,47 @@ function Metric({ label, value, detail, tone }: { label: string; value: string; 
   )
 }
 
+function formatDelta(current: number, previous: number): { text: string; tone: 'up' | 'down' | 'flat' } {
+  const diff = current - previous
+  if (diff === 0) return { text: 'No change vs prev', tone: 'flat' }
+  const sign = diff > 0 ? '+' : '−'
+  const absFormatted = integerCurrency.format(Math.abs(diff))
+  if (previous > 0) {
+    const pct = Math.round((Math.abs(diff) * 100) / previous)
+    return { text: `${sign}${absFormatted} (${sign}${pct}%)`, tone: diff > 0 ? 'up' : 'down' }
+  }
+  return { text: `${sign}${absFormatted}`, tone: diff > 0 ? 'up' : 'down' }
+}
+
+type DatePreset = 'today' | 'week' | 'month' | 'custom'
+
 export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps) {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
+  const [preset, setPreset] = useState<DatePreset>('month')
+  const [fromDate, setFromDate] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10))
+  const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (preset === 'custom' && (!fromDate || !toDate)) return
     const controller = new AbortController()
-    apiRequest<Dashboard>('/api/admin/dashboard', { signal: controller.signal })
-      .then(setDashboard)
+    const query = new URLSearchParams({ preset })
+    if (preset === 'custom') {
+      query.set('fromDate', fromDate)
+      query.set('toDate', toDate)
+    }
+    apiRequest<Dashboard>(`/api/admin/dashboard?${query}`, { signal: controller.signal })
+      .then((res) => { setDashboard(res); setError(null) })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return
         setError(err instanceof Error ? err.message : 'Unable to load the dashboard.')
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [])
+  }, [preset, fromDate, toDate])
 
+  const staffOnly = isStaffOnly(session)
   const hasOnlineStore = session.modules.includes('OnlineStore')
   const tenantSlug = getTenantSlug()
   const defaultStoreUrl =
@@ -115,18 +162,141 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
       )}
       {dashboard && (
         <>
+          <div className="dashboard-toolbar-row">
+            {(session.modules.includes('Sales') || session.modules.includes('PurchaseOrders') || session.modules.includes('Products')) && (
+              <div className="quick-actions-bar" style={{ marginBottom: 0 }} aria-label="Quick actions">
+                {session.modules.includes('Sales') && (
+                  <button className="primary-button" style={{ minHeight: '38px', marginTop: 0, padding: '0 16px' }} type="button" onClick={() => onNavigate('/sales')}>+ New sale</button>
+                )}
+                {session.modules.includes('PurchaseOrders') && (
+                  <button className="secondary-button" type="button" onClick={() => onNavigate('/purchase-orders')}>+ New purchase</button>
+                )}
+                {session.modules.includes('Products') && (
+                  <button className="secondary-button" type="button" onClick={() => onNavigate('/products')}>+ Add product</button>
+                )}
+              </div>
+            )}
+            <div className="dashboard-date-filter" role="group" aria-label="Insights date filter">
+              {([
+                ['today', 'Today'],
+                ['week', 'This week'],
+                ['month', 'This month'],
+                ['custom', 'Custom'],
+              ] as [DatePreset, string][]).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`tab-btn${preset === key ? ' active' : ''}`}
+                  onClick={() => { setPreset(key); setLoading(true) }}
+                >
+                  {label}
+                </button>
+              ))}
+              {preset === 'custom' && (
+                <div className="dashboard-custom-dates">
+                  <input type="date" aria-label="From date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setLoading(true) }} />
+                  <span>to</span>
+                  <input type="date" aria-label="To date" value={toDate} onChange={(e) => { setToDate(e.target.value); setLoading(true) }} />
+                </div>
+              )}
+            </div>
+          </div>
+
           <section className="metric-grid" aria-label="Business summary">
             <Metric label="Today's sales" value={integerCurrency.format(dashboard.todaySalesTotal)} detail={`${dashboard.todaySalesCount} transactions`} tone="violet" />
             <Metric label="This month" value={integerCurrency.format(dashboard.monthSalesTotal)} detail={`${dashboard.monthSalesCount} transactions`} tone="teal" />
+            {!staffOnly && (
+              <>
+                <Metric label="Today's gross profit" value={integerCurrency.format(dashboard.todayGrossProfit)} detail={`Net ${integerCurrency.format(dashboard.todayNetSales)} · Cost ${integerCurrency.format(dashboard.todayCostOfGoodsSold)}`} tone="green" />
+                <Metric label="Month gross profit" value={integerCurrency.format(dashboard.monthGrossProfit)} detail={`Net ${integerCurrency.format(dashboard.monthNetSales)} · Cost ${integerCurrency.format(dashboard.monthCostOfGoodsSold)}`} tone="teal" />
+              </>
+            )}
+            <Metric label="Expenses this month" value={integerCurrency.format(dashboard.monthExpensesTotal)} detail="operating & sale expenses" tone="rose" />
+            {!staffOnly && (
+              <Metric label="Month net profit" value={integerCurrency.format(dashboard.monthNetProfit)} detail="gross profit minus expenses" tone={dashboard.monthNetProfit >= 0 ? 'green' : 'rose'} />
+            )}
+            <Metric label="Receivables" value={integerCurrency.format(dashboard.receivablesTotal)} detail={`${integerCurrency.format(dashboard.receivablesOverdue)} overdue`} tone="amber" />
+            <Metric label="Payables" value={integerCurrency.format(dashboard.payablesTotal)} detail={`${integerCurrency.format(dashboard.payablesOverdue)} overdue`} tone="rose" />
             <Metric label="Pending orders" value={dashboard.pendingOrdersCount.toLocaleString('en-IN')} detail={`${integerCurrency.format(dashboard.pendingOrdersValue)} awaiting receipt`} tone="amber" />
             <Metric label="Low stock alerts" value={dashboard.lowStockCount.toLocaleString('en-IN')} detail={`of ${dashboard.totalProducts} products`} tone="rose" />
-            <Metric label="Inventory value" value={integerCurrency.format(dashboard.stockValue)} detail="based on available stock" tone="blue" />
+            {!staffOnly && (
+              <Metric label="Inventory value" value={integerCurrency.format(dashboard.stockValue)} detail="based on available stock" tone="blue" />
+            )}
             <Metric label="Cash wallet" value={integerCurrency.format(dashboard.walletCashBalance)} detail={`${integerCurrency.format(dashboard.walletPendingCredit)} pending credit`} tone="green" />
           </section>
 
+          <section className="panel admin-panel" style={{ marginTop: '16px' }} aria-label="Period comparison">
+            <div className="panel-heading" style={{ marginBottom: '12px' }}>
+              <div><span className="eyebrow">PERIOD COMPARISON</span><h2>{dashboard.periodComparison.periodLabel} vs {dashboard.periodComparison.previousPeriodLabel}</h2></div>
+            </div>
+            <div className="kpi-strip">
+              {[
+                { label: 'Sales', curr: dashboard.periodComparison.salesTotal, prev: dashboard.periodComparison.previousSalesTotal },
+                ...(!staffOnly ? [{ label: 'Gross profit', curr: dashboard.periodComparison.grossProfit, prev: dashboard.periodComparison.previousGrossProfit }] : []),
+                { label: 'Expenses', curr: dashboard.periodComparison.expensesTotal, prev: dashboard.periodComparison.previousExpensesTotal },
+                ...(!staffOnly ? [{ label: 'Net profit', curr: dashboard.periodComparison.netProfit, prev: dashboard.periodComparison.previousNetProfit }] : []),
+              ].map((item) => {
+                const delta = formatDelta(item.curr, item.prev)
+                return (
+                  <div key={item.label} className="kpi-box">
+                    <span>{item.label}</span>
+                    <strong>{integerCurrency.format(item.curr)}</strong>
+                    <small className={`delta-label delta-${delta.tone}`}>{delta.text}</small>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
           <section className="trend-grid" aria-label="Monthly trends">
-            <TrendChart title="Sales" points={dashboard.salesMonthlyTrend} />
-            <TrendChart title="Purchases" points={dashboard.purchasesMonthlyTrend} />
+            <TrendChart
+              title="Sales"
+              points={dashboard.salesMonthlyTrend}
+              emptyMessage="No sales recorded in the last 6 months."
+              emptyActionLabel={session.modules.includes('Sales') ? 'Record a sale' : undefined}
+              onEmptyAction={session.modules.includes('Sales') ? () => onNavigate('/sales') : undefined}
+            />
+            <TrendChart
+              title="Purchases"
+              points={dashboard.purchasesMonthlyTrend}
+              emptyMessage="No purchases recorded in the last 6 months."
+              emptyActionLabel={session.modules.includes('PurchaseOrders') ? 'Create purchase order' : undefined}
+              onEmptyAction={session.modules.includes('PurchaseOrders') ? () => onNavigate('/purchase-orders') : undefined}
+            />
+          </section>
+
+          <section className="panel admin-panel" style={{ marginTop: '16px' }} aria-label="Recent transactions">
+            <div className="panel-heading" style={{ marginBottom: '12px' }}>
+              <div><span className="eyebrow">ACTIVITY</span><h2>Recent transactions</h2></div>
+              <span className="panel-period">Last {dashboard.recentTransactions.length} sales &amp; purchases</span>
+            </div>
+            {dashboard.recentTransactions.length === 0 ? (
+              <div className="chart-empty-state" style={{ minHeight: '110px' }}>
+                <p className="empty-state" style={{ margin: 0 }}>No sales or purchases recorded yet.</p>
+                {session.modules.includes('Sales') && (
+                  <button className="secondary-button" type="button" onClick={() => onNavigate('/sales')}>Record a sale</button>
+                )}
+              </div>
+            ) : (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Type</th><th>Reference</th><th>Customer / Supplier</th><th>Date</th><th>Amount</th><th>Status</th><th /></tr></thead>
+                  <tbody>
+                    {dashboard.recentTransactions.map((tx, idx) => (
+                      <tr key={`${tx.type}-${tx.reference}-${idx}`}>
+                        <td><span className={`badge ${tx.type === 'Sale' ? 'info' : 'warn'}`}>{tx.type}</span></td>
+                        <td><strong>{tx.reference}</strong></td>
+                        <td>{tx.party || '—'}</td>
+                        <td>{formatDate(tx.date)}</td>
+                        <td><strong>{currency.format(tx.amount)}</strong></td>
+                        <td><span className="badge">{tx.status}</span></td>
+                        <td><button className="text-button" type="button" onClick={() => onNavigate(tx.href)}>View →</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           <section className="insight-grid">
@@ -163,6 +333,56 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
                     )
                   })}
                 </div>}
+            </section>
+          </section>
+
+          <section className="insight-grid">
+            <section className="panel insight-panel">
+              <div className="panel-heading"><div><span className="eyebrow">COLLECTIONS</span><h2>Payment split</h2></div><span className="panel-period">{dashboard.periodComparison.periodLabel}</span></div>
+              {dashboard.paymentSplit.every((p) => p.amount === 0) ? (
+                <p className="empty-state">No sales payments recorded in this period.</p>
+              ) : (
+                <div className="category-list">
+                  {dashboard.paymentSplit.map((p, idx) => (
+                    <div className="category-row" key={p.method}>
+                      <div className={`category-swatch swatch-${idx % 6}`} />
+                      <span className="category-name">{p.method} ({p.count})</span>
+                      <strong>{integerCurrency.format(p.amount)} · {p.percentage}%</strong>
+                      <div className="category-bar"><span style={{ width: `${Math.min(100, p.percentage)}%` }} /></div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="panel insight-panel">
+              <div className="panel-heading"><div><span className="eyebrow">PRODUCTS</span><h2>Top-selling &amp; slow-moving</h2></div><span className="panel-period">{dashboard.periodComparison.periodLabel}</span></div>
+              <div className="product-insights-split">
+                <div>
+                  <strong className="insights-subheading">Top selling</strong>
+                  {dashboard.topSellingProducts.length === 0 ? (
+                    <p className="empty-state" style={{ marginTop: '8px' }}>No product sales in this period.</p>
+                  ) : (
+                    <ul className="insight-mini-list">
+                      {dashboard.topSellingProducts.map((p) => (
+                        <li key={`top-${p.name}`}><span>{p.name}</span><strong>{p.quantitySold} sold · {integerCurrency.format(p.revenue)}</strong></li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <strong className="insights-subheading">Slow moving (in stock)</strong>
+                  {dashboard.slowMovingProducts.length === 0 ? (
+                    <p className="empty-state" style={{ marginTop: '8px' }}>No in-stock items found.</p>
+                  ) : (
+                    <ul className="insight-mini-list">
+                      {dashboard.slowMovingProducts.map((p) => (
+                        <li key={`slow-${p.name}`}><span>{p.name}</span><strong>{p.quantitySold} sold · {p.stockRemaining} left</strong></li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
             </section>
           </section>
         </>

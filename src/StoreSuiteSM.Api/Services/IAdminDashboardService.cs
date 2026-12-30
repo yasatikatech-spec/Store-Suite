@@ -4,5 +4,9 @@ namespace StoreSuiteSM.Api.Services;
 
 public interface IAdminDashboardService
 {
-    Task<AdminDashboardResponse> GetDashboardAsync(CancellationToken cancellationToken);
+    Task<AdminDashboardResponse> GetDashboardAsync(
+        string? preset = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        CancellationToken cancellationToken = default);
 }

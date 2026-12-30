@@ -9,6 +9,7 @@ public class SaleDto
     public string CustomerName { get; set; } = string.Empty;
     public DateTime SaleDate { get; set; }
     public decimal TotalAmount { get; set; }
+    public decimal TotalTaxAmount { get; set; }
     public decimal DeliveryCharge { get; set; }
     public decimal RoundOffAmount { get; set; }
     public decimal GrandTotal { get; set; }
@@ -30,7 +31,10 @@ public class SaleItemDto
     public string ProductItemName { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
+    public decimal UnitCost { get; set; }
     public decimal Discount { get; set; }
+    public decimal GstRate { get; set; }
+    public decimal TaxAmount { get; set; }
     public decimal LineTotal { get; set; }
 
     /// <summary>Sum of every SaleReturnItem.Quantity recorded against this line - Quantity itself
@@ -92,6 +96,7 @@ public class NewSaleItemLineDto
     public int ProductBatchId { get; set; }
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
+    public decimal UnitCost { get; set; }
     public decimal Discount { get; set; }
 }
 

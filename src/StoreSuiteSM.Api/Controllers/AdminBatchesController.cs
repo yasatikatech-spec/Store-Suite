@@ -22,6 +22,10 @@ public sealed class AdminBatchesController(
         var items = productItemId.HasValue
             ? await batchService.GetByProductIdAsync(productItemId.Value)
             : await batchService.GetAllBatchesAsync();
+        if (BuiltInRoles.IsStaffOnly(User))
+        {
+            foreach (var b in items) b.CostPrice = 0m;
+        }
         return Ok(items);
     }
 
@@ -30,7 +34,9 @@ public sealed class AdminBatchesController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var batch = await batchService.GetByIdAsync(id);
-        return batch is null ? NotFound() : Ok(batch);
+        if (batch is null) return NotFound();
+        if (BuiltInRoles.IsStaffOnly(User)) batch.CostPrice = 0m;
+        return Ok(batch);
     }
 
     [HttpPut("{id:int}/pricing")]

@@ -86,7 +86,9 @@ public sealed class AdminSettingsController(
             MobileEditorialSecondTitle = form.MobileEditorialSecondTitle,
             MobileEditorialSecondButtonText = form.MobileEditorialSecondButtonText,
             MobileEditorialSecondLink = form.MobileEditorialSecondLink,
-            MobileEditorialSecondImageUrl = secondEditorialUrl.Url
+            MobileEditorialSecondImageUrl = secondEditorialUrl.Url,
+            GstEnabled = form.GstEnabled,
+            Gstin = form.Gstin
         });
 
         if (!result.Succeeded) return Problem(statusCode: 400, title: "Update failed", detail: result.Error);
@@ -152,6 +154,8 @@ public sealed class AdminSettingsController(
         public string? MobileEditorialSecondTitle { get; set; }
         public string? MobileEditorialSecondButtonText { get; set; }
         public string? MobileEditorialSecondLink { get; set; }
+        public bool GstEnabled { get; set; }
+        public string? Gstin { get; set; }
         public bool RemoveLogo { get; set; }
         public bool RemoveAboutImage { get; set; }
         public IFormFile? LogoFile { get; set; }

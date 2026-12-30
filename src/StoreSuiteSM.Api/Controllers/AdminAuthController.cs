@@ -18,7 +18,8 @@ public sealed class AdminAuthController(
     IAntiforgery antiforgery,
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
-    IRolePermissionService rolePermissionService) : ControllerBase
+    IRolePermissionService rolePermissionService,
+    IStoreSettingsService storeSettingsService) : ControllerBase
 {
     /// <summary>Creates the anti-forgery cookie and request token used by sign-in and sign-out.</summary>
     [AllowAnonymous]
@@ -149,10 +150,16 @@ public sealed class AdminAuthController(
             }
         }
 
+        var settings = await storeSettingsService.GetAsync();
+
         return new AdminSessionResponse(
             principal.Identity?.Name ?? string.Empty,
             principal.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToList(),
-            modules);
+            modules,
+            settings.StoreName,
+            settings.LogoUrl,
+            settings.GstEnabled,
+            settings.Gstin);
     }
 
     private ObjectResult ApiProblem(int status, string title, string detail) =>

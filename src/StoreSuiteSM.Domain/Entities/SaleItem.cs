@@ -10,7 +10,10 @@ public class SaleItem : BaseEntity
 
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
+    public decimal UnitCost { get; set; }
     public decimal Discount { get; set; }
+    public decimal GstRate { get; set; }
+    public decimal TaxAmount { get; set; }
 
     public decimal LineTotal => Quantity * UnitPrice - Discount;
 

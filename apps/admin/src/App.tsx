@@ -24,6 +24,7 @@ import {
   StockCorrectionsScreen,
 } from './pages/CatalogStockScreens'
 import {
+  DailyClosingScreen,
   OnlineOrdersScreen,
   SaleEstimationsScreen,
   SalesScreen,
@@ -88,6 +89,15 @@ function App() {
 
     void loadSession()
     return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    const onBrandingUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ storeName?: string | null; logoUrl?: string | null; gstEnabled?: boolean; gstin?: string | null }>).detail
+      setSession((curr) => (curr ? { ...curr, storeName: detail.storeName, logoUrl: detail.logoUrl, gstEnabled: detail.gstEnabled, gstin: detail.gstin } : curr))
+    }
+    window.addEventListener('storesuite:branding-updated', onBrandingUpdated)
+    return () => window.removeEventListener('storesuite:branding-updated', onBrandingUpdated)
   }, [])
 
   async function submitLogin(event: FormEvent<HTMLFormElement>) {
@@ -221,6 +231,9 @@ function App() {
   }
   if (pathname === '/sale-estimations' && session.modules.includes('Sales')) {
     return <SaleEstimationsScreen {...screenProps} />
+  }
+  if (pathname === '/daily-closing' && session.modules.includes('Sales')) {
+    return <DailyClosingScreen {...screenProps} />
   }
   if (pathname === '/purchase-orders' && session.modules.includes('PurchaseOrders')) {
     return <PurchaseOrdersScreen {...screenProps} />

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
-import type { ScreenProps } from '../types'
+import { isStaffOnly, type ScreenProps } from '../types'
 
 type PurchaseOrderLine = {
   id: number
@@ -80,6 +80,10 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   const [supplierName, setSupplierName] = useState('')
   const [lines, setLines] = useState<{ productItemId: number; quantity: number; costPrice: number; sellingPrice: number }[]>([])
   const [saving, setSaving] = useState(false)
+  const [returningPo, setReturningPo] = useState<PurchaseOrder | null>(null)
+  const [poReturnQtys, setPoReturnQtys] = useState<Record<number, number>>({})
+  const [poReturnReason, setPoReturnReason] = useState('')
+  const [returningPoSaving, setReturningPoSaving] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -127,6 +131,44 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create purchase order.')
     } finally { setSaving(false) }
+  }
+
+  function openPoReturn(po: PurchaseOrder) {
+    setReturningPo(po)
+    const initial: Record<number, number> = {}
+    for (const it of po.items) initial[it.id] = 0
+    setPoReturnQtys(initial)
+    setPoReturnReason('')
+    setError(null)
+  }
+
+  async function submitPoReturn(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !returningPo) return
+    const items = returningPo.items
+      .map((it) => ({ purchaseOrderItemId: it.id, quantity: poReturnQtys[it.id] ?? 0 }))
+      .filter((x) => x.quantity > 0)
+    if (items.length === 0) {
+      setError('Select at least 1 item quantity to return to supplier.')
+      return
+    }
+    setReturningPoSaving(true); setError(null); setNotice(null)
+    try {
+      await apiRequest(`/api/admin/purchase-orders/${returningPo.id}/return`, {
+        method: 'POST',
+        body: JSON.stringify({
+          purchaseOrderId: returningPo.id,
+          reason: poReturnReason || 'Supplier return',
+          requestId: crypto.randomUUID(),
+          items,
+        }),
+      }, csrfToken)
+      setNotice(`Supplier return recorded for ${returningPo.orderNumber}. Stock & balances updated.`)
+      setReturningPo(null)
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to process supplier return.')
+    } finally { setReturningPoSaving(false) }
   }
 
   async function receivePo(po: PurchaseOrder) {
@@ -210,6 +252,9 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                             <button className="text-button danger-text" type="button" onClick={() => void cancelPo(po)}>Cancel</button>
                           </>
                         )}
+                        {po.status === 'Received' && (
+                          <button className="text-button" type="button" onClick={() => openPoReturn(po)}>Return</button>
+                        )}
                         <button className="text-button danger-text" type="button" onClick={() => void deletePo(po)}>Delete</button>
                       </td>
                     </tr>
@@ -230,30 +275,81 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
       {showCreate && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <form className="modal-card admin-form" onSubmit={(e) => void createPo(e)}>
+          <form className="modal-card admin-form" style={{ width: 'min(100%, 820px)' }} onSubmit={(e) => void createPo(e)}>
             <div className="panel-heading">
-              <div><span className="eyebrow">NEW PO</span><h2>Create purchase order</h2></div>
+              <div><span className="eyebrow">NEW PURCHASE ORDER</span><h2>Create purchase order</h2></div>
               <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
             </div>
-            <label>Supplier name<input required value={supplierName} onChange={(e) => setSupplierName(e.target.value)} /></label>
+            <label>Supplier name<input required placeholder="e.g. Broadway Distributors" value={supplierName} onChange={(e) => setSupplierName(e.target.value)} /></label>
             <div className="attribute-editor-heading">
-              <strong>Line items</strong>
-              <button className="text-button" type="button" onClick={() => { const p = products[0]; if (p) setLines((c) => [...c, { productItemId: p.id, quantity: 10, costPrice: 100, sellingPrice: 200 }]) }}>+ Add item</button>
+              <strong>Line items ({lines.length})</strong>
+              <button className="secondary-button" type="button" onClick={() => { const p = products[0]; if (p) setLines((c) => [...c, { productItemId: p.id, quantity: 10, costPrice: 100, sellingPrice: 200 }]) }}>+ Add item</button>
             </div>
+            {lines.length > 0 && (
+              <div className="po-line-header">
+                <span>Product</span>
+                <span>Qty</span>
+                <span>Unit cost (₹)</span>
+                <span>Selling price (₹)</span>
+                <span>Line total</span>
+                <span />
+              </div>
+            )}
             {lines.map((line, idx) => (
-              <div key={idx} className="line-item-row" style={{ gridTemplateColumns: '2fr 70px 90px 90px auto' }}>
-                <select value={line.productItemId} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: Number(e.target.value) } : x))}>
+              <div key={idx} className="po-line-row">
+                <select aria-label="Product" value={line.productItemId} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: Number(e.target.value) } : x))}>
                   {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
                 </select>
-                <input type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
-                <input type="number" step="0.01" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: Number(e.target.value) } : x))} />
-                <input type="number" step="0.01" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: Number(e.target.value) } : x))} />
-                <button className="text-button danger-text" type="button" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+                <input aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
+                <input aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: Number(e.target.value) } : x))} />
+                <input aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: Number(e.target.value) } : x))} />
+                <strong className="po-line-total">{currency.format((Number(line.quantity) || 0) * (Number(line.costPrice) || 0))}</strong>
+                <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
               </div>
             ))}
+            <div className="po-total-bar">
+              <span>Estimated PO total</span>
+              <strong>{currency.format(lines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.costPrice) || 0), 0))}</strong>
+            </div>
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Create PO'}</button>
               <button className="secondary-button" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {returningPo && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <form className="modal-card admin-form" onSubmit={(e) => void submitPoReturn(e)}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">SUPPLIER RETURN</span><h2>{returningPo.orderNumber} — {returningPo.supplierName}</h2></div>
+              <button className="text-button" type="button" onClick={() => setReturningPo(null)}>Close ✕</button>
+            </div>
+            <table className="admin-table">
+              <thead><tr><th>Product</th><th>Purchased Qty</th><th>Return Qty</th></tr></thead>
+              <tbody>
+                {returningPo.items.map((it) => (
+                  <tr key={it.id}>
+                    <td>{it.productItemName}</td>
+                    <td>{it.quantity}</td>
+                    <td>
+                      <input
+                        type="number"
+                        min={0}
+                        max={it.quantity}
+                        value={poReturnQtys[it.id] ?? 0}
+                        onChange={(e) => setPoReturnQtys((c) => ({ ...c, [it.id]: Math.min(it.quantity, Math.max(0, Number(e.target.value) || 0)) }))}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <label>Reason<input required placeholder="Damaged / excess stock" value={poReturnReason} onChange={(e) => setPoReturnReason(e.target.value)} /></label>
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={returningPoSaving}>{returningPoSaving ? 'Processing…' : 'Submit return'}</button>
+              <button className="secondary-button" type="button" onClick={() => setReturningPo(null)}>Cancel</button>
             </div>
           </form>
         </div>
@@ -493,9 +589,10 @@ export function BankTransactionsScreen({ csrfToken, session, onSignOut, onNaviga
   )
 }
 
-type ReportTab = 'stock' | 'sales' | 'purchases' | 'profit-loss' | 'cash-flow'
+type ReportTab = 'stock' | 'sales' | 'purchases' | 'profit-loss' | 'cash-flow' | 'gst'
 
 export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
+  const staffOnly = isStaffOnly(session)
   const [tab, setTab] = useState<ReportTab>('stock')
   const [fromDate, setFromDate] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10))
   const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10))
@@ -526,9 +623,25 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
   }, [tab, fromDate, toDate])
 
   const columns = rows.length > 0 ? Object.keys(rows[0]) : []
+  const exportQuery = new URLSearchParams({ tab, ...(tab !== 'stock' ? { fromDate, toDate } : {}) }).toString()
 
   return (
-    <AdminModuleShell activeModule="Reports" title="Business reports" eyebrow="ANALYTICS" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+    <AdminModuleShell
+      activeModule="Reports"
+      title="Business reports"
+      eyebrow="ANALYTICS"
+      session={session}
+      onSignOut={onSignOut}
+      onNavigate={onNavigate}
+      actions={
+        <div className="row-actions">
+          {tab !== 'cash-flow' && (
+            <a className="secondary-button" style={{ display: 'inline-flex', alignItems: 'center' }} href={`/api/admin/reports/export?${exportQuery}`} download>Export Excel</a>
+          )}
+          <button className="secondary-button" type="button" onClick={() => window.print()}>Print / Save PDF</button>
+        </div>
+      }
+    >
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       <section className="panel admin-panel">
         <div className="tab-bar">
@@ -536,8 +649,9 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
             ['stock', 'Stock'],
             ['sales', 'Sales'],
             ['purchases', 'Purchases'],
-            ['profit-loss', 'Profit & Loss'],
+            ...(!staffOnly ? [['profit-loss', 'Profit & Loss'] as [ReportTab, string]] : []),
             ['cash-flow', 'Cash Flow'],
+            ...(session.gstEnabled ? [['gst', 'GST'] as [ReportTab, string]] : []),
           ] as [ReportTab, string][]).map(([key, label]) => (
             <button key={key} type="button" className={`tab-btn${tab === key ? ' active' : ''}`} onClick={() => { setTab(key); setLoading(true); setError(null) }}>{label}</button>
           ))}

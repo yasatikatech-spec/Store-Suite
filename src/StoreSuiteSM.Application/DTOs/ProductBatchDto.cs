@@ -5,7 +5,9 @@ public class ProductBatchDto
     public int Id { get; set; }
     public int ProductItemId { get; set; }
     public string ProductItemSku { get; set; } = string.Empty;
+    public string? ProductBarcode { get; set; }
     public string ProductItemName { get; set; } = string.Empty;
+    public decimal GstRate { get; set; }
     public string ProductTypeName { get; set; } = string.Empty;
     public string? ImageUrl { get; set; }
 

@@ -46,6 +46,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ProductComboItem> ProductComboItems => Set<ProductComboItem>();
     public DbSet<StockCorrection> StockCorrections => Set<StockCorrection>();
     public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
+    public DbSet<DailyClosing> DailyClosings => Set<DailyClosing>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

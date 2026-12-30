@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
-import type { ScreenProps } from '../types'
+import { isStaffOnly, type ScreenProps } from '../types'
 
 type ProductImage = { url: string; description?: string | null }
 type ProductAttrVal = { productAttributeId: number; attributeName?: string; value: string }
@@ -9,6 +9,7 @@ type ProductAttrVal = { productAttributeId: number; attributeName?: string; valu
 type ProductItem = {
   id: number
   sku: string
+  barcode: string | null
   name: string
   description: string | null
   categoryId: number
@@ -16,6 +17,8 @@ type ProductItem = {
   productTypeId: number
   productTypeName: string
   reorderLevel: number
+  gstRate: number
+  hsnCode: string | null
   isActive: boolean
   quantityInStock: number
   isBelowReorderLevel: boolean
@@ -115,11 +118,14 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showEditor, setShowEditor] = useState(false)
   const [sku, setSku] = useState('')
+  const [barcode, setBarcode] = useState('')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [formCategoryId, setFormCategoryId] = useState('')
   const [formProductTypeId, setFormProductTypeId] = useState('')
   const [reorderLevel, setReorderLevel] = useState('5')
+  const [gstRate, setGstRate] = useState('0')
+  const [hsnCode, setHsnCode] = useState('')
   const [storefrontPrice, setStorefrontPrice] = useState('')
   const [compareAtPrice, setCompareAtPrice] = useState('')
   const [isActive, setIsActive] = useState(true)
@@ -156,8 +162,8 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   }, [])
 
   function openNew() {
-    setEditingId(null); setSku(''); setName(''); setDescription('')
-    setFormCategoryId(''); setFormProductTypeId(''); setReorderLevel('5')
+    setEditingId(null); setSku(''); setBarcode(''); setName(''); setDescription('')
+    setFormCategoryId(''); setFormProductTypeId(''); setReorderLevel('5'); setGstRate('0'); setHsnCode('')
     setStorefrontPrice(''); setCompareAtPrice('')
     setIsActive(true); setIsPublishedOnline(true); setIsFeatured(false); setIsMarkedOutOfStock(false)
     setExistingImages([]); setImageFiles([]); setAttrValues({})
@@ -165,9 +171,9 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   }
 
   function openEdit(p: ProductItem) {
-    setEditingId(p.id); setSku(p.sku); setName(p.name); setDescription(p.description ?? '')
+    setEditingId(p.id); setSku(p.sku); setBarcode(p.barcode ?? ''); setName(p.name); setDescription(p.description ?? '')
     setFormCategoryId(String(p.categoryId)); setFormProductTypeId(String(p.productTypeId))
-    setReorderLevel(String(p.reorderLevel))
+    setReorderLevel(String(p.reorderLevel)); setGstRate(String(p.gstRate ?? 0)); setHsnCode(p.hsnCode ?? '')
     setStorefrontPrice(p.storefrontPrice !== null ? String(p.storefrontPrice) : '')
     setCompareAtPrice(p.compareAtPrice !== null ? String(p.compareAtPrice) : '')
     setIsActive(p.isActive); setIsPublishedOnline(p.isPublishedOnline); setIsFeatured(p.isFeatured)
@@ -185,11 +191,14 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
 
     const body = new FormData()
     body.set('Sku', sku)
+    if (barcode.trim()) body.set('Barcode', barcode.trim())
     body.set('Name', name)
     body.set('Description', description)
     body.set('CategoryId', formCategoryId)
     body.set('ProductTypeId', formProductTypeId)
     body.set('ReorderLevel', reorderLevel || '0')
+    body.set('GstRate', gstRate || '0')
+    if (hsnCode.trim()) body.set('HsnCode', hsnCode.trim())
     if (storefrontPrice) body.set('StorefrontPrice', storefrontPrice)
     if (compareAtPrice) body.set('CompareAtPrice', compareAtPrice)
     body.set('IsActive', String(isActive))
@@ -334,7 +343,22 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
             </div>
             <div className="admin-form-grid">
               <label>SKU<input required value={sku} onChange={(e) => setSku(e.target.value)} /></label>
+              <label>Barcode / QR (optional)<input placeholder="Scan or enter barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></label>
               <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
+              {session.gstEnabled && (
+                <>
+                  <label>GST Rate (%)
+                    <select value={gstRate} onChange={(e) => setGstRate(e.target.value)}>
+                      <option value="0">0%</option>
+                      <option value="5">5%</option>
+                      <option value="12">12%</option>
+                      <option value="18">18%</option>
+                      <option value="28">28%</option>
+                    </select>
+                  </label>
+                  <label>HSN Code (optional)<input maxLength={20} placeholder="e.g. 6109" value={hsnCode} onChange={(e) => setHsnCode(e.target.value)} /></label>
+                </>
+              )}
               <label>Product type
                 <select required value={formProductTypeId} onChange={(e) => setFormProductTypeId(e.target.value)}>
                   <option value="">Select type</option>
@@ -413,6 +437,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
 }
 
 export function BatchesScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const staffOnly = isStaffOnly(session)
   const [batches, setBatches] = useState<ProductBatch[]>([])
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<ProductBatch | null>(null)
@@ -481,14 +506,14 @@ export function BatchesScreen({ csrfToken, session, onSignOut, onNavigate }: Scr
           {loading ? <p className="empty-state">Loading batches…</p> : (
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Product</th><th>Batch</th><th>Qty (Rem / Pur)</th><th>Cost</th><th>Selling</th><th>Date</th><th /></tr></thead>
+                <thead><tr><th>Product</th><th>Batch</th><th>Qty (Rem / Pur)</th>{!staffOnly && <th>Cost</th>}<th>Selling</th><th>Date</th><th /></tr></thead>
                 <tbody>
                   {filtered.map((b) => (
                     <tr key={b.id}>
                       <td><strong>{b.productItemName}</strong><small>{b.productItemSku}</small></td>
                       <td>{b.batchNumber}</td>
                       <td><span className={`badge ${b.quantityRemaining > 0 ? 'success' : ''}`}>{b.quantityRemaining}</span> / {b.quantityPurchased}</td>
-                      <td>{currency.format(b.costPrice)}</td>
+                      {!staffOnly && <td>{currency.format(b.costPrice)}</td>}
                       <td>{currency.format(b.unitPrice)}</td>
                       <td>{formatDate(b.purchaseDate)}</td>
                       <td><button className="text-button" type="button" onClick={() => startEdit(b)}>Pricing</button></td>

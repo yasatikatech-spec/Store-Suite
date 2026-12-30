@@ -63,7 +63,9 @@ public class StoreSettingsService : IStoreSettingsService
             MobileEditorialSecondTitle = entity.MobileEditorialSecondTitle,
             MobileEditorialSecondButtonText = entity.MobileEditorialSecondButtonText,
             MobileEditorialSecondLink = entity.MobileEditorialSecondLink,
-            MobileEditorialSecondImageUrl = entity.MobileEditorialSecondImageUrl
+            MobileEditorialSecondImageUrl = entity.MobileEditorialSecondImageUrl,
+            GstEnabled = entity.GstEnabled,
+            Gstin = entity.Gstin
         };
     }
 
@@ -114,6 +116,8 @@ public class StoreSettingsService : IStoreSettingsService
         entity.MobileEditorialSecondButtonText = Clean(dto.MobileEditorialSecondButtonText);
         entity.MobileEditorialSecondLink = Clean(dto.MobileEditorialSecondLink);
         entity.MobileEditorialSecondImageUrl = dto.MobileEditorialSecondImageUrl;
+        entity.GstEnabled = dto.GstEnabled;
+        entity.Gstin = Clean(dto.Gstin)?.ToUpperInvariant();
         entity.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 

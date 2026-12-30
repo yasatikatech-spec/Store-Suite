@@ -22,7 +22,12 @@ public sealed class AdminSalesController(
     public async Task<ActionResult<PagedResult<SaleDto>>> GetPaged(string? search = null, int page = 1, int pageSize = 25)
     {
         if (!await HasAccessAsync()) return Forbid();
-        return Ok(await saleService.GetPagedAsync(search, page, Math.Clamp(pageSize, 1, 200)));
+        var paged = await saleService.GetPagedAsync(search, page, Math.Clamp(pageSize, 1, 200));
+        if (BuiltInRoles.IsStaffOnly(User))
+        {
+            foreach (var s in paged.Items) RedactSaleCosts(s);
+        }
+        return Ok(paged);
     }
 
     [HttpGet("lookups")]
@@ -30,6 +35,10 @@ public sealed class AdminSalesController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var batches = await batchService.GetSellableBatchesAsync();
+        if (BuiltInRoles.IsStaffOnly(User))
+        {
+            foreach (var b in batches) b.CostPrice = 0m;
+        }
         return Ok(new { batches });
     }
 
@@ -39,6 +48,7 @@ public sealed class AdminSalesController(
         if (!await HasAccessAsync()) return Forbid();
         var sale = await saleService.GetByIdAsync(id);
         if (sale is null) return NotFound();
+        if (BuiltInRoles.IsStaffOnly(User)) RedactSaleCosts(sale);
         var returns = await saleService.GetReturnsBySaleIdAsync(id);
         return Ok(new { sale, returns });
     }
@@ -94,6 +104,11 @@ public sealed class AdminSalesController(
         var result = await saleService.DeleteAsync(id);
         if (!result.Succeeded) return Problem(statusCode: 400, title: "Delete failed", detail: result.Error);
         return NoContent();
+    }
+
+    private static void RedactSaleCosts(SaleDto sale)
+    {
+        foreach (var item in sale.Items) item.UnitCost = 0m;
     }
 
     private Task<bool> HasAccessAsync() => rolePermissionService.HasAccessAsync(User, AppModule.Sales);

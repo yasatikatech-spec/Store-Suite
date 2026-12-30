@@ -87,11 +87,14 @@ public sealed class AdminProductsController(
         var dto = new ProductItemDto
         {
             Sku = form.Sku.Trim(),
+            Barcode = string.IsNullOrWhiteSpace(form.Barcode) ? null : form.Barcode.Trim(),
             Name = form.Name.Trim(),
             Description = form.Description,
             CategoryId = form.CategoryId,
             ProductTypeId = form.ProductTypeId,
             ReorderLevel = form.ReorderLevel,
+            GstRate = form.GstRate,
+            HsnCode = string.IsNullOrWhiteSpace(form.HsnCode) ? null : form.HsnCode.Trim(),
             IsActive = form.IsActive,
             IsMarkedOutOfStock = form.IsMarkedOutOfStock,
             StorefrontPrice = form.StorefrontPrice,
@@ -138,11 +141,14 @@ public sealed class AdminProductsController(
         {
             Id = id,
             Sku = form.Sku.Trim(),
+            Barcode = string.IsNullOrWhiteSpace(form.Barcode) ? null : form.Barcode.Trim(),
             Name = form.Name.Trim(),
             Description = form.Description,
             CategoryId = form.CategoryId,
             ProductTypeId = form.ProductTypeId,
             ReorderLevel = form.ReorderLevel,
+            GstRate = form.GstRate,
+            HsnCode = string.IsNullOrWhiteSpace(form.HsnCode) ? null : form.HsnCode.Trim(),
             IsActive = form.IsActive,
             IsMarkedOutOfStock = form.IsMarkedOutOfStock,
             StorefrontPrice = form.StorefrontPrice,
@@ -214,11 +220,14 @@ public sealed class AdminProductsController(
     public sealed class ProductUpsertForm
     {
         public string Sku { get; set; } = string.Empty;
+        public string? Barcode { get; set; }
         public string Name { get; set; } = string.Empty;
         public string? Description { get; set; }
         public int CategoryId { get; set; }
         public int ProductTypeId { get; set; }
         public int ReorderLevel { get; set; }
+        public decimal GstRate { get; set; }
+        public string? HsnCode { get; set; }
         public bool IsActive { get; set; } = true;
         public bool IsMarkedOutOfStock { get; set; }
         public decimal? StorefrontPrice { get; set; }

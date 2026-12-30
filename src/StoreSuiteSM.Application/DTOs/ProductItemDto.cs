@@ -4,6 +4,7 @@ public class ProductItemDto
 {
     public int Id { get; set; }
     public string Sku { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public int CategoryId { get; set; }
@@ -14,6 +15,8 @@ public class ProductItemDto
     public List<ProductAttributeValueDto> AttributeValues { get; set; } = new();
 
     public int ReorderLevel { get; set; }
+    public decimal GstRate { get; set; }
+    public string? HsnCode { get; set; }
     public bool IsActive { get; set; }
 
     /// <summary>Sum of QuantityRemaining across all batches — not a stored column.</summary>

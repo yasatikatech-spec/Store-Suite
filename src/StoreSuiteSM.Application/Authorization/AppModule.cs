@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace StoreSuiteSM.Application.Authorization;
 
 public static class AppModule
@@ -86,4 +88,7 @@ public static class BuiltInRoles
     public const string Staff = "Staff";
 
     public static readonly IReadOnlyList<string> All = new List<string> { Admin, Manager, Staff };
+
+    public static bool IsStaffOnly(ClaimsPrincipal user) =>
+        user.IsInRole(Staff) && !user.IsInRole(Admin) && !user.IsInRole(Manager);
 }

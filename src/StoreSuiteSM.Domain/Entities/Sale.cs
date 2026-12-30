@@ -25,9 +25,10 @@ public class Sale : BaseEntity
     public decimal DeliveryCharge { get; set; }
 
     public decimal TotalAmount => Items.Sum(i => i.LineTotal);
-    // Rounded off against (items + delivery) together, not items alone - otherwise adding a
+    public decimal TotalTaxAmount => Items.Sum(i => i.TaxAmount);
+    // Rounded off against (items + tax + delivery) together, not items alone - otherwise adding a
     // delivery charge after rounding could leave GrandTotal fractional again.
-    private decimal SubtotalWithDelivery => TotalAmount + DeliveryCharge;
+    private decimal SubtotalWithDelivery => TotalAmount + TotalTaxAmount + DeliveryCharge;
     public decimal RoundOffAmount => Math.Round(SubtotalWithDelivery, MidpointRounding.AwayFromZero) - SubtotalWithDelivery;
     public decimal GrandTotal => SubtotalWithDelivery + RoundOffAmount;
 }

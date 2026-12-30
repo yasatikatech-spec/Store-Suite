@@ -20,7 +20,11 @@ public sealed class AdminDashboardController(
     [ProducesResponseType<AdminDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<AdminDashboardResponse>> GetDashboard(CancellationToken cancellationToken)
+    public async Task<ActionResult<AdminDashboardResponse>> GetDashboard(
+        string? preset = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        CancellationToken cancellationToken = default)
     {
         if (!await rolePermissionService.HasAccessAsync(User, AppModule.Dashboard))
         {
@@ -33,6 +37,27 @@ public sealed class AdminDashboardController(
             });
         }
 
-        return Ok(await dashboardService.GetDashboardAsync(cancellationToken));
+        var data = await dashboardService.GetDashboardAsync(preset, fromDate, toDate, cancellationToken);
+        if (BuiltInRoles.IsStaffOnly(User))
+        {
+            data = data with
+            {
+                TodayCostOfGoodsSold = 0m,
+                TodayGrossProfit = 0m,
+                MonthCostOfGoodsSold = 0m,
+                MonthGrossProfit = 0m,
+                MonthNetProfit = 0m,
+                StockValue = 0m,
+                PeriodComparison = data.PeriodComparison with
+                {
+                    GrossProfit = 0m,
+                    PreviousGrossProfit = 0m,
+                    NetProfit = 0m,
+                    PreviousNetProfit = 0m
+                }
+            };
+        }
+
+        return Ok(data);
     }
 }

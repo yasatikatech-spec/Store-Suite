@@ -20,4 +20,8 @@ public sealed record AntiForgeryTokenResponse(string RequestToken);
 public sealed record AdminSessionResponse(
     string Username,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Modules);
+    IReadOnlyList<string> Modules,
+    string? StoreName = null,
+    string? LogoUrl = null,
+    bool GstEnabled = false,
+    string? Gstin = null);

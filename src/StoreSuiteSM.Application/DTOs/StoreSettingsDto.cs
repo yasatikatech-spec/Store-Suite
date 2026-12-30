@@ -48,4 +48,7 @@ public class StoreSettingsDto
     public string? MobileEditorialSecondButtonText { get; set; }
     public string? MobileEditorialSecondLink { get; set; }
     public string? MobileEditorialSecondImageUrl { get; set; }
+
+    public bool GstEnabled { get; set; }
+    public string? Gstin { get; set; }
 }

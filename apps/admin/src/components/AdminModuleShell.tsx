@@ -31,6 +31,7 @@ const NAV_GROUPS: NavGroup[] = [
       { key: 'Sales', moduleKey: 'Sales', label: 'Sales & POS', href: '/sales', icon: '₹' },
       { key: 'OnlineOrders', moduleKey: 'OnlineStore', label: 'Online orders', href: '/online-orders', icon: '↗' },
       { key: 'SaleEstimations', moduleKey: 'Sales', label: 'Estimations', href: '/sale-estimations', icon: '≡' },
+      { key: 'DailyClosing', moduleKey: 'Sales', label: 'Daily closing', href: '/daily-closing', icon: '✓' },
     ],
   },
   {
@@ -102,6 +103,9 @@ export function AdminModuleShell({
     window.localStorage.setItem(FONT_SIZE_STORAGE_KEY, fontSize)
   }, [fontSize])
 
+  const brandName = session.storeName?.trim() || 'store_suite'
+  const brandInitial = brandName.slice(0, 1).toUpperCase() || 'S'
+
   return (
     <div className="admin-shell">
       <div className="mobile-nav-bar">
@@ -114,8 +118,10 @@ export function AdminModuleShell({
             onNavigate('/')
           }}
         >
-          <span className="brand-mark">S</span>
-          <span>store_suite<small>ADMIN</small></span>
+          {session.logoUrl
+            ? <img className="brand-logo-img" src={session.logoUrl} alt={brandName} />
+            : <span className="brand-mark">{brandInitial}</span>}
+          <span>{brandName}<small>ADMIN</small></span>
         </a>
         <button
           className="secondary-button"
@@ -137,8 +143,10 @@ export function AdminModuleShell({
             onNavigate('/')
           }}
         >
-          <span className="brand-mark">S</span>
-          <span>store_suite<small>ADMIN</small></span>
+          {session.logoUrl
+            ? <img className="brand-logo-img" src={session.logoUrl} alt={brandName} />
+            : <span className="brand-mark">{brandInitial}</span>}
+          <span>{brandName}<small>ADMIN</small></span>
         </a>
         <nav className="sidebar-nav" aria-label="Admin navigation">
           {NAV_GROUPS.map((group) => {

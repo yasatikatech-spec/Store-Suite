@@ -7,10 +7,12 @@ type SellableBatch = {
   id: number
   productItemId: number
   productItemSku: string
+  productBarcode: string | null
   productItemName: string
   batchNumber: string
   quantityRemaining: number
   unitPrice: number
+  gstRate: number
 }
 
 type SaleItem = {
@@ -21,6 +23,8 @@ type SaleItem = {
   quantity: number
   unitPrice: number
   discount: number
+  gstRate: number
+  taxAmount: number
   lineTotal: number
   returnedQuantity: number
 }
@@ -31,6 +35,7 @@ type Sale = {
   customerName: string
   saleDate: string
   totalAmount: number
+  totalTaxAmount: number
   deliveryCharge: number
   roundOffAmount: number
   grandTotal: number
@@ -113,8 +118,15 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   const [deliveryCharge, setDeliveryCharge] = useState('0')
   const [roundOffAmount, setRoundOffAmount] = useState('0')
   const [lines, setLines] = useState<{ productBatchId: number; quantity: number; unitPrice: number; discount: number }[]>([])
+  const [scanCode, setScanCode] = useState('')
   const [saving, setSaving] = useState(false)
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null)
+  const [returningSale, setReturningSale] = useState<Sale | null>(null)
+  const [returnQtys, setReturnQtys] = useState<Record<number, number>>({})
+  const [returnRefund, setReturnRefund] = useState('0')
+  const [returnMethod, setReturnMethod] = useState('Cash')
+  const [returnReason, setReturnReason] = useState('')
+  const [returning, setReturning] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -194,8 +206,91 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     }
   }
 
+  function handleBarcodeScan() {
+    const code = scanCode.trim().toLowerCase()
+    if (!code) return
+    const match = batches.find(
+      (b) => (b.productBarcode && b.productBarcode.toLowerCase() === code)
+        || b.productItemSku.toLowerCase() === code
+        || b.batchNumber.toLowerCase() === code,
+    )
+    if (!match) {
+      setError(`No sellable batch found for barcode/SKU "${scanCode.trim()}".`)
+      return
+    }
+    setError(null)
+    setLines((curr) => {
+      const existingIdx = curr.findIndex((l) => l.productBatchId === match.id)
+      if (existingIdx >= 0) {
+        return curr.map((l, idx) => idx === existingIdx ? { ...l, quantity: l.quantity + 1 } : l)
+      }
+      return [...curr, { productBatchId: match.id, quantity: 1, unitPrice: match.unitPrice, discount: 0 }]
+    })
+    setScanCode('')
+  }
+
+  function openReturnModal(sale: Sale) {
+    setReturningSale(sale)
+    const initial: Record<number, number> = {}
+    for (const it of sale.items) {
+      initial[it.id] = 0
+    }
+    setReturnQtys(initial)
+    setReturnRefund('0')
+    setReturnMethod(sale.paymentMethod || 'Cash')
+    setReturnReason('')
+    setError(null)
+  }
+
+  async function submitSaleReturn(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !returningSale) return
+    const itemsPayload = returningSale.items
+      .map((it) => ({ saleItemId: it.id, quantity: returnQtys[it.id] ?? 0 }))
+      .filter((x) => x.quantity > 0)
+    if (itemsPayload.length === 0) {
+      setError('Select at least 1 item quantity to return.')
+      return
+    }
+    setReturning(true); setError(null); setNotice(null)
+    try {
+      await apiRequest(`/api/admin/sales/${returningSale.id}/return`, {
+        method: 'POST',
+        body: JSON.stringify({
+          saleId: returningSale.id,
+          reason: returnReason || null,
+          refundAmount: Number(returnRefund) || 0,
+          refundMethod: returnMethod,
+          items: itemsPayload,
+        }),
+      }, csrfToken)
+      setNotice(`Return recorded for ${returningSale.invoiceNumber}. Stock & balances updated.`)
+      setReturningSale(null)
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to process return.')
+    } finally { setReturning(false) }
+  }
+
+  function buildWhatsAppInvoiceUrl(sale: Sale) {
+    const storeTitle = session.storeName?.trim() || 'Store'
+    const itemLines = sale.items.map((it) => `• ${it.productItemName} x${it.quantity} = ${currency.format(it.lineTotal)}`).join('\n')
+    const taxLine = session.gstEnabled && sale.totalTaxAmount > 0 ? `\nGST: ${currency.format(sale.totalTaxAmount)}` : ''
+    const gstinLine = session.gstEnabled && session.gstin ? `\nGSTIN: ${session.gstin}` : ''
+    const text = `${storeTitle}${gstinLine}\nInvoice: ${sale.invoiceNumber}\nCustomer: ${sale.customerName}\nDate: ${formatDate(sale.saleDate)}\n\n${itemLines}${taxLine}\nTotal: ${currency.format(sale.grandTotal)}\nPayment: ${sale.paymentStatus} (${sale.paymentMethod})`
+    return `https://wa.me/?text=${encodeURIComponent(text)}`
+  }
+
   const linesTotal = lines.reduce((sum, l) => sum + (l.quantity * l.unitPrice - l.discount), 0)
-  const grandTotal = linesTotal + (Number(deliveryCharge) || 0) + (Number(roundOffAmount) || 0)
+  const estimatedTax = session.gstEnabled
+    ? lines.reduce((sum, l) => {
+        const b = batches.find((x) => x.id === l.productBatchId)
+        const rate = b?.gstRate ?? 0
+        const net = l.quantity * l.unitPrice - l.discount
+        return sum + (rate > 0 ? Math.round((net * rate) / 100 * 100) / 100 : 0)
+      }, 0)
+    : 0
+  const grandTotal = linesTotal + estimatedTax + (Number(deliveryCharge) || 0) + (Number(roundOffAmount) || 0)
 
   return (
     <AdminModuleShell
@@ -235,6 +330,8 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                       </td>
                       <td className="row-actions">
                         <button className="text-button" type="button" onClick={() => setSelectedSale(s)}>View</button>
+                        <button className="text-button" type="button" onClick={() => openReturnModal(s)}>Return</button>
+                        <a className="text-button" href={buildWhatsAppInvoiceUrl(s)} target="_blank" rel="noreferrer">WhatsApp</a>
                         {s.paymentStatus !== 'Received' && <button className="text-button" type="button" onClick={() => void markPaid(s)}>Mark Received</button>}
                         <button className="text-button danger-text" type="button" onClick={() => void deleteSale(s)}>Delete</button>
                       </td>
@@ -267,6 +364,20 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
               <label>Payment status<select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option value="Received">Received</option><option value="Partial">Partial</option><option value="Credit">Credit</option></select></label>
               <label>Delivery charge (₹)<input type="number" step="0.01" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} /></label>
             </div>
+            <div className="admin-filters" style={{ marginBottom: '4px' }}>
+              <input
+                placeholder="Scan barcode, QR, or SKU and press Enter…"
+                value={scanCode}
+                onChange={(e) => setScanCode(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleBarcodeScan()
+                  }
+                }}
+              />
+              <button className="secondary-button" type="button" onClick={handleBarcodeScan}>Add by scan</button>
+            </div>
             <div className="attribute-editor-heading">
               <strong>Line items</strong>
               <button className="text-button" type="button" onClick={() => { const b = batches[0]; if (b) setLines((c) => [...c, { productBatchId: b.id, quantity: 1, unitPrice: b.unitPrice, discount: 0 }]) }}>+ Add item</button>
@@ -287,6 +398,11 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
               </div>
             ))}
             <div style={{ textAlign: 'right', fontWeight: 600, fontSize: '0.875rem', color: '#26364b' }}>
+              {session.gstEnabled && estimatedTax > 0 && (
+                <div style={{ fontWeight: 500, color: '#536174', marginBottom: '4px' }}>
+                  Subtotal: {currency.format(linesTotal)} · GST: {currency.format(estimatedTax)}
+                </div>
+              )}
               Grand Total: {currency.format(grandTotal)}
             </div>
             <div className="category-editor-actions">
@@ -301,11 +417,15 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card admin-stack">
             <div className="panel-heading">
-              <div><span className="eyebrow">INVOICE</span><h2>{selectedSale.invoiceNumber} — {selectedSale.customerName}</h2></div>
+              <div>
+                <span className="eyebrow">{session.gstEnabled ? 'TAX INVOICE' : 'INVOICE'}</span>
+                <h2>{selectedSale.invoiceNumber} — {selectedSale.customerName}</h2>
+                {session.gstEnabled && session.gstin && <small style={{ color: '#6e7c8e' }}>GSTIN: {session.gstin}</small>}
+              </div>
               <button className="text-button" type="button" onClick={() => setSelectedSale(null)}>Close ✕</button>
             </div>
             <table className="admin-table">
-              <thead><tr><th>Product</th><th>Batch</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Total</th></tr></thead>
+              <thead><tr><th>Product</th><th>Batch</th><th>Qty</th><th>Unit Price</th><th>Discount</th>{session.gstEnabled && <th>GST</th>}<th>Total</th></tr></thead>
               <tbody>
                 {selectedSale.items.map((it) => (
                   <tr key={it.id}>
@@ -314,16 +434,74 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                     <td>{it.quantity}{it.returnedQuantity > 0 ? ` (-${it.returnedQuantity} ret)` : ''}</td>
                     <td>{currency.format(it.unitPrice)}</td>
                     <td>{currency.format(it.discount)}</td>
-                    <td><strong>{currency.format(it.lineTotal)}</strong></td>
+                    {session.gstEnabled && <td>{currency.format(it.taxAmount)} ({it.gstRate}%)</td>}
+                    <td><strong>{currency.format(it.lineTotal + it.taxAmount)}</strong></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Delivery: {currency.format(selectedSale.deliveryCharge)} · Grand Total: <strong>{currency.format(selectedSale.grandTotal)}</strong></span>
-              <button className="secondary-button" type="button" onClick={() => window.print()}>Print invoice</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <span>
+                {session.gstEnabled && selectedSale.totalTaxAmount > 0 && `GST: ${currency.format(selectedSale.totalTaxAmount)} · `}
+                Delivery: {currency.format(selectedSale.deliveryCharge)} · Grand Total: <strong>{currency.format(selectedSale.grandTotal)}</strong>
+              </span>
+              <div className="row-actions">
+                <a className="secondary-button" style={{ display: 'inline-flex', alignItems: 'center' }} href={buildWhatsAppInvoiceUrl(selectedSale)} target="_blank" rel="noreferrer">Share WhatsApp</a>
+                <button className="secondary-button" type="button" onClick={() => window.print()}>Print / Save PDF</button>
+              </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {returningSale && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <form className="modal-card admin-form" onSubmit={(e) => void submitSaleReturn(e)}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">SALES RETURN</span><h2>{returningSale.invoiceNumber}</h2></div>
+              <button className="text-button" type="button" onClick={() => setReturningSale(null)}>Close ✕</button>
+            </div>
+            <table className="admin-table">
+              <thead><tr><th>Product</th><th>Sold / Ret</th><th>Return Qty</th></tr></thead>
+              <tbody>
+                {returningSale.items.map((it) => {
+                  const maxRet = Math.max(0, it.quantity - it.returnedQuantity)
+                  return (
+                    <tr key={it.id}>
+                      <td>{it.productItemName} ({currency.format(it.unitPrice)})</td>
+                      <td>{it.quantity} / {it.returnedQuantity}</td>
+                      <td>
+                        <input
+                          type="number"
+                          min={0}
+                          max={maxRet}
+                          value={returnQtys[it.id] ?? 0}
+                          onChange={(e) => {
+                            const val = Math.min(maxRet, Math.max(0, Number(e.target.value) || 0))
+                            setReturnQtys((curr) => {
+                              const next = { ...curr, [it.id]: val }
+                              const suggested = returningSale.items.reduce((sum, x) => sum + (next[x.id] ?? 0) * x.unitPrice, 0)
+                              setReturnRefund(String(Math.round(suggested * 100) / 100))
+                              return next
+                            })
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <div className="admin-form-grid">
+              <label>Refund amount (₹)<input type="number" step="0.01" min="0" required value={returnRefund} onChange={(e) => setReturnRefund(e.target.value)} /></label>
+              <label>Refund method<select value={returnMethod} onChange={(e) => setReturnMethod(e.target.value)}><option value="Cash">Cash</option><option value="Upi">UPI</option><option value="BankTransfer">Bank transfer</option></select></label>
+            </div>
+            <label>Reason (optional)<input value={returnReason} onChange={(e) => setReturnReason(e.target.value)} /></label>
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={returning}>{returning ? 'Processing…' : 'Process return'}</button>
+              <button className="secondary-button" type="button" onClick={() => setReturningSale(null)}>Cancel</button>
+            </div>
+          </form>
         </div>
       )}
     </AdminModuleShell>
@@ -571,6 +749,116 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
           </form>
         </div>
       )}
+    </AdminModuleShell>
+  )
+}
+
+
+type DailyClosing = {
+  id: number
+  closingDate: string
+  expectedCash: number
+  countedCash: number
+  difference: number
+  notes: string | null
+  closedByUsername: string
+}
+
+export function DailyClosingScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [expectedCash, setExpectedCash] = useState(0)
+  const [countedCash, setCountedCash] = useState('')
+  const [notes, setNotes] = useState('')
+  const [history, setHistory] = useState<DailyClosing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiRequest<{ date: string; expectedCash: number; history: DailyClosing[] }>(`/api/admin/daily-closings?date=${date}`, { signal: controller.signal })
+      .then((res) => {
+        setExpectedCash(res.expectedCash)
+        setHistory(res.history)
+        if (!countedCash) setCountedCash(String(res.expectedCash))
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Unable to load daily closing.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [date, refreshKey, countedCash])
+
+  async function closeDay(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken) return
+    setSaving(true); setError(null); setNotice(null)
+    try {
+      await apiRequest('/api/admin/daily-closings', {
+        method: 'POST',
+        body: JSON.stringify({
+          closingDate: date,
+          countedCash: Number(countedCash) || 0,
+          notes: notes || null,
+        }),
+      }, csrfToken)
+      setNotice(`Daily closing saved for ${date}.`)
+      setNotes('')
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save daily closing.')
+    } finally { setSaving(false) }
+  }
+
+  const diff = (Number(countedCash) || 0) - expectedCash
+
+  return (
+    <AdminModuleShell activeModule="DailyClosing" title="Daily closing" eyebrow="CASH RECONCILIATION" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {notice && <p className="notice success-notice" role="status">{notice}</p>}
+      <div className="admin-two-col">
+        <section className="panel admin-panel">
+          <div className="admin-toolbar"><h2>Closing history ({history.length})</h2></div>
+          {loading ? <p className="empty-state">Loading closings…</p> : history.length === 0 ? <p className="empty-state">No daily closings recorded yet.</p> : (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Date</th><th>Expected</th><th>Counted</th><th>Difference</th><th>By</th><th>Notes</th></tr></thead>
+                <tbody>
+                  {history.map((c) => (
+                    <tr key={c.id}>
+                      <td><strong>{formatDate(c.closingDate)}</strong></td>
+                      <td>{currency.format(c.expectedCash)}</td>
+                      <td>{currency.format(c.countedCash)}</td>
+                      <td><span className={`badge ${c.difference === 0 ? 'success' : c.difference > 0 ? 'info' : 'danger'}`}>{currency.format(c.difference)}</span></td>
+                      <td>{c.closedByUsername}</td>
+                      <td>{c.notes || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <form className="panel admin-panel admin-form" onSubmit={(e) => void closeDay(e)}>
+          <div className="panel-heading"><div><span className="eyebrow">END OF DAY</span><h2>Close cash register</h2></div></div>
+          <label>Closing date<input type="date" required value={date} onChange={(e) => { setDate(e.target.value); setCountedCash(''); setLoading(true) }} /></label>
+          <div className="kpi-box">
+            <span>Expected cash (cash sales − cash expenses − cash refunds)</span>
+            <strong>{currency.format(expectedCash)}</strong>
+          </div>
+          <label>Counted cash (₹)<input type="number" step="0.01" min="0" required value={countedCash} onChange={(e) => setCountedCash(e.target.value)} /></label>
+          <div className="kpi-box">
+            <span>Difference (Counted − Expected)</span>
+            <strong style={{ color: diff === 0 ? '#3a7755' : diff > 0 ? '#2d5f8b' : '#a64646' }}>{currency.format(diff)}</strong>
+          </div>
+          <label>Notes (optional)<textarea rows={2} placeholder="Any cash overage/shortage notes" value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+          <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save daily closing'}</button>
+        </form>
+      </div>
     </AdminModuleShell>
   )
 }

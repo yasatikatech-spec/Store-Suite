@@ -13,6 +13,7 @@ public static class ProductItemMapping
         {
             Id = entity.Id,
             Sku = entity.Sku,
+            Barcode = entity.Barcode,
             Name = entity.Name,
             Description = entity.Description,
             CategoryId = entity.CategoryId,
@@ -21,6 +22,8 @@ public static class ProductItemMapping
             ProductTypeName = entity.ProductType?.Name ?? string.Empty,
             AttributeValues = entity.AttributeValues.ToAttributeValueDtos(),
             ReorderLevel = entity.ReorderLevel,
+            GstRate = entity.GstRate,
+            HsnCode = entity.HsnCode,
             IsActive = entity.IsActive,
             QuantityInStock = quantityInStock,
             IsBelowReorderLevel = quantityInStock <= entity.ReorderLevel,

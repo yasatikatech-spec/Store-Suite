@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
-import type { ScreenProps } from '../types'
+import { isStaffOnly, type ScreenProps } from '../types'
 
 type RolePermissionItem = {
   moduleKey: string
@@ -61,6 +61,8 @@ type StoreSettings = {
   mobileEditorialSecondButtonText: string | null
   mobileEditorialSecondLink: string | null
   mobileEditorialSecondImageUrl: string | null
+  gstEnabled: boolean
+  gstin: string | null
 }
 
 type MediaCleanupReport = {
@@ -211,6 +213,10 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   const [roleName, setRoleName] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [resettingUser, setResettingUser] = useState<UserDto | null>(null)
+  const [resetPasswordValue, setResetPasswordValue] = useState('')
+  const [resetPasswordConfirm, setResetPasswordConfirm] = useState('')
+  const [resetting, setResetting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -258,6 +264,26 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     } finally { setSaving(false) }
   }
 
+  async function resetUserPassword(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !resettingUser) return
+    if (resetPasswordValue !== resetPasswordConfirm) {
+      setError('Passwords do not match.')
+      return
+    }
+    setResetting(true); setError(null); setNotice(null)
+    try {
+      await apiRequest<void>(`/api/admin/users/${resettingUser.id}/password`, {
+        method: 'PUT',
+        body: JSON.stringify({ newPassword: resetPasswordValue }),
+      }, csrfToken)
+      setNotice(`Password reset for ${resettingUser.email}.`)
+      setResettingUser(null); setResetPasswordValue(''); setResetPasswordConfirm('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reset password.')
+    } finally { setResetting(false) }
+  }
+
   return (
     <AdminModuleShell activeModule="Users" title="Users & role assignment" eyebrow="ADMINISTRATION" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
       {error && <p className="notice error-notice" role="alert">{error}</p>}
@@ -268,7 +294,7 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
           {loading ? <p className="empty-state">Loading users…</p> : (
             <div className="admin-table-wrap">
               <table className="admin-table">
-                <thead><tr><th>Email / Username</th><th>Assigned role</th></tr></thead>
+                <thead><tr><th>Email / Username</th><th>Assigned role</th><th /></tr></thead>
                 <tbody>
                   {users.map((u) => (
                     <tr key={u.id}>
@@ -278,6 +304,20 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                           <option value="">No role (pending)</option>
                           {roles.map((r) => <option key={r} value={r}>{r}</option>)}
                         </select>
+                      </td>
+                      <td className="row-actions">
+                        <button
+                          className="text-button"
+                          type="button"
+                          onClick={() => {
+                            setResettingUser(u)
+                            setResetPasswordValue('')
+                            setResetPasswordConfirm('')
+                            setError(null)
+                          }}
+                        >
+                          Reset password
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -294,6 +334,23 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
           <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Creating…' : 'Create user'}</button>
         </form>
       </div>
+
+      {resettingUser && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <form className="modal-card admin-form" style={{ maxWidth: '420px' }} onSubmit={(e) => void resetUserPassword(e)}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">PASSWORD RESET</span><h2>{resettingUser.email}</h2></div>
+              <button className="text-button" type="button" onClick={() => setResettingUser(null)}>Close ✕</button>
+            </div>
+            <label>New password<input type="password" required minLength={6} autoFocus value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} /></label>
+            <label>Confirm password<input type="password" required minLength={6} value={resetPasswordConfirm} onChange={(e) => setResetPasswordConfirm(e.target.value)} /></label>
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={resetting}>{resetting ? 'Resetting…' : 'Reset password'}</button>
+              <button className="secondary-button" type="button" onClick={() => setResettingUser(null)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
     </AdminModuleShell>
   )
 }
@@ -345,6 +402,8 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
       if (val !== null && val !== undefined) body.set(f.charAt(0).toUpperCase() + f.slice(1), String(val))
     }
     body.set('MobileEditorialEnabled', String(settings.mobileEditorialEnabled))
+    body.set('GstEnabled', String(settings.gstEnabled))
+    if (settings.gstin) body.set('Gstin', settings.gstin)
     body.set('RemoveLogo', String(removeLogo))
     body.set('RemoveAboutImage', String(removeAboutImage))
     if (logoFile) body.set('LogoFile', logoFile)
@@ -354,6 +413,9 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     try {
       const updated = await apiRequest<StoreSettings>('/api/admin/settings', { method: 'PUT', body }, csrfToken)
       setSettings(updated)
+      window.dispatchEvent(new CustomEvent('storesuite:branding-updated', {
+        detail: { storeName: updated.storeName, logoUrl: updated.logoUrl, gstEnabled: updated.gstEnabled, gstin: updated.gstin },
+      }))
       setLogoFile(null); setHeroFile(null); setAboutFile(null); setRemoveLogo(false); setRemoveAboutImage(false)
       setNotice('Store settings saved.')
     } catch (err) {
@@ -378,6 +440,13 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
             <label>Business hours<input value={settings.businessHours ?? ''} onChange={(e) => setField('businessHours', e.target.value || null)} /></label>
           </div>
           <label>Address<textarea rows={2} value={settings.address ?? ''} onChange={(e) => setField('address', e.target.value || null)} /></label>
+          <h3>GST &amp; Tax</h3>
+          <div className="admin-form-grid">
+            <label className="admin-check-label"><input type="checkbox" checked={settings.gstEnabled} onChange={(e) => setField('gstEnabled', e.target.checked)} /> Enable GST invoices &amp; reports</label>
+            {settings.gstEnabled && (
+              <label>GSTIN<input maxLength={20} placeholder="e.g. 29ABCDE1234F1Z5" value={settings.gstin ?? ''} onChange={(e) => setField('gstin', e.target.value.toUpperCase() || null)} /></label>
+            )}
+          </div>
           <div className="admin-form-grid">
             <div>
               {settings.logoUrl && <img className="category-image-preview" src={settings.logoUrl} alt="Store logo" />}
@@ -421,6 +490,15 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
             </>
           )}
           <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
+          {!isStaffOnly(session) && (
+            <div style={{ marginTop: '8px', paddingTop: '14px', borderTop: '1px solid #e8ebef', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <div>
+                <strong>Data backup</strong>
+                <small style={{ display: 'block', color: '#6e7c8e' }}>Download a full JSON backup of products, batches, sales, purchases, expenses, and closings.</small>
+              </div>
+              <a className="secondary-button" style={{ display: 'inline-flex', alignItems: 'center' }} href="/api/admin/backup" download>Download JSON backup</a>
+            </div>
+          )}
         </form>
       )}
     </AdminModuleShell>

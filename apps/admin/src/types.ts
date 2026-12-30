@@ -2,6 +2,14 @@ export type AdminSession = {
   username: string
   roles: string[]
   modules: string[]
+  storeName?: string | null
+  logoUrl?: string | null
+  gstEnabled?: boolean
+  gstin?: string | null
+}
+
+export function isStaffOnly(session: AdminSession): boolean {
+  return session.roles.includes('Staff') && !session.roles.includes('Admin') && !session.roles.includes('Manager')
 }
 
 export type DashboardMonth = {
@@ -20,12 +28,63 @@ export type DashboardCategorySales = {
   quantitySold: number
 }
 
+export type DashboardRecentTransaction = {
+  type: 'Sale' | 'Purchase' | string
+  reference: string
+  party: string
+  date: string
+  amount: number
+  status: string
+  href: string
+}
+
+export type DashboardProductInsight = {
+  name: string
+  quantitySold: number
+  revenue: number
+  stockRemaining: number
+}
+
+export type DashboardPaymentSplit = {
+  method: string
+  amount: number
+  count: number
+  percentage: number
+}
+
+export type DashboardPeriodComparison = {
+  periodLabel: string
+  previousPeriodLabel: string
+  salesTotal: number
+  previousSalesTotal: number
+  salesCount: number
+  previousSalesCount: number
+  grossProfit: number
+  previousGrossProfit: number
+  expensesTotal: number
+  previousExpensesTotal: number
+  netProfit: number
+  previousNetProfit: number
+}
+
 export type Dashboard = {
   storeUrl: string | null
   todaySalesTotal: number
   todaySalesCount: number
+  todayNetSales: number
+  todayCostOfGoodsSold: number
+  todayGrossProfit: number
   monthSalesTotal: number
   monthSalesCount: number
+  monthNetSales: number
+  monthCostOfGoodsSold: number
+  monthGrossProfit: number
+  monthExpensesTotal: number
+  monthNetProfit: number
+  receivablesTotal: number
+  receivablesOverdue: number
+  payablesTotal: number
+  payablesOverdue: number
   pendingOrdersCount: number
   pendingOrdersValue: number
   lowStockCount: number
@@ -34,10 +93,15 @@ export type Dashboard = {
   walletBalance: number
   walletPendingCredit: number
   walletCashBalance: number
+  periodComparison: DashboardPeriodComparison
   salesMonthlyTrend: DashboardMonth[]
   purchasesMonthlyTrend: DashboardMonth[]
   categoryDistribution: DashboardCategory[]
   categorySales: DashboardCategorySales[]
+  recentTransactions: DashboardRecentTransaction[]
+  topSellingProducts: DashboardProductInsight[]
+  slowMovingProducts: DashboardProductInsight[]
+  paymentSplit: DashboardPaymentSplit[]
 }
 
 export type AdminCategory = {

@@ -126,11 +126,14 @@ public class ProductItemService : IProductItemService
         var item = new ProductItem
         {
             Sku = dto.Sku,
+            Barcode = string.IsNullOrWhiteSpace(dto.Barcode) ? null : dto.Barcode.Trim(),
             Name = dto.Name,
             Description = dto.Description,
             CategoryId = dto.CategoryId,
             ProductTypeId = dto.ProductTypeId,
             ReorderLevel = dto.ReorderLevel,
+            GstRate = Math.Clamp(dto.GstRate, 0m, 100m),
+            HsnCode = string.IsNullOrWhiteSpace(dto.HsnCode) ? null : dto.HsnCode.Trim(),
             IsActive = dto.IsActive,
             StorefrontPrice = dto.StorefrontPrice,
             CompareAtPrice = dto.CompareAtPrice,
@@ -198,9 +201,12 @@ public class ProductItemService : IProductItemService
         }
 
         item.Name = dto.Name;
+        item.Barcode = string.IsNullOrWhiteSpace(dto.Barcode) ? null : dto.Barcode.Trim();
         item.Description = dto.Description;
         item.CategoryId = dto.CategoryId;
         item.ReorderLevel = dto.ReorderLevel;
+        item.GstRate = Math.Clamp(dto.GstRate, 0m, 100m);
+        item.HsnCode = string.IsNullOrWhiteSpace(dto.HsnCode) ? null : dto.HsnCode.Trim();
         item.IsActive = dto.IsActive;
         item.StorefrontPrice = dto.StorefrontPrice;
         item.CompareAtPrice = dto.CompareAtPrice;

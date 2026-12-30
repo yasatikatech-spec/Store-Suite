@@ -3,6 +3,7 @@ namespace StoreSuiteSM.Domain.Entities;
 public class ProductItem : BaseEntity
 {
     public string Sku { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
 
@@ -13,6 +14,8 @@ public class ProductItem : BaseEntity
     public ProductType ProductType { get; set; } = null!;
 
     public int ReorderLevel { get; set; }
+    public decimal GstRate { get; set; }
+    public string? HsnCode { get; set; }
     public bool IsActive { get; set; } = true;
 
     // Storefront-facing fields, set by the admin separately from internal batch cost/pricing.

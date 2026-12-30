@@ -11,10 +11,12 @@ namespace StoreSuiteSM.Application.Services;
 public class SaleService : ISaleService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IStoreSettingsService? _storeSettingsService;
 
-    public SaleService(IUnitOfWork unitOfWork)
+    public SaleService(IUnitOfWork unitOfWork, IStoreSettingsService? storeSettingsService = null)
     {
         _unitOfWork = unitOfWork;
+        _storeSettingsService = storeSettingsService;
     }
 
     public async Task<IReadOnlyList<SaleDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -107,17 +109,29 @@ public class SaleService : ISaleService
             DeliveryCharge = dto.DeliveryCharge
         };
 
+        var gstEnabled = _storeSettingsService is not null && (await _storeSettingsService.GetAsync()).GstEnabled;
+
         foreach (var lineItem in dto.Items)
         {
+            var batch = batches[lineItem.ProductBatchId];
+            var lineNet = lineItem.Quantity * lineItem.UnitPrice - lineItem.Discount;
+            var gstRate = gstEnabled ? (batch.ProductItem?.GstRate ?? 0m) : 0m;
+            var taxAmount = gstEnabled && gstRate > 0m
+                ? Math.Round(lineNet * gstRate / 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
             sale.Items.Add(new SaleItem
             {
                 ProductBatchId = lineItem.ProductBatchId,
                 Quantity = lineItem.Quantity,
                 UnitPrice = lineItem.UnitPrice,
-                Discount = lineItem.Discount
+                UnitCost = batch.CostPrice,
+                Discount = lineItem.Discount,
+                GstRate = gstRate,
+                TaxAmount = taxAmount
             });
 
-            batches[lineItem.ProductBatchId].QuantityRemaining -= lineItem.Quantity;
+            batch.QuantityRemaining -= lineItem.Quantity;
         }
 
         foreach (var batch in batches.Values)
@@ -295,16 +309,27 @@ public class SaleService : ISaleService
                 return ServiceResult<SaleReturnResultDto>.Failure($"Discount for '{batch.ProductItem.Name}' must be between 0 and the line amount.");
             }
 
+            var lineNet = newItem.Quantity * newItem.UnitPrice - newItem.Discount;
+            var gstRate = _storeSettingsService is not null && (await _storeSettingsService.GetAsync()).GstEnabled
+                ? (batch.ProductItem?.GstRate ?? 0m)
+                : 0m;
+            var taxAmount = gstRate > 0m
+                ? Math.Round(lineNet * gstRate / 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
             sale.Items.Add(new SaleItem
             {
                 ProductBatchId = newItem.ProductBatchId,
                 Quantity = newItem.Quantity,
                 UnitPrice = newItem.UnitPrice,
-                Discount = newItem.Discount
+                UnitCost = batch.CostPrice,
+                Discount = newItem.Discount,
+                GstRate = gstRate,
+                TaxAmount = taxAmount
             });
 
             batch.QuantityRemaining -= newItem.Quantity;
-            newItemsTotal += newItem.Quantity * newItem.UnitPrice - newItem.Discount;
+            newItemsTotal += lineNet + taxAmount;
         }
 
         saleReturn.NewItemsTotal = newItemsTotal;

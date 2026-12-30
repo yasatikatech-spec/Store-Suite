@@ -64,8 +64,35 @@ public sealed class AdminUsersController(
         return NoContent();
     }
 
+    [HttpPut("{userId}/password")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<IActionResult> ResetPassword(string userId, ResetPasswordRequest request)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 6)
+        {
+            return Problem(statusCode: 400, title: "Invalid password", detail: "Password must be at least 6 characters.");
+        }
+
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null) return NotFound();
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await userManager.ResetPasswordAsync(user, token, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            return Problem(
+                statusCode: 400,
+                title: "Password reset failed",
+                detail: string.Join(" ", result.Errors.Select(e => e.Description)));
+        }
+
+        return NoContent();
+    }
+
     private Task<bool> HasAccessAsync() => permissionService.HasAccessAsync(User, AppModule.Roles);
 
     public sealed record CreateUserRequest(string Email, string Password, string? RoleName);
     public sealed record AssignRoleRequest(string? RoleName);
+    public sealed record ResetPasswordRequest(string NewPassword);
 }
