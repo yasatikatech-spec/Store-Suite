@@ -53,13 +53,19 @@ export function setTenantSlug(slug: string): void {
   }
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
+function resolveApiUrl(path: string): string {
+  return API_BASE_URL && path.startsWith('/api/') ? `${API_BASE_URL}${path}` : path
+}
+
 let latestAdminCsrfToken: string | null = null
 let latestSuperAdminCsrfToken: string | null = null
 
 async function refreshCsrfToken(path: string): Promise<string> {
   const isSuperAdmin = path.startsWith('/api/superadmin')
   const endpoint = isSuperAdmin ? '/api/superadmin/auth/antiforgery' : '/api/auth/antiforgery'
-  const response = await fetch(endpoint, { credentials: 'include' })
+  const response = await fetch(resolveApiUrl(endpoint), { credentials: 'include' })
   if (!response.ok) {
     throw new ApiError(`Request failed (${response.status}).`, response.status)
   }
@@ -86,7 +92,7 @@ export async function apiRequest<T>(
       const slug = getTenantSlug()
       if (slug && !headers.has('X-Tenant-Slug')) headers.set('X-Tenant-Slug', slug)
     }
-    return fetch(path, { ...init, headers, credentials: 'include' })
+    return fetch(resolveApiUrl(path), { ...init, headers, credentials: 'include' })
   }
 
   const cachedToken = isSuperAdmin ? latestSuperAdminCsrfToken : latestAdminCsrfToken
