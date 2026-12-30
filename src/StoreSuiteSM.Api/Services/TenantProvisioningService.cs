@@ -109,6 +109,7 @@ public sealed partial class TenantProvisioningService(
             return (false, $"Could not create tenant database: {ex.Message}", null);
         }
 
+        var targetStatus = string.IsNullOrWhiteSpace(request.SubscriptionStatus) ? "Active" : request.SubscriptionStatus.Trim();
         var tenant = new Tenant
         {
             Name = name,
@@ -117,54 +118,102 @@ public sealed partial class TenantProvisioningService(
             ConnectionString = connectionString,
             SubscriptionPlanId = plan?.Id,
             PlanName = plan?.Name ?? (string.IsNullOrWhiteSpace(request.PlanName) ? "Basic" : request.PlanName.Trim()),
-            SubscriptionStatus = string.IsNullOrWhiteSpace(request.SubscriptionStatus) ? "Active" : request.SubscriptionStatus.Trim(),
+            SubscriptionStatus = "Provisioning",
             SubscriptionExpiresAt = request.SubscriptionExpiresAt,
             IsActive = true
         };
 
-        using (var scope = scopeFactory.CreateScope())
-        {
-            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
-            tenantContext.SetTenant(new TenantInfo(
-                0, tenant.Name, tenant.Slug, tenant.CustomDomain,
-                tenant.ConnectionString, tenant.PlanName, tenant.IsActive));
-
-            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await dbContext.Database.MigrateAsync(cancellationToken);
-
-            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var permissionService = scope.ServiceProvider.GetRequiredService<IRolePermissionService>();
-
-            await SeedRolesAndPermissionsAsync(dbContext, roleManager, permissionService);
-
-            if (!await dbContext.StoreSettings.AnyAsync(cancellationToken))
-            {
-                dbContext.StoreSettings.Add(new StoreSettings { StoreName = name });
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-
-            var existingUser = await userManager.FindByNameAsync(email);
-            if (existingUser is null)
-            {
-                var adminUser = new ApplicationUser
-                {
-                    UserName = email,
-                    Email = email,
-                    EmailConfirmed = true
-                };
-                var userResult = await userManager.CreateAsync(adminUser, request.AdminPassword);
-                if (!userResult.Succeeded)
-                {
-                    return (false, string.Join(" ", userResult.Errors.Select(e => e.Description)), null);
-                }
-                await userManager.AddToRoleAsync(adminUser, BuiltInRoles.Admin);
-            }
-        }
-
         masterDb.Tenants.Add(tenant);
         await masterDb.SaveChangesAsync(cancellationToken);
 
+        var tenantId = tenant.Id;
+        var tenantName = tenant.Name;
+        var tenantSlug = tenant.Slug;
+        var tenantCustomDomain = tenant.CustomDomain;
+        var tenantPlanName = tenant.PlanName;
+        var adminPassword = request.AdminPassword;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = scopeFactory.CreateScope();
+                var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+                tenantContext.SetTenant(new TenantInfo(
+                    tenantId, tenantName, tenantSlug, tenantCustomDomain,
+                    connectionString, tenantPlanName, true));
+
+                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                await dbContext.Database.MigrateAsync();
+
+                var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+                var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                var permissionService = scope.ServiceProvider.GetRequiredService<IRolePermissionService>();
+
+                await SeedRolesAndPermissionsAsync(dbContext, roleManager, permissionService);
+
+                if (!await dbContext.StoreSettings.AnyAsync())
+                {
+                    dbContext.StoreSettings.Add(new StoreSettings { StoreName = tenantName });
+                    await dbContext.SaveChangesAsync();
+                }
+
+                var existingUser = await userManager.FindByNameAsync(email);
+                if (existingUser is null)
+                {
+                    var adminUser = new ApplicationUser
+                    {
+                        UserName = email,
+                        Email = email,
+                        EmailConfirmed = true
+                    };
+                    var userResult = await userManager.CreateAsync(adminUser, adminPassword);
+                    if (!userResult.Succeeded)
+                    {
+                        logger.LogError(
+                            "Failed creating initial admin user for tenant {TenantSlug}: {Errors}",
+                            tenantSlug,
+                            string.Join(" ", userResult.Errors.Select(e => e.Description)));
+                    }
+                    else
+                    {
+                        await userManager.AddToRoleAsync(adminUser, BuiltInRoles.Admin);
+                    }
+                }
+
+                var bgMasterDb = scope.ServiceProvider.GetRequiredService<MasterDbContext>();
+                var tracked = await bgMasterDb.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
+                if (tracked is not null)
+                {
+                    tracked.SubscriptionStatus = targetStatus;
+                    tracked.UpdatedAt = DateTime.UtcNow;
+                    await bgMasterDb.SaveChangesAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Background provisioning failed for tenant {TenantSlug} (Id: {TenantId}).", tenantSlug, tenantId);
+                try
+                {
+                    using var errScope = scopeFactory.CreateScope();
+                    var errMasterDb = errScope.ServiceProvider.GetRequiredService<MasterDbContext>();
+                    var tracked = await errMasterDb.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
+                    if (tracked is not null)
+                    {
+                        tracked.SubscriptionStatus = "Failed";
+                        tracked.IsActive = false;
+                        tracked.UpdatedAt = DateTime.UtcNow;
+                        await errMasterDb.SaveChangesAsync();
+                    }
+                }
+                catch (Exception innerEx)
+                {
+                    logger.LogError(innerEx, "Failed updating error status for tenant {TenantSlug}.", tenantSlug);
+                }
+            }
+        }, CancellationToken.None);
+
+        tenant.SubscriptionPlan = plan;
         return (true, null, ToSummary(tenant));
     }
 

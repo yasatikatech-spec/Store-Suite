@@ -131,6 +131,12 @@ export function SuperAdminScreen({
     return () => controller.abort()
   }, [session, refreshKey, selectedPlanId])
 
+  useEffect(() => {
+    if (!session || !tenants.some((t) => t.subscriptionStatus === 'Provisioning')) return
+    const timer = window.setInterval(() => setRefreshKey((k) => k + 1), 4000)
+    return () => window.clearInterval(timer)
+  }, [session, tenants])
+
   async function login(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
@@ -181,7 +187,7 @@ export function SuperAdminScreen({
         },
         csrfToken,
       )
-      setNotice(`Company "${created.name}" provisioned on ${created.planName} plan (DB: ${created.databaseName}).`)
+      setNotice(`Company "${created.name}" created. Provisioning database (DB: ${created.databaseName})…`)
       setCompanyName(''); setSlug(''); setCustomDomain(''); setAdminEmail(''); setAdminPassword(''); setConnectionString('')
       setSubscriptionExpiresAt('')
       setTab('companies')
@@ -369,7 +375,7 @@ export function SuperAdminScreen({
                         <td><code>{t.databaseName}</code></td>
                         <td><span className="badge info">{t.planName}</span></td>
                         <td>
-                          <span className={`badge ${t.subscriptionStatus === 'Active' && t.isActive ? 'success' : t.subscriptionStatus === 'Trial' ? 'warn' : 'danger'}`}>
+                          <span className={`badge ${t.subscriptionStatus === 'Active' && t.isActive ? 'success' : t.subscriptionStatus === 'Trial' || t.subscriptionStatus === 'Provisioning' ? 'warn' : 'danger'}`}>
                             {t.isActive ? t.subscriptionStatus : 'Suspended'}
                           </span>
                           {t.subscriptionExpiresAt && <small>Exp: {formatDate(t.subscriptionExpiresAt)}</small>}
