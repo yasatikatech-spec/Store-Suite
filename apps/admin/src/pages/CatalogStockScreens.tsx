@@ -120,6 +120,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showEditor, setShowEditor] = useState(false)
   const [qrProduct, setQrProduct] = useState<ProductQrTarget | null>(null)
+  const [viewingProduct, setViewingProduct] = useState<ProductItem | null>(null)
   const [bulkQrProducts, setBulkQrProducts] = useState<ProductQrTarget[] | null>(null)
   const [variantInputs, setVariantInputs] = useState<Record<number, string>>({})
   const [sku, setSku] = useState('')
@@ -307,16 +308,6 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     } finally { setSaving(false) }
   }
 
-  async function toggleOutOfStock(p: ProductItem) {
-    if (!csrfToken) return
-    try {
-      await apiRequest(`/api/admin/products/${p.id}/toggle-out-of-stock`, { method: 'POST' }, csrfToken)
-      setRefreshKey((k) => k + 1)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to toggle stock status.')
-    }
-  }
-
   async function deleteProduct(p: ProductItem) {
     if (!csrfToken || !window.confirm(`Delete “${p.name}”?`)) return
     try {
@@ -393,9 +384,9 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                         {p.isMarkedOutOfStock && <span className="badge danger">OOS Flag</span>}
                       </td>
                       <td className="row-actions">
+                        <button className="text-button" type="button" onClick={() => setViewingProduct(p)}>View</button>
                         <button className="text-button" type="button" onClick={() => setQrProduct(p)}>QR Code</button>
                         <button className="text-button" type="button" onClick={() => openEdit(p)}>Edit</button>
-                        <button className="text-button" type="button" onClick={() => void toggleOutOfStock(p)}>{p.isMarkedOutOfStock ? 'Mark In Stock' : 'Mark Out of Stock'}</button>
                         <button className="text-button danger-text" type="button" onClick={() => void deleteProduct(p)}>Delete</button>
                       </td>
                     </tr>
@@ -600,6 +591,74 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
               <button className="secondary-button" type="button" onClick={() => setShowEditor(false)}>Cancel</button>
             </div>
           </form>
+        </div>
+      )}
+
+      {viewingProduct && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card admin-stack" style={{ maxWidth: '620px' }}>
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">PRODUCT DETAILS</span>
+                <h2>{viewingProduct.name}</h2>
+                <small style={{ color: '#6e7c8e' }}>SKU: {viewingProduct.sku}{viewingProduct.barcode ? ` · Barcode/QR: ${viewingProduct.barcode}` : ''}</small>
+              </div>
+              <button className="text-button" type="button" onClick={() => setViewingProduct(null)}>Close ✕</button>
+            </div>
+            <div className="kpi-strip">
+              <div className="kpi-box"><span>Category</span><strong>{viewingProduct.categoryName}</strong></div>
+              <div className="kpi-box"><span>Product type</span><strong>{viewingProduct.productTypeName}</strong></div>
+              <div className="kpi-box"><span>Stock</span><strong>{viewingProduct.quantityInStock}</strong></div>
+              <div className="kpi-box"><span>Status</span><strong>{viewingProduct.isMarkedOutOfStock ? 'Out of Stock' : viewingProduct.isActive ? 'Active' : 'Inactive'}</strong></div>
+            </div>
+            {(session.gstEnabled || hasOnlineStore) && (
+              <div className="admin-form-grid">
+                {session.gstEnabled && (
+                  <>
+                    <div><small style={{ color: '#6e7c8e' }}>GST Rate</small><div><strong>{viewingProduct.gstRate ?? 0}%</strong></div></div>
+                    <div><small style={{ color: '#6e7c8e' }}>HSN Code</small><div><strong>{viewingProduct.hsnCode || '—'}</strong></div></div>
+                  </>
+                )}
+                {hasOnlineStore && (
+                  <>
+                    <div><small style={{ color: '#6e7c8e' }}>Storefront Price</small><div><strong>{viewingProduct.storefrontPrice !== null ? currency.format(viewingProduct.storefrontPrice) : '—'}</strong></div></div>
+                    <div><small style={{ color: '#6e7c8e' }}>Compare at Price</small><div><strong>{viewingProduct.compareAtPrice !== null ? currency.format(viewingProduct.compareAtPrice) : '—'}</strong></div></div>
+                  </>
+                )}
+              </div>
+            )}
+            {viewingProduct.description && (
+              <div>
+                <small style={{ color: '#6e7c8e' }}>Description</small>
+                <p style={{ margin: '4px 0 0', color: '#354357' }}>{viewingProduct.description}</p>
+              </div>
+            )}
+            {viewingProduct.attributeValues && viewingProduct.attributeValues.length > 0 && (
+              <div>
+                <small style={{ color: '#6e7c8e', display: 'block', marginBottom: '6px' }}>Attributes</small>
+                <div className="admin-form-grid">
+                  {viewingProduct.attributeValues.map((av) => (
+                    <div key={av.productAttributeId} style={{ padding: '8px 10px', border: '1px solid #e8ebef', borderRadius: '6px', background: '#fafbfd' }}>
+                      <small style={{ color: '#6e7c8e' }}>{av.attributeName || `Attribute #${av.productAttributeId}`}</small>
+                      <div style={{ fontWeight: 600, color: '#242d3a' }}>{av.value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {viewingProduct.images.length > 0 && (
+              <div className="row-actions" style={{ flexWrap: 'wrap' }}>
+                {viewingProduct.images.map((img) => (
+                  <img key={img.url} className="thumb-sm" style={{ width: '72px', height: '72px' }} src={img.url} alt={viewingProduct.name} />
+                ))}
+              </div>
+            )}
+            <div className="category-editor-actions">
+              <button className="primary-button" type="button" onClick={() => { const p = viewingProduct; setViewingProduct(null); openEdit(p) }}>Edit product</button>
+              <button className="secondary-button" type="button" onClick={() => { const p = viewingProduct; setViewingProduct(null); setQrProduct(p) }}>QR Code</button>
+              <button className="secondary-button" type="button" onClick={() => setViewingProduct(null)}>Close</button>
+            </div>
+          </div>
         </div>
       )}
 

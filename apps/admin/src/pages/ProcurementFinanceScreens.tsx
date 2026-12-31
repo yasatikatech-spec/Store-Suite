@@ -75,14 +75,70 @@ type BankSummary = {
   transactions: BankTransaction[]
 }
 
+type ParsedCsvPoRow = {
+  name: string
+  sku: string
+  barcode: string
+  categoryName: string
+  productTypeName: string
+  quantity: string
+  costPrice: string
+  sellingPrice: string
+  gstRate: string
+  hsnCode: string
+  reorderLevel: string
+  matchedProductId?: number
+}
+
+function parseCsvText(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let inQuotes = false
+  const clean = text.replace(/^\uFEFF/, '')
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i]
+    if (inQuotes) {
+      if (ch === '"' && clean[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (ch === '"') {
+        inQuotes = false
+      } else {
+        cell += ch
+      }
+    } else if (ch === '"') {
+      inQuotes = true
+    } else if (ch === ',') {
+      row.push(cell.trim())
+      cell = ''
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && clean[i + 1] === '\n') i++
+      row.push(cell.trim())
+      if (row.some((c) => c.length > 0)) rows.push(row)
+      row = []
+      cell = ''
+    } else {
+      cell += ch
+    }
+  }
+  row.push(cell.trim())
+  if (row.some((c) => c.length > 0)) rows.push(row)
+  return rows
+}
+
 export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
   const gstEnabled = Boolean(session.gstEnabled || session.modules.includes('Gst'))
   const [data, setData] = useState<PagedPOs | null>(null)
-  const [products, setProducts] = useState<{ id: number; name: string; sku: string; gstRate?: number }[]>([])
+  const [products, setProducts] = useState<{ id: number; name: string; sku: string; barcode?: string | null; gstRate?: number }[]>([])
   const [suppliers, setSuppliers] = useState<string[]>([])
   const [productLookups, setProductLookups] = useState<{
     categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
-    productTypes: { id: number; name: string }[]
+    productTypes: {
+      id: number
+      name: string
+      attributes: { id: number; name: string; dataType: string; isRequired: boolean; isVariant?: boolean; defaultValue: string | null }[]
+    }[]
   } | null>(null)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -113,6 +169,10 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   const [newProdTypeId, setNewProdTypeId] = useState('')
   const [newProdCategoryId, setNewProdCategoryId] = useState('')
   const [newProdReorder, setNewProdReorder] = useState('5')
+  const [newProdGstRate, setNewProdGstRate] = useState('0')
+  const [newProdHsnCode, setNewProdHsnCode] = useState('')
+  const [newProdAttrValues, setNewProdAttrValues] = useState<Record<number, string>>({})
+  const [newProdVariantInputs, setNewProdVariantInputs] = useState<Record<number, string>>({})
   const [savingProduct, setSavingProduct] = useState(false)
 
   // Bulk add variant pack inside PO modal
@@ -122,6 +182,16 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   const [packSell, setPackSell] = useState('')
   const [packGst, setPackGst] = useState('0')
   const [packQtys, setPackQtys] = useState<Record<number, string>>({})
+
+  // Import CSV inside PO modal
+  const [showCsvModal, setShowCsvModal] = useState(false)
+  const [csvFileName, setCsvFileName] = useState('')
+  const [csvRows, setCsvRows] = useState<ParsedCsvPoRow[]>([])
+  const [csvDefaultTypeId, setCsvDefaultTypeId] = useState('')
+  const [csvDefaultCategoryId, setCsvDefaultCategoryId] = useState('')
+  const [csvError, setCsvError] = useState<string | null>(null)
+  const [csvImporting, setCsvImporting] = useState(false)
+
   const [returningPo, setReturningPo] = useState<PurchaseOrder | null>(null)
   const [viewingPo, setViewingPo] = useState<PurchaseOrder | null>(null)
   const [poReturnQtys, setPoReturnQtys] = useState<Record<number, number>>({})
@@ -144,7 +214,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
   useEffect(() => {
     const controller = new AbortController()
-    apiRequest<{ products: { id: number; name: string; sku: string }[]; suppliers?: string[] }>('/api/admin/purchase-orders/lookups', { signal: controller.signal })
+    apiRequest<{ products: { id: number; name: string; sku: string; barcode?: string | null; gstRate?: number }[]; suppliers?: string[] }>('/api/admin/purchase-orders/lookups', { signal: controller.signal })
       .then((res) => {
         setProducts(res.products)
         setSuppliers(res.suppliers ?? [])
@@ -219,14 +289,229 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
     setShowPackModal(false)
   }
 
+  async function ensureProductLookups() {
+    if (productLookups) return productLookups
+    const res = await apiRequest<{
+      categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
+      productTypes: {
+        id: number
+        name: string
+        attributes: { id: number; name: string; dataType: string; isRequired: boolean; isVariant?: boolean; defaultValue: string | null }[]
+      }[]
+    }>('/api/admin/products/lookups')
+    setProductLookups(res)
+    return res
+  }
+
+  async function openCsvModal() {
+    setCsvFileName('')
+    setCsvRows([])
+    setCsvError(null)
+    setShowCsvModal(true)
+    try {
+      const lookups = await ensureProductLookups()
+      const firstType = lookups.productTypes[0]
+      if (firstType && !csvDefaultTypeId) {
+        setCsvDefaultTypeId(String(firstType.id))
+        const firstCat = lookups.categories.find((c) => c.isActive && c.productTypeId === firstType.id)
+        if (firstCat) setCsvDefaultCategoryId(String(firstCat.id))
+      } else if (!csvDefaultCategoryId) {
+        const anyCat = lookups.categories.find((c) => c.isActive)
+        if (anyCat) {
+          setCsvDefaultTypeId(String(anyCat.productTypeId))
+          setCsvDefaultCategoryId(String(anyCat.id))
+        }
+      }
+    } catch {
+      setCsvError('Unable to load categories and product types.')
+    }
+  }
+
+  function downloadCsvSample() {
+    const header = gstEnabled
+      ? 'Product Name,SKU,Barcode,Category,Product Type,Qty,Unit Cost,Selling Price,GST %,HSN Code,Reorder Level'
+      : 'Product Name,SKU,Barcode,Category,Product Type,Qty,Unit Cost,Selling Price,Reorder Level'
+    const row1 = gstEnabled
+      ? 'Cotton Shirt - M,COT-SHI-1001,,Mens Shirt,Readymade,10,450,799,5,6205,5'
+      : 'Cotton Shirt - M,COT-SHI-1001,,Mens Shirt,Readymade,10,450,799,5'
+    const row2 = gstEnabled
+      ? 'Linen Kurta - L,,,Ethnic Wear,Readymade,5,600,1099,5,6205,5'
+      : 'Linen Kurta - L,,,Ethnic Wear,Readymade,5,600,1099,5'
+    const blob = new Blob([[header, row1, row2].join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'purchase-order-import-template.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function handleCsvFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setCsvFileName(file.name)
+    setCsvError(null)
+    try {
+      const text = await file.text()
+      const matrix = parseCsvText(text)
+      if (matrix.length < 2) {
+        setCsvRows([])
+        setCsvError('CSV must have a header row and at least one data row.')
+        return
+      }
+      const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+      const headers = matrix[0].map(norm)
+      const findCol = (...keys: string[]) => headers.findIndex((h) => keys.includes(h))
+
+      const nameIdx = findCol('productname', 'product', 'name', 'itemname', 'item', 'title')
+      const skuIdx = findCol('sku', 'itemcode', 'code')
+      const barcodeIdx = findCol('barcode', 'qr', 'qrcode', 'ean', 'upc')
+      const catIdx = findCol('category', 'categoryname')
+      const typeIdx = findCol('producttype', 'type')
+      const qtyIdx = findCol('qty', 'quantity', 'count')
+      const costIdx = findCol('unitcost', 'cost', 'costprice', 'purchaseprice', 'rate', 'price')
+      const sellIdx = findCol('sellingprice', 'sell', 'sellprice', 'saleprice', 'mrp')
+      const gstIdx = findCol('gst', 'gstrate', 'gstpercent', 'tax', 'taxrate')
+      const hsnIdx = findCol('hsn', 'hsncode')
+      const reorderIdx = findCol('reorder', 'reorderlevel', 'minstock')
+
+      if (nameIdx < 0 && skuIdx < 0 && barcodeIdx < 0) {
+        setCsvRows([])
+        setCsvError('CSV header must include at least "Product Name", "SKU", or "Barcode".')
+        return
+      }
+
+      const parsed: ParsedCsvPoRow[] = []
+      for (let r = 1; r < matrix.length; r++) {
+        const cols = matrix[r]
+        const name = nameIdx >= 0 ? (cols[nameIdx] ?? '') : ''
+        const sku = skuIdx >= 0 ? (cols[skuIdx] ?? '') : ''
+        const barcode = barcodeIdx >= 0 ? (cols[barcodeIdx] ?? '') : ''
+        if (!name && !sku && !barcode) continue
+
+        const match = products.find((p) =>
+          (sku && p.sku.toLowerCase() === sku.toLowerCase()) ||
+          (barcode && p.barcode && p.barcode.toLowerCase() === barcode.toLowerCase()) ||
+          (name && p.name.toLowerCase() === name.toLowerCase()),
+        )
+
+        const qtyRaw = qtyIdx >= 0 ? (cols[qtyIdx] ?? '') : '1'
+        const qtyNum = Number(qtyRaw)
+        parsed.push({
+          name: name || match?.name || '',
+          sku,
+          barcode,
+          categoryName: catIdx >= 0 ? (cols[catIdx] ?? '') : '',
+          productTypeName: typeIdx >= 0 ? (cols[typeIdx] ?? '') : '',
+          quantity: Number.isFinite(qtyNum) && qtyNum > 0 ? String(qtyNum) : '1',
+          costPrice: costIdx >= 0 ? (cols[costIdx] ?? '0') : '0',
+          sellingPrice: sellIdx >= 0 ? (cols[sellIdx] ?? '0') : '0',
+          gstRate: gstIdx >= 0 ? (cols[gstIdx] ?? String(match?.gstRate ?? 0)) : String(match?.gstRate ?? 0),
+          hsnCode: hsnIdx >= 0 ? (cols[hsnIdx] ?? '') : '',
+          reorderLevel: reorderIdx >= 0 ? (cols[reorderIdx] ?? '5') : '5',
+          matchedProductId: match?.id,
+        })
+      }
+
+      if (parsed.length === 0) {
+        setCsvRows([])
+        setCsvError('No valid product rows found in the CSV file.')
+        return
+      }
+      setCsvRows(parsed)
+    } catch {
+      setCsvError('Could not read the CSV file.')
+    }
+  }
+
+  async function importCsvToPo(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || csvRows.length === 0) return
+    const hasUnmatched = csvRows.some((r) => !r.matchedProductId)
+    if (hasUnmatched && (!csvDefaultCategoryId || !csvDefaultTypeId)) {
+      const anyUnmatchedWithoutCat = csvRows.some((r) => !r.matchedProductId && !r.categoryName.trim())
+      if (anyUnmatchedWithoutCat) {
+        setCsvError('Select a default Product type and Category for new products.')
+        return
+      }
+    }
+
+    setCsvImporting(true)
+    setCsvError(null)
+    try {
+      const res = await apiRequest<{
+        items: { index: number; productId: number; name: string; sku: string; gstRate: number; isNew: boolean }[]
+      }>('/api/admin/purchase-orders/resolve-csv-products', {
+        method: 'POST',
+        body: JSON.stringify({
+          defaultProductTypeId: Number(csvDefaultTypeId) || 0,
+          defaultCategoryId: Number(csvDefaultCategoryId) || 0,
+          rows: csvRows.map((r) => ({
+            sku: r.sku || null,
+            barcode: r.barcode || null,
+            name: r.name,
+            categoryName: r.categoryName || null,
+            productTypeName: r.productTypeName || null,
+            gstRate: gstEnabled ? (Number(r.gstRate) || 0) : 0,
+            hsnCode: r.hsnCode || null,
+            reorderLevel: Number(r.reorderLevel) || 5,
+          })),
+        }),
+      }, csrfToken)
+
+      const resolved = res.items ?? []
+      const newProds = resolved.filter((x) => x.isNew)
+      if (newProds.length > 0) {
+        setProducts((prev) => {
+          const seen = new Set(prev.map((p) => p.id))
+          const additions = newProds
+            .filter((x) => !seen.has(x.productId))
+            .map((x) => ({ id: x.productId, name: x.name, sku: x.sku, gstRate: x.gstRate }))
+          return [...prev, ...additions]
+        })
+      }
+
+      const importedLines = resolved.map((item) => {
+        const src = csvRows[item.index]
+        return {
+          productItemId: String(item.productId),
+          quantity: src?.quantity || '1',
+          costPrice: src?.costPrice || '0',
+          sellingPrice: src?.sellingPrice || '0',
+          gstRate: gstEnabled ? String(Number(src?.gstRate) || item.gstRate || 0) : '0',
+        }
+      })
+
+      setLines((curr) => {
+        const cleaned = curr.filter((l) => l.productItemId)
+        return [...cleaned, ...importedLines]
+      })
+      setShowCsvModal(false)
+      setNotice(
+        newProds.length > 0
+          ? `Imported ${importedLines.length} item(s) from CSV (${newProds.length} new product${newProds.length === 1 ? '' : 's'} added to database).`
+          : `Imported ${importedLines.length} item(s) from CSV.`,
+      )
+    } catch (err) {
+      setCsvError(err instanceof Error ? err.message : 'Failed to import CSV.')
+    } finally {
+      setCsvImporting(false)
+    }
+  }
+
   async function openNewProductModal() {
     setNewProdSku(''); setNewProdSkuManual(false); setNewProdBarcode(''); setNewProdName(''); setNewProdTypeId(''); setNewProdCategoryId(''); setNewProdReorder('5')
+    setNewProdGstRate('0'); setNewProdHsnCode(''); setNewProdAttrValues({}); setNewProdVariantInputs({})
     setShowNewProduct(true)
     if (!productLookups) {
       try {
         const res = await apiRequest<{
           categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
-          productTypes: { id: number; name: string }[]
+          productTypes: {
+            id: number
+            name: string
+            attributes: { id: number; name: string; dataType: string; isRequired: boolean; isVariant?: boolean; defaultValue: string | null }[]
+          }[]
         }>('/api/admin/products/lookups')
         setProductLookups(res)
       } catch {
@@ -239,7 +524,62 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
     e.preventDefault()
     if (!csrfToken) return
     setSavingProduct(true); setError(null)
+    const activeType = productLookups?.productTypes.find((t) => t.id === Number(newProdTypeId))
+    const variantAxes = (activeType?.attributes ?? [])
+      .filter((a) => a.isVariant)
+      .map((a) => ({
+        attr: a,
+        values: (newProdVariantInputs[a.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean),
+      }))
+      .filter((x) => x.values.length > 0)
+
     try {
+      if (variantAxes.length > 0) {
+        let combos: { label: string; attrs: Record<number, string> }[] = [{ label: '', attrs: {} }]
+        for (const axis of variantAxes) {
+          const next: { label: string; attrs: Record<number, string> }[] = []
+          for (const base of combos) {
+            for (const val of axis.values) {
+              next.push({
+                label: base.label ? `${base.label} / ${val}` : val,
+                attrs: { ...base.attrs, [axis.attr.id]: val },
+              })
+            }
+          }
+          combos = next
+        }
+        const createdItems: { id: number; name: string; sku: string; gstRate?: number }[] = []
+        for (const combo of combos.slice(0, 50)) {
+          const variantName = `${newProdName.trim()} - ${combo.label}`
+          const body = new FormData()
+          body.set('Sku', generateSkuFromName(variantName))
+          body.set('Name', variantName)
+          body.set('CategoryId', newProdCategoryId)
+          body.set('ProductTypeId', newProdTypeId)
+          body.set('ReorderLevel', newProdReorder || '5')
+          body.set('GstRate', gstEnabled ? (newProdGstRate || '0') : '0')
+          if (gstEnabled && newProdHsnCode.trim()) body.set('HsnCode', newProdHsnCode.trim())
+          body.set('IsActive', 'true')
+          body.set('IsPublishedOnline', 'true')
+          body.set('ExistingImagesJson', '[]')
+          const mergedAttrs = (activeType?.attributes ?? []).map((a) => ({
+            productAttributeId: a.id,
+            value: combo.attrs[a.id] ?? (a.dataType === 'Dropdown' ? (newProdAttrValues[a.id] ?? '') : (newProdAttrValues[a.id] ?? a.defaultValue ?? '')),
+          })).filter((a) => a.value !== '')
+          body.set('AttributesJson', JSON.stringify(mergedAttrs))
+          const created = await apiRequest<{ id: number; name: string; sku: string; gstRate?: number }>('/api/admin/products', { method: 'POST', body }, csrfToken)
+          createdItems.push(created)
+        }
+        setProducts((curr) => [...curr, ...createdItems])
+        setLines((curr) => [
+          ...curr.filter((l) => l.productItemId),
+          ...createdItems.map((c) => ({ productItemId: String(c.id), quantity: '', costPrice: '', sellingPrice: '', gstRate: String(c.gstRate ?? (Number(newProdGstRate) || 0)) })),
+        ])
+        setShowNewProduct(false)
+        setNotice(`Created ${createdItems.length} product variants and added to PO.`)
+        return
+      }
+
       const body = new FormData()
       body.set('Sku', newProdSku.trim())
       if (newProdBarcode.trim()) body.set('Barcode', newProdBarcode.trim())
@@ -247,18 +587,24 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
       body.set('CategoryId', newProdCategoryId)
       body.set('ProductTypeId', newProdTypeId)
       body.set('ReorderLevel', newProdReorder || '5')
-      body.set('GstRate', '0')
+      body.set('GstRate', gstEnabled ? (newProdGstRate || '0') : '0')
+      if (gstEnabled && newProdHsnCode.trim()) body.set('HsnCode', newProdHsnCode.trim())
       body.set('IsActive', 'true')
       body.set('IsPublishedOnline', 'true')
       body.set('ExistingImagesJson', '[]')
-      const created = await apiRequest<{ id: number; name: string; sku: string }>('/api/admin/products', { method: 'POST', body }, csrfToken)
-      setProducts((curr) => [...curr, { id: created.id, name: created.name, sku: created.sku }])
+      const attrsPayload = (activeType?.attributes ?? []).map((a) => ({
+        productAttributeId: a.id,
+        value: a.dataType === 'Dropdown' ? (newProdAttrValues[a.id] ?? '') : (newProdAttrValues[a.id] ?? a.defaultValue ?? ''),
+      })).filter((a) => a.value !== '')
+      body.set('AttributesJson', JSON.stringify(attrsPayload))
+      const created = await apiRequest<{ id: number; name: string; sku: string; gstRate?: number }>('/api/admin/products', { method: 'POST', body }, csrfToken)
+      setProducts((curr) => [...curr, { id: created.id, name: created.name, sku: created.sku, gstRate: created.gstRate }])
       setLines((curr) => {
         const blankIdx = curr.findIndex((l) => !l.productItemId)
         if (blankIdx >= 0) {
-          return curr.map((l, i) => i === blankIdx ? { ...l, productItemId: String(created.id) } : l)
+          return curr.map((l, i) => i === blankIdx ? { ...l, productItemId: String(created.id), gstRate: String(created.gstRate ?? (Number(newProdGstRate) || 0)) } : l)
         }
-        return [...curr, { productItemId: String(created.id), quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }]
+        return [...curr, { productItemId: String(created.id), quantity: '', costPrice: '', sellingPrice: '', gstRate: String(created.gstRate ?? (Number(newProdGstRate) || 0)) }]
       })
       setShowNewProduct(false)
       setNotice(`Product "${created.name}" created and selected.`)
@@ -429,7 +775,12 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
       session={session}
       onSignOut={onSignOut}
       onNavigate={onNavigate}
-      actions={<button className="primary-button" type="button" style={{ padding: '0 16px' }} onClick={openNew}>+ New purchase order</button>}
+      actions={
+        <div className="row-actions">
+          <button className="secondary-button" type="button" onClick={() => { openNew(); void openCsvModal() }}>Import CSV</button>
+          <button className="primary-button" type="button" style={{ padding: '0 16px' }} onClick={openNew}>+ New purchase order</button>
+        </div>
+      }
     >
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
@@ -527,6 +878,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
             <div className="attribute-editor-heading">
               <strong>Line items ({lines.length})</strong>
               <div className="row-actions">
+                <button className="secondary-button" type="button" onClick={() => void openCsvModal()}>Import CSV</button>
                 <button className="secondary-button" type="button" onClick={openPackModal}>+ Add Variant Pack</button>
                 <button className="secondary-button" type="button" onClick={() => void openNewProductModal()}>+ New product</button>
                 <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productItemId: '', quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }])}>+ Add item</button>
@@ -664,14 +1016,14 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                 }
               }} /></label>
               <label>SKU
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <input maxLength={50} placeholder="Auto-generated from name" value={newProdSku} onChange={(e) => { setNewProdSku(e.target.value); setNewProdSkuManual(Boolean(e.target.value.trim())) }} />
+                <div style={{ display: 'flex', gap: '6px', minWidth: 0 }}>
+                  <input style={{ flex: 1, minWidth: 0 }} maxLength={50} placeholder="Auto-generated from name" value={newProdSku} onChange={(e) => { setNewProdSku(e.target.value); setNewProdSkuManual(Boolean(e.target.value.trim())) }} />
                   <button className="secondary-button" type="button" title="Generate new SKU" onClick={() => { setNewProdSku(generateSkuFromName(newProdName)); setNewProdSkuManual(false) }}>↻</button>
                 </div>
               </label>
-              <label>Barcode / QR (optional)<input maxLength={100} value={newProdBarcode} onChange={(e) => setNewProdBarcode(e.target.value)} /></label>
+              <label>Barcode / QR (optional)<input maxLength={100} placeholder="Auto-generated from SKU if blank" value={newProdBarcode} onChange={(e) => setNewProdBarcode(e.target.value)} /></label>
               <label>Product type
-                <select required value={newProdTypeId} onChange={(e) => { setNewProdTypeId(e.target.value); setNewProdCategoryId('') }}>
+                <select required value={newProdTypeId} onChange={(e) => { setNewProdTypeId(e.target.value); setNewProdCategoryId(''); setNewProdAttrValues({}); setNewProdVariantInputs({}) }}>
                   <option value="">Select type</option>
                   {productLookups?.productTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
@@ -685,10 +1037,176 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                 </select>
               </label>
               <label>Reorder level<input type="number" min="0" value={newProdReorder} onChange={(e) => setNewProdReorder(e.target.value)} /></label>
+              {gstEnabled && (
+                <>
+                  <label>GST Rate (%)
+                    <select value={newProdGstRate} onChange={(e) => setNewProdGstRate(e.target.value)}>
+                      <option value="0">0%</option>
+                      <option value="5">5%</option>
+                      <option value="12">12%</option>
+                      <option value="18">18%</option>
+                      <option value="28">28%</option>
+                    </select>
+                  </label>
+                  <label>HSN Code (optional)<input maxLength={20} placeholder="e.g. 6109" value={newProdHsnCode} onChange={(e) => setNewProdHsnCode(e.target.value)} /></label>
+                </>
+              )}
             </div>
+            {(() => {
+              const selectedType = productLookups?.productTypes.find((t) => t.id === Number(newProdTypeId))
+              if (!selectedType || selectedType.attributes.length === 0) return null
+              return (
+                <>
+                  <div className="admin-stack" style={{ gap: '8px' }}>
+                    <strong style={{ fontSize: '0.75rem', color: '#536174' }}>Attributes ({selectedType.name})</strong>
+                    <div className="admin-form-grid">
+                      {selectedType.attributes.map((attr) => {
+                        const hasVar = attr.isVariant && (newProdVariantInputs[attr.id] ?? '').trim().length > 0
+                        if (attr.dataType === 'Dropdown') {
+                          const opts = (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
+                          return (
+                            <label key={attr.id}>
+                              {attr.name}
+                              <select required={attr.isRequired && !hasVar} value={newProdAttrValues[attr.id] ?? ''} onChange={(e) => setNewProdAttrValues((c) => ({ ...c, [attr.id]: e.target.value }))}>
+                                <option value="">Select {attr.name}…</option>
+                                {opts.map((o) => <option key={o} value={o}>{o}</option>)}
+                              </select>
+                            </label>
+                          )
+                        }
+                        return (
+                          <label key={attr.id}>
+                            {attr.name}
+                            <input
+                              required={attr.isRequired && !hasVar}
+                              type={attr.dataType === 'Number' ? 'number' : attr.dataType === 'Date' ? 'date' : 'text'}
+                              value={newProdAttrValues[attr.id] ?? attr.defaultValue ?? ''}
+                              onChange={(e) => setNewProdAttrValues((c) => ({ ...c, [attr.id]: e.target.value }))}
+                            />
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  {selectedType.attributes.some((a) => a.isVariant) && (
+                    <div className="admin-stack" style={{ gap: '8px', padding: '10px 12px', border: '1px solid #e4e9f0', borderRadius: '6px', background: '#f8fafc' }}>
+                      <strong style={{ fontSize: '0.75rem', color: '#26364b' }}>Generate variants (optional)</strong>
+                      {selectedType.attributes.filter((a) => a.isVariant).map((attr) => (
+                        <label key={attr.id}>
+                          {attr.name} variants
+                          <input
+                            placeholder={`Comma-separated (e.g. S, M, L, XL)`}
+                            value={newProdVariantInputs[attr.id] ?? ''}
+                            onChange={(e) => setNewProdVariantInputs((c) => ({ ...c, [attr.id]: e.target.value }))}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )
+            })()}
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={savingProduct}>{savingProduct ? 'Saving…' : 'Save product'}</button>
               <button className="secondary-button" type="button" onClick={() => setShowNewProduct(false)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showCsvModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" style={{ zIndex: 1120 }}>
+          <form className="modal-card admin-form" style={{ width: 'min(100%, 780px)' }} onSubmit={(e) => void importCsvToPo(e)}>
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">BULK IMPORT</span>
+                <h2>Import purchase order from CSV</h2>
+              </div>
+              <button className="text-button" type="button" onClick={() => setShowCsvModal(false)}>Close ✕</button>
+            </div>
+            {csvError && <p className="notice error-notice" role="alert">{csvError}</p>}
+            <div className="admin-stack" style={{ gap: '8px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between' }}>
+                <small style={{ color: '#536174' }}>
+                  Existing products match by SKU, Barcode, or Name. Unmatched rows are automatically created in the catalog.
+                </small>
+                <button className="secondary-button" type="button" onClick={downloadCsvSample}>Download sample CSV</button>
+              </div>
+              <label>Select CSV file
+                <input type="file" accept=".csv,text/csv" onChange={(e) => void handleCsvFileChange(e)} />
+              </label>
+              {csvFileName && <small style={{ color: '#536174' }}>Loaded: <strong>{csvFileName}</strong></small>}
+            </div>
+            <div className="admin-form-grid">
+              <label>Default product type (for new products)
+                <select value={csvDefaultTypeId} onChange={(e) => {
+                  const nextTypeId = e.target.value
+                  setCsvDefaultTypeId(nextTypeId)
+                  const firstCat = productLookups?.categories.find((c) => c.isActive && c.productTypeId === Number(nextTypeId))
+                  setCsvDefaultCategoryId(firstCat ? String(firstCat.id) : '')
+                }}>
+                  <option value="">Select type</option>
+                  {productLookups?.productTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+              <label>Default category (for new products)
+                <select value={csvDefaultCategoryId} onChange={(e) => setCsvDefaultCategoryId(e.target.value)}>
+                  <option value="">Select category</option>
+                  {productLookups?.categories
+                    .filter((c) => c.isActive && (!csvDefaultTypeId || c.productTypeId === Number(csvDefaultTypeId)))
+                    .map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+            </div>
+            {csvRows.length > 0 && (
+              <>
+                <div className="po-total-bar">
+                  <span>
+                    {csvRows.length} row(s) ready · {csvRows.filter((r) => r.matchedProductId).length} existing ·{' '}
+                    <strong>{csvRows.filter((r) => !r.matchedProductId).length} new product(s) will be created</strong>
+                  </span>
+                </div>
+                <div className="admin-table-wrap" style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Status</th>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Category</th>
+                        <th>Qty</th>
+                        <th>Cost</th>
+                        <th>Sell</th>
+                        {gstEnabled && <th>GST %</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {csvRows.map((row, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            <span className={`badge ${row.matchedProductId ? 'success' : 'warn'}`}>
+                              {row.matchedProductId ? 'Existing' : 'New product'}
+                            </span>
+                          </td>
+                          <td><strong>{row.name || '—'}</strong></td>
+                          <td>{row.sku || <small style={{ color: '#6e7c8e' }}>Auto</small>}</td>
+                          <td>{row.categoryName || <small style={{ color: '#6e7c8e' }}>Default</small>}</td>
+                          <td>{row.quantity}</td>
+                          <td>{currency.format(Number(row.costPrice) || 0)}</td>
+                          <td>{currency.format(Number(row.sellingPrice) || 0)}</td>
+                          {gstEnabled && <td>{Number(row.gstRate) || 0}%</td>}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={csvImporting || csvRows.length === 0}>
+                {csvImporting ? 'Importing…' : `Import ${csvRows.length || ''} item${csvRows.length === 1 ? '' : 's'} to PO`}
+              </button>
+              <button className="secondary-button" type="button" onClick={() => setShowCsvModal(false)}>Cancel</button>
             </div>
           </form>
         </div>

@@ -16,6 +16,8 @@ namespace StoreSuiteSM.Api.Controllers;
 public sealed class AdminPurchaseOrdersController(
     IPurchaseOrderService purchaseOrderService,
     IProductItemService productItemService,
+    ICategoryService categoryService,
+    IProductTypeService productTypeService,
     IRolePermissionService rolePermissionService) : ControllerBase
 {
     [HttpGet]
@@ -39,7 +41,7 @@ public sealed class AdminPurchaseOrdersController(
             .ToList();
         return Ok(new
         {
-            products = products.Where(p => p.IsActive).Select(p => new { p.Id, p.Name, p.Sku, p.GstRate }),
+            products = products.Where(p => p.IsActive).Select(p => new { p.Id, p.Name, p.Sku, p.Barcode, p.GstRate }),
             suppliers,
             partners = Array.Empty<object>()
         });
@@ -126,6 +128,106 @@ public sealed class AdminPurchaseOrdersController(
         return NoContent();
     }
 
+    [HttpPost("resolve-csv-products")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<object>> ResolveCsvProducts(ResolveCsvProductsRequest request)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        if (request.Rows is null || request.Rows.Count == 0)
+        {
+            return Problem(statusCode: 400, title: "CSV import failed", detail: "No CSV rows were provided.");
+        }
+
+        var existingProducts = (await productItemService.GetAllAsync()).ToList();
+        var categories = await categoryService.GetAllAsync();
+        var productTypes = await productTypeService.GetAllAsync();
+        var defaultCategory = categories.FirstOrDefault(c => c.Id == request.DefaultCategoryId && c.IsActive);
+
+        var resolved = new List<ResolvedCsvProductItem>(request.Rows.Count);
+
+        for (var i = 0; i < request.Rows.Count; i++)
+        {
+            var row = request.Rows[i];
+            var skuTrimmed = row.Sku?.Trim();
+            var barcodeTrimmed = row.Barcode?.Trim();
+            var nameTrimmed = row.Name?.Trim() ?? string.Empty;
+
+            var match = existingProducts.FirstOrDefault(p =>
+                (!string.IsNullOrWhiteSpace(skuTrimmed) && string.Equals(p.Sku, skuTrimmed, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(barcodeTrimmed) && string.Equals(p.Barcode, barcodeTrimmed, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(nameTrimmed) && string.Equals(p.Name, nameTrimmed, StringComparison.OrdinalIgnoreCase)));
+
+            if (match is not null)
+            {
+                resolved.Add(new ResolvedCsvProductItem(i, match.Id, match.Name, match.Sku, match.GstRate, false));
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(nameTrimmed))
+            {
+                return Problem(
+                    statusCode: 400,
+                    title: "CSV import failed",
+                    detail: $"Row {i + 1}: Product name is required for new products.");
+            }
+
+            CategoryDto? resolvedCategory = null;
+            if (!string.IsNullOrWhiteSpace(row.CategoryName))
+            {
+                var catName = row.CategoryName.Trim();
+                int? matchedTypeId = null;
+                if (!string.IsNullOrWhiteSpace(row.ProductTypeName))
+                {
+                    var typeName = row.ProductTypeName.Trim();
+                    matchedTypeId = productTypes
+                        .FirstOrDefault(t => t.IsActive && string.Equals(t.Name, typeName, StringComparison.OrdinalIgnoreCase))
+                        ?.Id;
+                }
+
+                resolvedCategory = (matchedTypeId.HasValue
+                    ? categories.FirstOrDefault(c => c.IsActive && c.ProductTypeId == matchedTypeId.Value && string.Equals(c.Name, catName, StringComparison.OrdinalIgnoreCase))
+                    : null)
+                    ?? categories.FirstOrDefault(c => c.IsActive && string.Equals(c.Name, catName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            resolvedCategory ??= defaultCategory;
+            if (resolvedCategory is null)
+            {
+                return Problem(
+                    statusCode: 400,
+                    title: "CSV import failed",
+                    detail: $"Row {i + 1} ({nameTrimmed}): Category '{row.CategoryName}' was not found and no default category is selected.");
+            }
+
+            var createResult = await productItemService.CreateAsync(new ProductItemDto
+            {
+                Name = nameTrimmed,
+                Sku = skuTrimmed ?? string.Empty,
+                Barcode = string.IsNullOrWhiteSpace(barcodeTrimmed) ? null : barcodeTrimmed,
+                CategoryId = resolvedCategory.Id,
+                ProductTypeId = resolvedCategory.ProductTypeId,
+                ReorderLevel = Math.Max(0, row.ReorderLevel ?? 5),
+                GstRate = Math.Max(0m, row.GstRate ?? 0m),
+                HsnCode = string.IsNullOrWhiteSpace(row.HsnCode) ? null : row.HsnCode.Trim(),
+                IsActive = true
+            });
+
+            if (!createResult.Succeeded || createResult.Data is null)
+            {
+                return Problem(
+                    statusCode: 400,
+                    title: "CSV import failed",
+                    detail: $"Row {i + 1} ({nameTrimmed}): {createResult.Error ?? "Failed to create product."}");
+            }
+
+            var created = createResult.Data;
+            existingProducts.Add(created);
+            resolved.Add(new ResolvedCsvProductItem(i, created.Id, created.Name, created.Sku, created.GstRate, true));
+        }
+
+        return Ok(new { items = resolved });
+    }
+
     private Task<bool> HasAccessAsync() => rolePermissionService.HasAccessAsync(User, AppModule.PurchaseOrders);
 
     public sealed record ReceivePoRequest(List<ReceivePurchaseOrderLineItemDto> LineItems);
@@ -134,4 +236,24 @@ public sealed class AdminPurchaseOrdersController(
         DateTime? FollowUpDate,
         decimal? BalanceAmount,
         PaymentMethod PaymentMethod);
+    public sealed record ResolveCsvProductsRequest(
+        int DefaultProductTypeId,
+        int DefaultCategoryId,
+        List<CsvProductRowRequest> Rows);
+    public sealed record CsvProductRowRequest(
+        string? Sku,
+        string? Barcode,
+        string? Name,
+        string? CategoryName,
+        string? ProductTypeName,
+        decimal? GstRate,
+        string? HsnCode,
+        int? ReorderLevel);
+    public sealed record ResolvedCsvProductItem(
+        int Index,
+        int ProductId,
+        string Name,
+        string Sku,
+        decimal GstRate,
+        bool IsNew);
 }
