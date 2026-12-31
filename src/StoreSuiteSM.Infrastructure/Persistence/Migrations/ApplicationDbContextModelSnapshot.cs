@@ -358,6 +358,44 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.ToTable("CustomerFeedbackPhotos", (string)null);
                 });
 
+            modelBuilder.Entity("StoreSuiteSM.Domain.Entities.DailyClosing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClosedByUsername")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ClosingDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("CountedCash")
+                        .HasColumnType("numeric");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Difference")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("ExpectedCash")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DailyClosings");
+                });
+
             modelBuilder.Entity("StoreSuiteSM.Domain.Entities.Expense", b =>
                 {
                     b.Property<int>("Id")
@@ -914,16 +952,13 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("Barcode")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("text");
 
                     b.Property<decimal>("GstRate")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("numeric(5,2)");
+                        .HasColumnType("numeric");
 
                     b.Property<string>("HsnCode")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsMarkedOutOfStock")
                         .HasColumnType("boolean");
@@ -1712,6 +1747,12 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<string>("FeatureHighlights")
                         .HasColumnType("text");
 
+                    b.Property<bool>("GstEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Gstin")
+                        .HasColumnType("text");
+
                     b.Property<string>("HeroButtonLink")
                         .HasColumnType("text");
 
@@ -1805,13 +1846,6 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("WhatsAppBusinessNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<bool>("GstEnabled")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Gstin")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 

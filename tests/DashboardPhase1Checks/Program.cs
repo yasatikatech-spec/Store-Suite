@@ -1,4 +1,9 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using StoreSuiteSM.Api.Services;
 using StoreSuiteSM.Application.Authorization;
 using StoreSuiteSM.Application.DTOs;
@@ -6,6 +11,7 @@ using StoreSuiteSM.Application.DTOs.Reports;
 using StoreSuiteSM.Domain.Entities;
 using StoreSuiteSM.Domain.Enums;
 using StoreSuiteSM.Infrastructure.Export;
+using StoreSuiteSM.Infrastructure.Persistence;
 
 var failures = new List<string>();
 
@@ -161,11 +167,46 @@ var exporter = new ExcelExportService();
 var xlsx = exporter.Export(new[] { new { Invoice = "INV-1", Total = 100m } }, "Sales");
 if (xlsx.Length < 100) failures.Add("ExcelExport: expected valid xlsx output");
 
+// 11. EF Core model snapshot must match ApplicationDbContext (no PendingModelChangesWarning)
+var dbOptions = new DbContextOptionsBuilder<ApplicationDbContext>()
+    .UseNpgsql("Host=localhost;Database=storesuite_model_check")
+    .Options;
+using (var checkDb = new ApplicationDbContext(dbOptions))
+{
+    var hasPending = checkDb.Database.HasPendingModelChanges();
+    if (hasPending)
+    {
+        var differ = checkDb.GetService<IMigrationsModelDiffer>();
+        var migrationsAssembly = checkDb.GetService<IMigrationsAssembly>();
+        var modelInitializer = checkDb.GetService<IModelRuntimeInitializer>();
+        var designTimeModel = checkDb.GetService<IDesignTimeModel>().Model;
+        var snapshotModel = migrationsAssembly.ModelSnapshot?.Model;
+        if (snapshotModel != null) snapshotModel = modelInitializer.Initialize(snapshotModel);
+        var diffs = differ.GetDifferences(snapshotModel?.GetRelationalModel(), designTimeModel.GetRelationalModel());
+        foreach (var d in diffs)
+        {
+            var detail = d switch
+            {
+                AddColumnOperation ac => $"{ac.Table}.{ac.Name} ({ac.ClrType.Name})",
+                DropColumnOperation dc => $"{dc.Table}.{dc.Name}",
+                AlterColumnOperation alc => $"{alc.Table}.{alc.Name} ({alc.ClrType.Name} maxLen={alc.MaxLength} prec={alc.Precision} scale={alc.Scale} type={alc.ColumnType})",
+                CreateTableOperation ct => ct.Name,
+                DropTableOperation dt => dt.Name,
+                CreateIndexOperation ci => $"{ci.Table}.{ci.Name}",
+                DropIndexOperation di => $"{di.Table}.{di.Name}",
+                _ => d.ToString()
+            };
+            Console.Error.WriteLine($"DIFF: {d.GetType().Name} -> {detail}");
+        }
+    }
+    AssertEqual(false, hasPending, "EfCore.HasPendingModelChanges");
+}
+
 if (failures.Count > 0)
 {
     Console.Error.WriteLine(string.Join(Environment.NewLine, failures));
     return 1;
 }
 
-Console.WriteLine("All DashboardPhase1Checks passed (8 assertions).");
+Console.WriteLine("All DashboardPhase1Checks passed (11 checks).");
 return 0;
