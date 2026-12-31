@@ -17,7 +17,7 @@ public class PurchaseReturnItem : BaseEntity
     public PurchaseReturn PurchaseReturn { get; set; } = null!;
     public int PurchaseOrderItemId { get; set; }
     public PurchaseOrderItem PurchaseOrderItem { get; set; } = null!;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;

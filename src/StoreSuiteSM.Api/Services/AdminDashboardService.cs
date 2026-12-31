@@ -175,7 +175,7 @@ public sealed class AdminDashboardService(
         IEnumerable<StockReportItemDto> stockReport,
         int limit = 5)
     {
-        var salesByProduct = new Dictionary<string, (int Qty, decimal Revenue)>(StringComparer.OrdinalIgnoreCase);
+        var salesByProduct = new Dictionary<string, (decimal Qty, decimal Revenue)>(StringComparer.OrdinalIgnoreCase);
         foreach (var sale in periodSales)
         {
             foreach (var item in sale.Items)

@@ -20,7 +20,7 @@ public class ProductItemDto
     public bool IsActive { get; set; }
 
     /// <summary>Sum of QuantityRemaining across all batches — not a stored column.</summary>
-    public int QuantityInStock { get; set; }
+    public decimal QuantityInStock { get; set; }
     public bool IsBelowReorderLevel { get; set; }
 
     /// <summary>Admin override: storefront-side out-of-stock regardless of real batch stock.</summary>

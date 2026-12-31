@@ -8,7 +8,7 @@ public class SalesReportItemDto
     public string InvoiceNumber { get; set; } = string.Empty;
     public DateTime SaleDate { get; set; }
     public string CustomerName { get; set; } = string.Empty;
-    public int TotalItems { get; set; }
+    public decimal TotalItems { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal DeliveryCharge { get; set; }
     public decimal ReturnedAmount { get; set; }

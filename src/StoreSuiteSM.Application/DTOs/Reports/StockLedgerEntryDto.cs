@@ -23,7 +23,7 @@ public class StockLedgerEntryDto
 
     /// <summary>Signed: positive for stock coming in (purchase received, a return), negative for
     /// stock going out (a sale, including an exchange's new-item leg).</summary>
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 
-    public int RunningQuantity { get; set; }
+    public decimal RunningQuantity { get; set; }
 }

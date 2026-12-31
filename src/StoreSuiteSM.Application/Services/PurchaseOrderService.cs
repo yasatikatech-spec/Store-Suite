@@ -161,7 +161,7 @@ public class PurchaseOrderService : IPurchaseOrderService
             foreach (var line in dto.Items)
             {
                 var batch = order.Items.Single(i => i.Id == line.Id).Batch!;
-                batch.QuantityRemaining = (int)((long)batch.QuantityRemaining + line.Quantity - batch.QuantityPurchased);
+                batch.QuantityRemaining = batch.QuantityRemaining + line.Quantity - batch.QuantityPurchased;
                 batch.QuantityPurchased = line.Quantity;
                 batch.ProductItemId = line.ProductItemId;
                 batch.CostPrice = line.UnitCost;
@@ -256,8 +256,8 @@ public class PurchaseOrderService : IPurchaseOrderService
             if (line.SellingPrice is null || line.DeliveryCharge is null || line.OtherCharge is null)
                 return "Selling price, delivery charge, and other charge are required for every received line.";
 
-            var remaining = (long)batch.QuantityRemaining + line.Quantity - batch.QuantityPurchased;
-            if (remaining < 0 || remaining > int.MaxValue)
+            var remaining = batch.QuantityRemaining + line.Quantity - batch.QuantityPurchased;
+            if (remaining < 0)
                 return $"The corrected quantity for '{item.ProductItem.Name}' would make its remaining stock invalid.";
 
             // Reports read batch costs and order funding rather than historical snapshots.

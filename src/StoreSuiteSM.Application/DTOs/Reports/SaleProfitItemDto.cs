@@ -4,7 +4,7 @@ public class SaleProfitItemDto
 {
     public int SaleItemId { get; set; }
     public string ProductItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal Revenue { get; set; }
     public decimal Cost { get; set; }
     public decimal Profit => Revenue - Cost;

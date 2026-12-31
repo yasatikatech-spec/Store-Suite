@@ -49,7 +49,7 @@ public sealed record StorefrontComboItemResponse(
     int ProductItemId,
     string ProductName,
     string? ProductImageUrl,
-    int Quantity,
+    decimal Quantity,
     decimal StandaloneUnitPrice,
     IReadOnlyList<StorefrontComboAlternativeResponse> Alternatives);
 

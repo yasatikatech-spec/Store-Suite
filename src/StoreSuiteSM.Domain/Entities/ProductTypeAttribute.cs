@@ -10,6 +10,7 @@ public class ProductTypeAttribute : BaseEntity
     public string Name { get; set; } = string.Empty;
     public ProductAttributeDataType DataType { get; set; }
     public bool IsRequired { get; set; }
+    public bool IsVariant { get; set; }
     public int DisplayOrder { get; set; }
 
     /// <summary>Pre-fills this attribute's value whenever a new product of this type is created

@@ -1,0 +1,235 @@
+{
+  "code": "chappal-shop",
+  "name": "Chappal Shop",
+  "productTypes": [
+    {
+      "name": "Men Chappal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Men Sandal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Formal Shoe",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Sports Shoe",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Women Chappal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Women Sandal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Heels",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Flats",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Women Shoe",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kids Chappal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kids Sandal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "School Shoe",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true, "defaultValue": "Black" },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Socks",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Cotton" }
+      ]
+    },
+    {
+      "name": "Polish",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Brush",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Insole",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Men",
+      "defaultProductType": "Men Chappal",
+      "subcategories": [
+        { "name": "Footwear", "productTypes": ["Men Chappal", "Men Sandal", "Formal Shoe", "Sports Shoe"] }
+      ]
+    },
+    {
+      "name": "Women",
+      "defaultProductType": "Women Chappal",
+      "subcategories": [
+        { "name": "Footwear", "productTypes": ["Women Chappal", "Women Sandal", "Heels", "Flats", "Women Shoe"] }
+      ]
+    },
+    {
+      "name": "Kids",
+      "defaultProductType": "Kids Chappal",
+      "subcategories": [
+        { "name": "Footwear", "productTypes": ["Kids Chappal", "Kids Sandal", "School Shoe"] }
+      ]
+    },
+    {
+      "name": "Accessories",
+      "defaultProductType": "Socks",
+      "subcategories": [
+        { "name": "Shoe Care", "productTypes": ["Socks", "Polish", "Brush", "Insole"] }
+      ]
+    }
+  ]
+}

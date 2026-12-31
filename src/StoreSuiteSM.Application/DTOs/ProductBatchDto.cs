@@ -12,8 +12,8 @@ public class ProductBatchDto
     public string? ImageUrl { get; set; }
 
     public string BatchNumber { get; set; } = string.Empty;
-    public int QuantityPurchased { get; set; }
-    public int QuantityRemaining { get; set; }
+    public decimal QuantityPurchased { get; set; }
+    public decimal QuantityRemaining { get; set; }
     public decimal CostPrice { get; set; }
     public decimal DeliveryCharge { get; set; }
     public decimal OtherCharge { get; set; }

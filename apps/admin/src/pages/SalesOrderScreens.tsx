@@ -452,7 +452,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                   </div>
                   <div className="sale-field">
                     <span className="sale-field-label">Qty</span>
-                    <input required aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                    <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
                   </div>
                   <div className="sale-field">
                     <span className="sale-field-label">Price (₹)</span>

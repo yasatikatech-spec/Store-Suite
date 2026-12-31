@@ -4,10 +4,10 @@ namespace StoreSuiteSM.Api.Contracts;
 public sealed record DashboardMonthResponse(string Label, decimal Value);
 
 /// <summary>Available stock and its share of total available stock for a category.</summary>
-public sealed record DashboardCategoryResponse(string Name, int Quantity, decimal Percentage);
+public sealed record DashboardCategoryResponse(string Name, decimal Quantity, decimal Percentage);
 
 /// <summary>Units sold for one product category.</summary>
-public sealed record DashboardCategorySalesResponse(string Name, int QuantitySold);
+public sealed record DashboardCategorySalesResponse(string Name, decimal QuantitySold);
 
 /// <summary>A recent sale or purchase transaction shown on the dashboard.</summary>
 public sealed record DashboardRecentTransactionResponse(
@@ -22,9 +22,9 @@ public sealed record DashboardRecentTransactionResponse(
 /// <summary>Top-selling or slow-moving product summary for the selected period.</summary>
 public sealed record DashboardProductInsightResponse(
     string Name,
-    int QuantitySold,
+    decimal QuantitySold,
     decimal Revenue,
-    int StockRemaining);
+    decimal StockRemaining);
 
 /// <summary>Payment method breakdown for the selected period.</summary>
 public sealed record DashboardPaymentSplitResponse(

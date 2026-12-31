@@ -8,7 +8,7 @@ public class SaleEstimationItem : BaseEntity
     public int ProductBatchId { get; set; }
     public ProductBatch ProductBatch { get; set; } = null!;
 
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal Discount { get; set; }
 

@@ -16,6 +16,14 @@ public class ProductTypeConfiguration : IEntityTypeConfiguration<ProductType>
             .IsRequired()
             .HasMaxLength(100);
 
+        builder.Property(t => t.Unit)
+            .IsRequired()
+            .HasMaxLength(30)
+            .HasDefaultValue("Piece");
+
+        builder.Property(t => t.TracksStock)
+            .HasDefaultValue(true);
+
         builder.HasIndex(t => t.Name).IsUnique();
 
         builder.HasMany(t => t.Attributes)

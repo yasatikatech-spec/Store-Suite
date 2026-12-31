@@ -738,6 +738,9 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
   const [productTypes, setProductTypes] = useState<AdminProductType[]>([])
   const [editingId, setEditingId] = useState<number | null>(null)
   const [name, setName] = useState('')
+  const [unit, setUnit] = useState('Piece')
+  const [tracksStock, setTracksStock] = useState(true)
+  const [allowsDecimalQuantity, setAllowsDecimalQuantity] = useState(false)
   const [isActive, setIsActive] = useState(true)
   const [attributes, setAttributes] = useState<AdminProductTypeAttribute[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -758,10 +761,10 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
     return () => controller.abort()
   }, [refreshKey])
 
-  function resetForm() { setEditingId(null); setName(''); setIsActive(true); setAttributes([]); setError(null); setNotice(null) }
+  function resetForm() { setEditingId(null); setName(''); setUnit('Piece'); setTracksStock(true); setAllowsDecimalQuantity(false); setIsActive(true); setAttributes([]); setError(null); setNotice(null) }
 
   function editProductType(pt: AdminProductType) {
-    setEditingId(pt.id); setName(pt.name); setIsActive(pt.isActive)
+    setEditingId(pt.id); setName(pt.name); setUnit(pt.unit ?? 'Piece'); setTracksStock(pt.tracksStock ?? true); setAllowsDecimalQuantity(pt.allowsDecimalQuantity ?? false); setIsActive(pt.isActive)
     setAttributes(pt.attributes.map((a) => ({ ...a }))); setError(null); setNotice(null)
   }
 
@@ -776,9 +779,12 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
           method: editingId === null ? 'POST' : 'PUT',
           body: JSON.stringify({
             name,
+            unit,
+            tracksStock,
+            allowsDecimalQuantity,
             isActive,
-            attributes: attributes.map(({ id, name: attrName, dataType, isRequired, defaultValue }) => ({
-              id, name: attrName, dataType, isRequired, defaultValue: defaultValue || null,
+            attributes: attributes.map(({ id, name: attrName, dataType, isRequired, isVariant, defaultValue }) => ({
+              id, name: attrName, dataType, isRequired, isVariant: Boolean(isVariant), defaultValue: defaultValue || null,
             })),
           }),
         },
@@ -814,7 +820,7 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
           <div className="product-type-list">
             {productTypes.map((pt) => (
               <article className={`product-type-row${editingId === pt.id ? ' selected' : ''}`} key={pt.id}>
-                <div><strong>{pt.name}</strong><span>{pt.attributes.length} attributes · {pt.categoryCount} categories · {pt.productItemCount} products</span></div>
+                <div><strong>{pt.name}</strong><span>{pt.unit ?? 'Piece'}{pt.tracksStock === false ? ' · No stock' : ''}{pt.allowsDecimalQuantity ? ' · Decimal qty' : ''} · {pt.attributes.length} attributes · {pt.categoryCount} categories</span></div>
                 <span className={pt.isActive ? 'category-state active-state' : 'category-state'}>{pt.isActive ? 'Active' : 'Inactive'}</span>
                 <button className="text-button" type="button" onClick={() => editProductType(pt)}>Edit</button>
                 <button className="text-button danger-text" type="button" onClick={() => void deleteProductType(pt)}>Delete</button>
@@ -825,15 +831,37 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
         <form className="panel product-type-editor" onSubmit={(e) => void saveProductType(e)}>
           <div className="panel-heading"><div><span className="eyebrow">{editingId === null ? 'NEW ENTRY' : `EDITING #${editingId}`}</span><h2>{editingId === null ? 'Create product type' : 'Edit product type'}</h2></div></div>
           <label>Type name<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label>Unit
+            <select value={unit} onChange={(e) => {
+              const u = e.target.value
+              setUnit(u)
+              if (u === 'Service') { setTracksStock(false); setAllowsDecimalQuantity(false) }
+              else if (u === 'Metre') { setTracksStock(true); setAllowsDecimalQuantity(true) }
+              else { setTracksStock(true); setAllowsDecimalQuantity(false) }
+            }}>
+              <option value="Piece">Piece</option>
+              <option value="Pair">Pair</option>
+              <option value="Metre">Metre</option>
+              <option value="Set">Set</option>
+              <option value="Service">Service</option>
+            </select>
+          </label>
+          <div className="admin-form-grid">
+            <label className="admin-check-label"><input type="checkbox" checked={tracksStock} onChange={(e) => setTracksStock(e.target.checked)} /> Tracks stock</label>
+            <label className="admin-check-label"><input type="checkbox" checked={allowsDecimalQuantity} onChange={(e) => setAllowsDecimalQuantity(e.target.checked)} /> Decimal qty</label>
+          </div>
           <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
-          <div className="attribute-editor-heading"><strong>Product attributes</strong><button className="text-button" type="button" onClick={() => setAttributes((c) => [...c, { id: 0, name: '', dataType: 'Text', isRequired: false, displayOrder: c.length, defaultValue: null }])}>+ Add attribute</button></div>
+          <div className="attribute-editor-heading"><strong>Product attributes</strong><button className="text-button" type="button" onClick={() => setAttributes((c) => [...c, { id: 0, name: '', dataType: 'Text', isRequired: false, isVariant: false, displayOrder: c.length, defaultValue: null }])}>+ Add attribute</button></div>
           {attributes.map((attr, idx) => (
             <fieldset className="attribute-editor-row" key={`${attr.id}-${idx}`}>
               <legend>Attribute {idx + 1}</legend>
               <label>Name<input required maxLength={100} value={attr.name} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, name: e.target.value } : it))} /></label>
-              <label>Data type<select value={attr.dataType} onChange={(e) => { const dt = e.target.value === 'Number' ? 'Number' : 'Text'; setAttributes((c) => c.map((it, i) => i === idx ? { ...it, dataType: dt } : it)) }}><option value="Text">Text</option><option value="Number">Number</option></select></label>
+              <label>Data type<select value={attr.dataType} onChange={(e) => { const dt = e.target.value === 'Number' ? 'Number' : e.target.value === 'Date' ? 'Date' : 'Text'; setAttributes((c) => c.map((it, i) => i === idx ? { ...it, dataType: dt } : it)) }}><option value="Text">Text</option><option value="Number">Number</option><option value="Date">Date</option></select></label>
               <label>Default value<input maxLength={200} value={attr.defaultValue ?? ''} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, defaultValue: e.target.value || null } : it))} /></label>
-              <label className="admin-check-label"><input type="checkbox" checked={attr.isRequired} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, isRequired: e.target.checked } : it))} /> Required</label>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <label className="admin-check-label"><input type="checkbox" checked={attr.isRequired} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, isRequired: e.target.checked } : it))} /> Required</label>
+                <label className="admin-check-label"><input type="checkbox" checked={Boolean(attr.isVariant)} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, isVariant: e.target.checked } : it))} /> Variant</label>
+              </div>
               <button className="text-button danger-text" type="button" onClick={() => setAttributes((c) => c.filter((_, i) => i !== idx))}>Remove attribute</button>
             </fieldset>
           ))}

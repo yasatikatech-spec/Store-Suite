@@ -26,7 +26,7 @@ public class ProductComboItemDto
     public int ProductItemId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string? ProductImageUrl { get; set; }
-    public int Quantity { get; set; } = 1;
+    public decimal Quantity { get; set; } = 1;
     public decimal StandaloneUnitPrice { get; set; }
     public List<ProductComboItemAlternativeDto> Alternatives { get; set; } = new();
 }

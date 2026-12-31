@@ -1,0 +1,245 @@
+{
+  "code": "cycle-shop",
+  "name": "Cycle Shop",
+  "productTypes": [
+    {
+      "name": "Road Cycle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Mountain Cycle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Hybrid Cycle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Electric Cycle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kids Cycle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Tricycle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Tyre",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Tube",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Chain",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Brake",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Saddle",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Pedal",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Helmet",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Lock",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Light",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Bell",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Pump",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "General Service",
+      "unit": "Service",
+      "tracksStock": false,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Puncture Repair",
+      "unit": "Service",
+      "tracksStock": false,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Cycles",
+      "defaultProductType": "Road Cycle",
+      "subcategories": [
+        { "name": "Adult", "productTypes": ["Road Cycle", "Mountain Cycle", "Hybrid Cycle", "Electric Cycle"] },
+        { "name": "Kids", "productTypes": ["Kids Cycle", "Tricycle"] }
+      ]
+    },
+    {
+      "name": "Spares",
+      "defaultProductType": "Tyre",
+      "subcategories": [
+        { "name": "Parts", "productTypes": ["Tyre", "Tube", "Chain", "Brake", "Saddle", "Pedal"] }
+      ]
+    },
+    {
+      "name": "Accessories",
+      "defaultProductType": "Helmet",
+      "subcategories": [
+        { "name": "Riding", "productTypes": ["Helmet", "Lock", "Light", "Bell", "Pump"] }
+      ]
+    },
+    {
+      "name": "Services",
+      "defaultProductType": "General Service",
+      "subcategories": [
+        { "name": "Repair", "productTypes": ["General Service", "Puncture Repair"] }
+      ]
+    }
+  ]
+}

@@ -56,6 +56,9 @@ public class ProductTypeService : IProductTypeService
         var type = new ProductType
         {
             Name = dto.Name,
+            Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "Piece" : dto.Unit.Trim(),
+            TracksStock = dto.TracksStock,
+            AllowsDecimalQuantity = dto.AllowsDecimalQuantity,
             IsActive = dto.IsActive
         };
 
@@ -67,6 +70,7 @@ public class ProductTypeService : IProductTypeService
                 Name = attribute.Name,
                 DataType = attribute.DataType,
                 IsRequired = attribute.IsRequired,
+                IsVariant = attribute.IsVariant,
                 DisplayOrder = i,
                 DefaultValue = attribute.DefaultValue
             });
@@ -103,6 +107,9 @@ public class ProductTypeService : IProductTypeService
         }
 
         type.Name = dto.Name;
+        type.Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "Piece" : dto.Unit.Trim();
+        type.TracksStock = dto.TracksStock;
+        type.AllowsDecimalQuantity = dto.AllowsDecimalQuantity;
         type.IsActive = dto.IsActive;
         type.UpdatedAt = DateTime.UtcNow;
 
@@ -125,6 +132,7 @@ public class ProductTypeService : IProductTypeService
                 existing.Name = attribute.Name;
                 existing.DataType = attribute.DataType;
                 existing.IsRequired = attribute.IsRequired;
+                existing.IsVariant = attribute.IsVariant;
                 existing.DisplayOrder = i;
                 existing.DefaultValue = attribute.DefaultValue;
             }
@@ -135,6 +143,7 @@ public class ProductTypeService : IProductTypeService
                     Name = attribute.Name,
                     DataType = attribute.DataType,
                     IsRequired = attribute.IsRequired,
+                    IsVariant = attribute.IsVariant,
                     DisplayOrder = i,
                     DefaultValue = attribute.DefaultValue
                 });

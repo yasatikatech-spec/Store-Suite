@@ -1,5 +1,12 @@
 namespace StoreSuiteSM.Domain.Entities;
 
+public class BusinessType : BaseEntity
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public bool IsActive { get; set; } = true;
+}
+
 public class SubscriptionPlan : BaseEntity
 {
     public string Code { get; set; } = string.Empty;
@@ -19,6 +26,8 @@ public class Tenant : BaseEntity
     public string Slug { get; set; } = string.Empty;
     public string? CustomDomain { get; set; }
     public string ConnectionString { get; set; } = string.Empty;
+    public int? BusinessTypeId { get; set; }
+    public BusinessType? BusinessType { get; set; }
     public int? SubscriptionPlanId { get; set; }
     public SubscriptionPlan? SubscriptionPlan { get; set; }
     public string PlanName { get; set; } = "Basic";

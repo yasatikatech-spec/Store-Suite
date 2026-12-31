@@ -1,0 +1,246 @@
+{
+  "code": "fancy-shop",
+  "name": "Fancy Shop",
+  "productTypes": [
+    {
+      "name": "Earrings",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Necklace",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Bangles",
+      "unit": "Set",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Ring",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Anklet",
+      "unit": "Pair",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true }
+      ]
+    },
+    {
+      "name": "Lipstick",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Shade", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Nail Polish",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Shade", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kajal",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Shade", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Face Cream",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Clip",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Band",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Hair Pin",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Handbag",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Purse",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Toy",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Gift Item",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Watch",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Jewellery",
+      "defaultProductType": "Earrings",
+      "subcategories": [
+        { "name": "Imitation", "productTypes": ["Earrings", "Necklace", "Bangles", "Ring", "Anklet"] }
+      ]
+    },
+    {
+      "name": "Beauty",
+      "defaultProductType": "Lipstick",
+      "subcategories": [
+        { "name": "Cosmetics", "productTypes": ["Lipstick", "Nail Polish", "Kajal", "Face Cream"] }
+      ]
+    },
+    {
+      "name": "Hair",
+      "defaultProductType": "Clip",
+      "subcategories": [
+        { "name": "Accessories", "productTypes": ["Clip", "Band", "Hair Pin"] }
+      ]
+    },
+    {
+      "name": "Bags",
+      "defaultProductType": "Handbag",
+      "subcategories": [
+        { "name": "Carry", "productTypes": ["Handbag", "Purse", "Wallet"] }
+      ]
+    },
+    {
+      "name": "Gifts",
+      "defaultProductType": "Gift Item",
+      "subcategories": [
+        { "name": "General", "productTypes": ["Toy", "Gift Item", "Watch"] }
+      ]
+    }
+  ]
+}

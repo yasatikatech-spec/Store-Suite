@@ -97,6 +97,20 @@ public sealed class SuperAdminController(
     }
 
     [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
+    [HttpGet("business-types")]
+    public async Task<ActionResult<object>> GetBusinessTypes(CancellationToken cancellationToken)
+    {
+        var items = await masterDb.BusinessTypes
+            .AsNoTracking()
+            .Where(b => b.IsActive)
+            .OrderBy(b => b.Id)
+            .Select(b => new { id = b.Id, code = b.Code, name = b.Name, isActive = b.IsActive })
+            .ToListAsync(cancellationToken);
+
+        return Ok(items);
+    }
+
+    [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
     [HttpGet("tenants")]
     public async Task<ActionResult<IReadOnlyList<TenantSummaryDto>>> GetTenants(CancellationToken cancellationToken) =>
         Ok(await provisioningService.GetAllAsync(cancellationToken));
@@ -130,6 +144,38 @@ public sealed class SuperAdminController(
 
         return Ok(tenant);
     }
+
+    [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
+    [HttpDelete("tenants/{id:int}")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<IActionResult> DeleteTenant(int id, CancellationToken cancellationToken)
+    {
+        var (succeeded, error) = await provisioningService.DeleteTenantAsync(id, cancellationToken);
+        if (!succeeded)
+        {
+            return Problem(statusCode: 400, title: "Delete company failed", detail: error);
+        }
+
+        return NoContent();
+    }
+
+    [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
+    [HttpPost("tenants/{id:int}/business-type")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<object>> AssignBusinessType(
+        int id, AssignBusinessTypeRequest request, CancellationToken cancellationToken)
+    {
+        var (succeeded, error, tenant, seedResult) = await provisioningService.AssignBusinessTypeAndSeedAsync(
+            id, request.BusinessTypeId, cancellationToken);
+        if (!succeeded || tenant is null)
+        {
+            return Problem(statusCode: 400, title: "Assign business type failed", detail: error);
+        }
+
+        return Ok(new { tenant, seedResult });
+    }
+
+    public sealed record AssignBusinessTypeRequest(int BusinessTypeId);
 
     [Authorize(AuthenticationSchemes = AuthScheme, Roles = "SuperAdmin")]
     [HttpPost("tenants/{id:int}/migrate")]

@@ -11,7 +11,7 @@ public class CreatePurchaseReturnDto
 public class CreatePurchaseReturnItemDto
 {
     public int PurchaseOrderItemId { get; set; }
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 }
 
 public class PurchaseReturnDto
@@ -28,6 +28,6 @@ public class PurchaseReturnItemDto
     public int PurchaseOrderItemId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
 }

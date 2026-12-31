@@ -567,8 +567,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
@@ -759,11 +759,11 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("PurchaseOrderItemId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("QuantityPurchased")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("QuantityPurchased")
+                        .HasColumnType("numeric");
 
-                    b.Property<int>("QuantityRemaining")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("QuantityRemaining")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
@@ -840,8 +840,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProductItemId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1085,6 +1085,9 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AllowsDecimalQuantity")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1095,6 +1098,18 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("TracksStock")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Piece");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1129,6 +1144,9 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsVariant")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")
@@ -1227,8 +1245,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("PurchaseOrderId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal?>("SellingPrice")
                         .HasColumnType("numeric");
@@ -1349,8 +1367,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("PurchaseReturnId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<string>("Sku")
                         .IsRequired()
@@ -1494,8 +1512,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProductBatchId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
@@ -1535,8 +1553,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProductBatchId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<int>("SaleId")
                         .HasColumnType("integer");
@@ -1621,8 +1639,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
 
                     b.Property<int>("SaleItemId")
                         .HasColumnType("integer");
@@ -1659,8 +1677,8 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<int>("ProductBatchId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("QuantityDelta")
-                        .HasColumnType("integer");
+                    b.Property<decimal>("QuantityDelta")
+                        .HasColumnType("numeric");
 
                     b.Property<string>("Reason")
                         .IsRequired()

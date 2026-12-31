@@ -27,7 +27,7 @@ public class SaleEstimationItemDto
     public int ProductBatchId { get; set; }
     public string BatchNumber { get; set; } = string.Empty;
     public string ProductItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal Discount { get; set; }
     public decimal LineTotal { get; set; }

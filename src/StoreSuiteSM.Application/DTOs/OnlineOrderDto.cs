@@ -31,7 +31,7 @@ public class OnlineOrderItemDto
     public int ProductItemId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal LineTotal { get; set; }
 }
 
@@ -49,7 +49,7 @@ public class PlaceOnlineOrderDto
     /// this combo's own definition (never trusting client-submitted items/prices for a combo any
     /// more than for a single product).</summary>
     public int? ComboId { get; set; }
-    public int ComboQuantity { get; set; } = 1;
+    public decimal ComboQuantity { get; set; } = 1;
 
     /// <summary>ComboItemId -> chosen ProductItemId, for slots where the customer swapped the
     /// default product for an admin-defined alternative. A key absent from this dictionary means
@@ -66,5 +66,5 @@ public class PlaceOnlineOrderDto
 public class PlaceOnlineOrderItemDto
 {
     public int ProductItemId { get; set; }
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 }

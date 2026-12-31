@@ -170,8 +170,9 @@ export type AdminStockAlertGroup = {
 export type AdminProductTypeAttribute = {
   id: number
   name: string
-  dataType: 'Text' | 'Number'
+  dataType: 'Text' | 'Number' | 'Date'
   isRequired: boolean
+  isVariant?: boolean
   displayOrder: number
   defaultValue: string | null
 }
@@ -179,6 +180,9 @@ export type AdminProductTypeAttribute = {
 export type AdminProductType = {
   id: number
   name: string
+  unit?: string
+  tracksStock?: boolean
+  allowsDecimalQuantity?: boolean
   isActive: boolean
   categoryCount: number
   productItemCount: number

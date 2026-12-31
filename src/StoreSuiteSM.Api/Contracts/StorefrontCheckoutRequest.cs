@@ -26,7 +26,7 @@ public sealed record StorefrontCheckoutRequest
 
     /// <summary>The number of combo bundles requested.</summary>
     [Range(1, int.MaxValue)]
-    public int ComboQuantity { get; init; } = 1;
+    public decimal ComboQuantity { get; init; } = 1;
 
     /// <summary>Optional combo-slot selections, keyed by combo item ID.</summary>
     public Dictionary<int, int>? ComboSelections { get; init; }
@@ -51,5 +51,5 @@ public sealed record StorefrontCheckoutItemRequest
 
     /// <summary>The number of units requested.</summary>
     [Range(1, int.MaxValue)]
-    public int Quantity { get; init; }
+    public decimal Quantity { get; init; }
 }

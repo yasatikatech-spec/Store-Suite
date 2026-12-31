@@ -26,7 +26,7 @@ public sealed record StorefrontProductDetailsResponse(
     IReadOnlyList<string> ImageUrls,
     decimal? Price,
     decimal? CompareAtPrice,
-    int QuantityInStock,
+    decimal QuantityInStock,
     bool IsOutOfStock,
     IReadOnlyList<StorefrontProductAttributeResponse> Attributes,
     IReadOnlyList<StorefrontProductVariantResponse> Variants,

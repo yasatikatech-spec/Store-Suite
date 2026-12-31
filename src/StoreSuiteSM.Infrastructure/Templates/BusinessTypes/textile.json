@@ -1,0 +1,344 @@
+{
+  "code": "textile",
+  "name": "Textile",
+  "productTypes": [
+    {
+      "name": "Cotton Saree",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Cotton" },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Silk Saree",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Silk" },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kasavu Saree",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true, "defaultValue": "Cream & Gold" },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Kasavu Cotton" },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Georgette Saree",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Georgette" },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Churidar Set",
+      "unit": "Set",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kurti",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Lehenga",
+      "unit": "Set",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Set Mundu",
+      "unit": "Set",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Men Shirt",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "T-Shirt",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Trousers",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Jeans",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Denim" },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Mundu",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Cotton" },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kurta",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Frock",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Kids Shirt",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Shorts",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Romper",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Shirting",
+      "unit": "Metre",
+      "tracksStock": true,
+      "allowsDecimalQuantity": true,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Suiting",
+      "unit": "Metre",
+      "tracksStock": true,
+      "allowsDecimalQuantity": true,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Churidar Material",
+      "unit": "Metre",
+      "tracksStock": true,
+      "allowsDecimalQuantity": true,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Bedsheet",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    },
+    {
+      "name": "Towel",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Cotton" }
+      ]
+    },
+    {
+      "name": "Curtain",
+      "unit": "Piece",
+      "tracksStock": true,
+      "allowsDecimalQuantity": false,
+      "attributes": [
+        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
+        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
+        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Women",
+      "defaultProductType": "Cotton Saree",
+      "subcategories": [
+        { "name": "Sarees", "productTypes": ["Cotton Saree", "Silk Saree", "Kasavu Saree", "Georgette Saree"] },
+        { "name": "Ethnic Wear", "productTypes": ["Churidar Set", "Kurti", "Lehenga", "Set Mundu"] }
+      ]
+    },
+    {
+      "name": "Men",
+      "defaultProductType": "Men Shirt",
+      "subcategories": [
+        { "name": "Clothing", "productTypes": ["Men Shirt", "T-Shirt", "Trousers", "Jeans", "Mundu", "Kurta"] }
+      ]
+    },
+    {
+      "name": "Kids",
+      "defaultProductType": "Frock",
+      "subcategories": [
+        { "name": "Clothing", "productTypes": ["Frock", "Kids Shirt", "Shorts", "Romper"] }
+      ]
+    },
+    {
+      "name": "Fabrics",
+      "defaultProductType": "Shirting",
+      "subcategories": [
+        { "name": "Running Material", "productTypes": ["Shirting", "Suiting", "Churidar Material"] }
+      ]
+    },
+    {
+      "name": "Home Textiles",
+      "defaultProductType": "Bedsheet",
+      "subcategories": [
+        { "name": "General", "productTypes": ["Bedsheet", "Towel", "Curtain"] }
+      ]
+    }
+  ]
+}

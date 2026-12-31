@@ -9,6 +9,7 @@ public sealed record AdminProductTypeAttributeResponse(
     string Name,
     ProductAttributeDataType DataType,
     bool IsRequired,
+    bool IsVariant,
     int DisplayOrder,
     string? DefaultValue);
 
@@ -16,6 +17,9 @@ public sealed record AdminProductTypeAttributeResponse(
 public sealed record AdminProductTypeResponse(
     int Id,
     string Name,
+    string Unit,
+    bool TracksStock,
+    bool AllowsDecimalQuantity,
     bool IsActive,
     int CategoryCount,
     int ProductItemCount,
@@ -27,6 +31,13 @@ public sealed record SaveAdminProductTypeRequest
     /// <summary>The product type name.</summary>
     [Required, StringLength(100)]
     public required string Name { get; init; }
+
+    [StringLength(30)]
+    public string Unit { get; init; } = "Piece";
+
+    public bool TracksStock { get; init; } = true;
+
+    public bool AllowsDecimalQuantity { get; init; }
 
     /// <summary>Whether this type is available for new categories and products.</summary>
     public bool IsActive { get; init; } = true;
@@ -50,6 +61,9 @@ public sealed record SaveAdminProductTypeAttributeRequest
 
     /// <summary>Whether a product must provide a value for this attribute.</summary>
     public bool IsRequired { get; init; }
+
+    /// <summary>Whether this attribute creates product variants (e.g. Size, Colour).</summary>
+    public bool IsVariant { get; init; }
 
     /// <summary>Optional default value.</summary>
     [StringLength(200)]

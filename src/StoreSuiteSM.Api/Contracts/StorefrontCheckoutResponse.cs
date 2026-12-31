@@ -14,5 +14,5 @@ public sealed record StorefrontCheckoutResponse(
 public sealed record StorefrontCheckoutItemResponse(
     string ProductName,
     decimal UnitPrice,
-    int Quantity,
+    decimal Quantity,
     decimal LineTotal);

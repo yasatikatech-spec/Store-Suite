@@ -6,7 +6,7 @@ public class StockReportItemDto
     public string Sku { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
-    public int QuantityInStock { get; set; }
+    public decimal QuantityInStock { get; set; }
     public int ReorderLevel { get; set; }
 
     /// <summary>Weighted average across remaining batch quantities — not a single stored price.</summary>

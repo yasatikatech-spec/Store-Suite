@@ -445,7 +445,7 @@ public class ReportService : IReportService
         // to midnight).
         var sorted = entries.OrderBy(e => e.Date.Date).ThenBy(e => e.CreatedAt).ToList();
 
-        var running = 0;
+        var running = 0m;
         foreach (var entry in sorted)
         {
             running += entry.Quantity;

@@ -77,11 +77,12 @@ public class SaleService : ISaleService
                 return ServiceResult<SaleDto>.Failure($"Batch #{lineItem.ProductBatchId} does not exist.");
             }
 
+            var tracksStock = batch.ProductItem?.ProductType?.TracksStock ?? true;
             var totalRequested = dto.Items.Where(i => i.ProductBatchId == batch.Id).Sum(i => i.Quantity);
-            if (totalRequested > batch.QuantityRemaining)
+            if (tracksStock && totalRequested > batch.QuantityRemaining)
             {
                 return ServiceResult<SaleDto>.Failure(
-                    $"Insufficient stock in batch '{batch.BatchNumber}' for '{batch.ProductItem.Name}'. Available: {batch.QuantityRemaining}, requested: {totalRequested}.");
+                    $"Insufficient stock in batch '{batch.BatchNumber}' for '{batch.ProductItem!.Name}'. Available: {batch.QuantityRemaining}, requested: {totalRequested}.");
             }
 
             if (lineItem.Discount < 0 || lineItem.Discount > lineItem.Quantity * lineItem.UnitPrice)
@@ -131,7 +132,10 @@ public class SaleService : ISaleService
                 TaxAmount = taxAmount
             });
 
-            batch.QuantityRemaining -= lineItem.Quantity;
+            if (batch.ProductItem?.ProductType?.TracksStock ?? true)
+            {
+                batch.QuantityRemaining -= lineItem.Quantity;
+            }
         }
 
         foreach (var batch in batches.Values)
@@ -297,11 +301,12 @@ public class SaleService : ISaleService
 
             // batchUpdates is shared with the return side above, so if this exchange returns into
             // the SAME batch it's buying from, QuantityRemaining here already reflects that restock.
+            var tracksStock = batch.ProductItem?.ProductType?.TracksStock ?? true;
             var totalRequestedFromBatch = dto.NewItems.Where(i => i.ProductBatchId == newItem.ProductBatchId).Sum(i => i.Quantity);
-            if (totalRequestedFromBatch > batch.QuantityRemaining)
+            if (tracksStock && totalRequestedFromBatch > batch.QuantityRemaining)
             {
                 return ServiceResult<SaleReturnResultDto>.Failure(
-                    $"Insufficient stock in batch '{batch.BatchNumber}' for '{batch.ProductItem.Name}'. Available: {batch.QuantityRemaining}, requested: {totalRequestedFromBatch}.");
+                    $"Insufficient stock in batch '{batch.BatchNumber}' for '{batch.ProductItem!.Name}'. Available: {batch.QuantityRemaining}, requested: {totalRequestedFromBatch}.");
             }
 
             if (newItem.Discount < 0 || newItem.Discount > newItem.Quantity * newItem.UnitPrice)
@@ -328,7 +333,10 @@ public class SaleService : ISaleService
                 TaxAmount = taxAmount
             });
 
-            batch.QuantityRemaining -= newItem.Quantity;
+            if (tracksStock)
+            {
+                batch.QuantityRemaining -= newItem.Quantity;
+            }
             newItemsTotal += lineNet + taxAmount;
         }
 

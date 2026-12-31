@@ -6,7 +6,7 @@ public class PurchaseReportLineItemDto
     public DateTime OrderDate { get; set; }
     public string SupplierName { get; set; } = string.Empty;
     public string ProductItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
     public decimal LineTotal { get; set; }
 }

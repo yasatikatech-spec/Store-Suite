@@ -6,11 +6,20 @@ type SuperAdminSession = {
   displayName: string
 }
 
+type BusinessTypeOption = {
+  id: number
+  code: string
+  name: string
+  isActive: boolean
+}
+
 type TenantSummary = {
   id: number
   name: string
   slug: string
   customDomain: string | null
+  businessTypeId: number | null
+  businessTypeName: string | null
   subscriptionPlanId: number | null
   planName: string
   subscriptionStatus: string
@@ -56,6 +65,7 @@ export function SuperAdminScreen({
   const [tab, setTab] = useState<'companies' | 'create-company' | 'plans'>('companies')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [tenants, setTenants] = useState<TenantSummary[]>([])
+  const [businessTypes, setBusinessTypes] = useState<BusinessTypeOption[]>([])
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
   const [modules, setModules] = useState<ModuleOption[]>([])
   const [loading, setLoading] = useState(false)
@@ -66,6 +76,7 @@ export function SuperAdminScreen({
   // New company form
   const [companyName, setCompanyName] = useState('')
   const [slug, setSlug] = useState('')
+  const [selectedBusinessTypeId, setSelectedBusinessTypeId] = useState<string>('')
   const [selectedPlanId, setSelectedPlanId] = useState<string>('')
   const [subscriptionStatus, setSubscriptionStatus] = useState('Active')
   const [subscriptionExpiresAt, setSubscriptionExpiresAt] = useState('')
@@ -75,12 +86,20 @@ export function SuperAdminScreen({
   const [connectionString, setConnectionString] = useState('')
   const [creating, setCreating] = useState(false)
 
-  // Edit company subscription modal
+  // Edit company modal
   const [editingTenant, setEditingTenant] = useState<TenantSummary | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editCustomDomain, setEditCustomDomain] = useState('')
+  const [editIsActive, setEditIsActive] = useState(true)
   const [editPlanId, setEditPlanId] = useState<string>('')
   const [editSubStatus, setEditSubStatus] = useState('Active')
   const [editExpiresAt, setEditExpiresAt] = useState('')
   const [savingTenant, setSavingTenant] = useState(false)
+
+  // Assign business type & seed modal
+  const [assigningTenant, setAssigningTenant] = useState<TenantSummary | null>(null)
+  const [assignBusinessTypeId, setAssignBusinessTypeId] = useState<string>('')
+  const [assigningSaving, setAssigningSaving] = useState(false)
 
   // Plan editor
   const [editingPlanId, setEditingPlanId] = useState<number | null>(null)
@@ -132,11 +151,13 @@ export function SuperAdminScreen({
     Promise.all([
       apiRequest<TenantSummary[]>('/api/superadmin/tenants', { signal: controller.signal }),
       apiRequest<{ plans: SubscriptionPlan[]; modules: ModuleOption[] }>('/api/superadmin/plans', { signal: controller.signal }),
+      apiRequest<BusinessTypeOption[]>('/api/superadmin/business-types', { signal: controller.signal }),
     ])
-      .then(([tenantList, planData]) => {
+      .then(([tenantList, planData, businessTypeList]) => {
         setTenants(tenantList)
         setPlans(planData.plans)
         setModules(planData.modules)
+        setBusinessTypes(businessTypeList)
         if (!selectedPlanId && planData.plans[0]) {
           setSelectedPlanId(String(planData.plans[0].id))
         }
@@ -183,6 +204,10 @@ export function SuperAdminScreen({
   async function createCompany(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
+    if (!selectedBusinessTypeId) {
+      setError('Please select a Business Type.')
+      return
+    }
     setCreating(true); setError(null); setNotice(null)
     const chosenPlan = plans.find((p) => String(p.id) === selectedPlanId)
     try {
@@ -193,6 +218,7 @@ export function SuperAdminScreen({
           body: JSON.stringify({
             name: companyName,
             slug,
+            businessTypeId: Number(selectedBusinessTypeId),
             subscriptionPlanId: chosenPlan?.id ?? null,
             planName: chosenPlan?.name ?? 'Basic',
             subscriptionStatus,
@@ -206,7 +232,7 @@ export function SuperAdminScreen({
         csrfToken,
       )
       setNotice(`Company "${created.name}" created. Provisioning database (DB: ${created.databaseName})…`)
-      setCompanyName(''); setSlug(''); setCustomDomain(''); setAdminEmail(''); setAdminPassword(''); setConnectionString('')
+      setCompanyName(''); setSlug(''); setSelectedBusinessTypeId(''); setCustomDomain(''); setAdminEmail(''); setAdminPassword(''); setConnectionString('')
       setSubscriptionExpiresAt('')
       setTab('companies')
       setLoading(true); setRefreshKey((k) => k + 1)
@@ -215,12 +241,59 @@ export function SuperAdminScreen({
     } finally { setCreating(false) }
   }
 
+  function openAssignBusinessType(t: TenantSummary) {
+    setAssigningTenant(t)
+    setAssignBusinessTypeId(t.businessTypeId ? String(t.businessTypeId) : (businessTypes[0] ? String(businessTypes[0].id) : ''))
+  }
+
+  async function saveAssignBusinessType(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !assigningTenant || !assignBusinessTypeId) return
+    setAssigningSaving(true); setError(null); setNotice(null)
+    try {
+      const res = await apiRequest<{
+        tenant: TenantSummary
+        seedResult: { productTypesAdded: number; attributesAdded: number; categoriesAdded: number }
+      }>(
+        `/api/superadmin/tenants/${assigningTenant.id}/business-type`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ businessTypeId: Number(assignBusinessTypeId) }),
+        },
+        csrfToken,
+      )
+      setNotice(
+        `Assigned "${res.tenant.businessTypeName}" to ${res.tenant.name} (seeded ${res.seedResult.categoriesAdded} categories, ${res.seedResult.productTypesAdded} product types, ${res.seedResult.attributesAdded} attributes).`,
+      )
+      setAssigningTenant(null)
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to assign business type.')
+    } finally { setAssigningSaving(false) }
+  }
+
   function openEditTenant(t: TenantSummary) {
     setEditingTenant(t)
+    setEditName(t.name)
+    setEditCustomDomain(t.customDomain ?? '')
+    setEditIsActive(t.isActive)
     const matched = plans.find((p) => p.id === t.subscriptionPlanId || p.name === t.planName)
     setEditPlanId(matched ? String(matched.id) : '')
     setEditSubStatus(t.subscriptionStatus || 'Active')
     setEditExpiresAt(t.subscriptionExpiresAt ? t.subscriptionExpiresAt.slice(0, 10) : '')
+  }
+
+  async function deleteTenant(t: TenantSummary) {
+    if (!csrfToken) return
+    if (!window.confirm(`Delete company "${t.name}" (${t.slug}) from the platform?`)) return
+    setError(null); setNotice(null)
+    try {
+      await apiRequest<void>(`/api/superadmin/tenants/${t.id}`, { method: 'DELETE' }, csrfToken)
+      setNotice(`Company "${t.name}" deleted.`)
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete company.')
+    }
   }
 
   async function saveTenantSubscription(e: FormEvent) {
@@ -234,22 +307,22 @@ export function SuperAdminScreen({
         {
           method: 'PUT',
           body: JSON.stringify({
-            name: editingTenant.name,
+            name: editName,
             subscriptionPlanId: chosenPlan?.id ?? null,
             planName: chosenPlan?.name ?? editingTenant.planName,
             subscriptionStatus: editSubStatus,
             subscriptionExpiresAt: editExpiresAt ? new Date(editExpiresAt).toISOString() : null,
-            customDomain: editingTenant.customDomain,
-            isActive: editSubStatus !== 'Suspended',
+            customDomain: editCustomDomain || null,
+            isActive: editIsActive,
           }),
         },
         csrfToken,
       )
-      setNotice(`Updated subscription for ${editingTenant.name}.`)
+      setNotice(`Updated "${editName}".`)
       setEditingTenant(null)
       setRefreshKey((k) => k + 1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update company subscription.')
+      setError(err instanceof Error ? err.message : 'Failed to update company.')
     } finally { setSavingTenant(false) }
   }
 
@@ -400,11 +473,12 @@ export function SuperAdminScreen({
             {loading ? <p className="empty-state">Loading companies…</p> : tenants.length === 0 ? <p className="empty-state">No companies provisioned yet.</p> : (
               <div className="admin-table-wrap">
                 <table className="admin-table">
-                  <thead><tr><th>Company</th><th>Database</th><th>Plan</th><th>Subscription</th><th /></tr></thead>
+                  <thead><tr><th>Company</th><th>Business type</th><th>Database</th><th>Plan</th><th>Subscription</th><th /></tr></thead>
                   <tbody>
                     {tenants.map((t) => (
                       <tr key={t.id}>
                         <td><strong>{t.name}</strong><small>{t.slug}{t.customDomain ? ` · ${t.customDomain}` : ''}</small></td>
+                        <td><span className="badge">{t.businessTypeName ?? 'Not assigned'}</span></td>
                         <td><code>{t.databaseName}</code></td>
                         <td><span className="badge info">{t.planName}</span></td>
                         <td>
@@ -415,7 +489,9 @@ export function SuperAdminScreen({
                         </td>
                         <td className="row-actions">
                           <button className="text-button" type="button" onClick={() => { setTenantSlug(t.slug); onNavigate('/') }}>Open Admin</button>
-                          <button className="text-button" type="button" onClick={() => openEditTenant(t)}>Plan / Status</button>
+                          <button className="text-button" type="button" onClick={() => openAssignBusinessType(t)}>Business Type</button>
+                          <button className="text-button" type="button" onClick={() => openEditTenant(t)}>Edit</button>
+                          <button className="text-button danger-text" type="button" onClick={() => void deleteTenant(t)}>Delete</button>
                         </td>
                       </tr>
                     ))}
@@ -444,6 +520,14 @@ export function SuperAdminScreen({
               </label>
               <div className="admin-form-grid">
                 <label>Slug (subdomain)<input required pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]" placeholder="acme-retail" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} /></label>
+                <label>Business Type
+                  <select required value={selectedBusinessTypeId} onChange={(e) => setSelectedBusinessTypeId(e.target.value)}>
+                    <option value="">Select business type…</option>
+                    {businessTypes.map((bt) => (
+                      <option key={bt.id} value={bt.id}>{bt.name}</option>
+                    ))}
+                  </select>
+                </label>
                 <label>Subscription plan
                   <select required value={selectedPlanId} onChange={(e) => setSelectedPlanId(e.target.value)}>
                     {plans.filter((p) => p.isActive).map((p) => (
@@ -569,29 +653,58 @@ export function SuperAdminScreen({
           </div>
         )}
 
+        {assigningTenant && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true">
+            <form className="modal-card admin-form" style={{ maxWidth: '460px' }} onSubmit={(e) => void saveAssignBusinessType(e)}>
+              <div className="panel-heading">
+                <div><span className="eyebrow">BUSINESS TYPE</span><h2>{assigningTenant.name}</h2></div>
+                <button className="text-button" type="button" onClick={() => setAssigningTenant(null)}>Close ✕</button>
+              </div>
+              <p className="login-intro" style={{ margin: 0 }}>
+                Assigning a business type seeds its default categories, subcategories, and product types without overwriting existing data.
+              </p>
+              <label>Business Type
+                <select required value={assignBusinessTypeId} onChange={(e) => setAssignBusinessTypeId(e.target.value)}>
+                  <option value="">Select business type…</option>
+                  {businessTypes.map((bt) => <option key={bt.id} value={bt.id}>{bt.name}</option>)}
+                </select>
+              </label>
+              <div className="category-editor-actions">
+                <button className="primary-button" type="submit" disabled={assigningSaving}>{assigningSaving ? 'Seeding…' : 'Assign & seed defaults'}</button>
+                <button className="secondary-button" type="button" onClick={() => setAssigningTenant(null)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        )}
+
         {editingTenant && (
           <div className="modal-backdrop" role="dialog" aria-modal="true">
-            <form className="modal-card admin-form" style={{ maxWidth: '460px' }} onSubmit={(e) => void saveTenantSubscription(e)}>
+            <form className="modal-card admin-form" style={{ maxWidth: '480px' }} onSubmit={(e) => void saveTenantSubscription(e)}>
               <div className="panel-heading">
-                <div><span className="eyebrow">SUBSCRIPTION</span><h2>{editingTenant.name}</h2></div>
+                <div><span className="eyebrow">EDIT COMPANY</span><h2>{editingTenant.name}</h2></div>
                 <button className="text-button" type="button" onClick={() => setEditingTenant(null)}>Close ✕</button>
               </div>
+              <label>Company name<input required value={editName} onChange={(e) => setEditName(e.target.value)} /></label>
+              <label>Custom domain (optional)<input placeholder="shop.acmeretail.com" value={editCustomDomain} onChange={(e) => setEditCustomDomain(e.target.value)} /></label>
               <label>Subscription plan
                 <select value={editPlanId} onChange={(e) => setEditPlanId(e.target.value)}>
                   {plans.map((p) => <option key={p.id} value={p.id}>{p.name} ({currency.format(p.monthlyPrice)}/mo)</option>)}
                 </select>
               </label>
-              <label>Subscription status
-                <select value={editSubStatus} onChange={(e) => setEditSubStatus(e.target.value)}>
-                  <option value="Active">Active</option>
-                  <option value="Trial">Trial</option>
-                  <option value="Expired">Expired</option>
-                  <option value="Suspended">Suspended</option>
-                </select>
-              </label>
-              <label>Expires on (optional)<input type="date" value={editExpiresAt} onChange={(e) => setEditExpiresAt(e.target.value)} /></label>
+              <div className="admin-form-grid">
+                <label>Subscription status
+                  <select value={editSubStatus} onChange={(e) => setEditSubStatus(e.target.value)}>
+                    <option value="Active">Active</option>
+                    <option value="Trial">Trial</option>
+                    <option value="Expired">Expired</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+                </label>
+                <label>Expires on (optional)<input type="date" value={editExpiresAt} onChange={(e) => setEditExpiresAt(e.target.value)} /></label>
+              </div>
+              <label className="admin-check-label"><input type="checkbox" checked={editIsActive} onChange={(e) => setEditIsActive(e.target.checked)} /> Company active</label>
               <div className="category-editor-actions">
-                <button className="primary-button" type="submit" disabled={savingTenant}>{savingTenant ? 'Saving…' : 'Save subscription'}</button>
+                <button className="primary-button" type="submit" disabled={savingTenant}>{savingTenant ? 'Saving…' : 'Save changes'}</button>
                 <button className="secondary-button" type="button" onClick={() => setEditingTenant(null)}>Cancel</button>
               </div>
             </form>

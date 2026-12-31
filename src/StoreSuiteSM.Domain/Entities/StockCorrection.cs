@@ -13,7 +13,7 @@ public class StockCorrection : BaseEntity
     public DateTime CorrectionDate { get; set; } = DateTime.UtcNow;
 
     // Signed: positive = found extra stock, negative = damaged/lost/miscounted.
-    public int QuantityDelta { get; set; }
+    public decimal QuantityDelta { get; set; }
 
     // Required (unlike SaleReturn.Reason, which is optional) - a correction has no other
     // supporting evidence like an invoice, so this is the only accountability for it.

@@ -119,6 +119,9 @@ public sealed class AdminProductTypesController(
     private static ProductTypeDto ToDto(SaveAdminProductTypeRequest request) => new()
     {
         Name = request.Name.Trim(),
+        Unit = string.IsNullOrWhiteSpace(request.Unit) ? "Piece" : request.Unit.Trim(),
+        TracksStock = request.TracksStock,
+        AllowsDecimalQuantity = request.AllowsDecimalQuantity,
         IsActive = request.IsActive,
         Attributes = request.Attributes.Select(attribute => new ProductTypeAttributeDto
         {
@@ -126,6 +129,7 @@ public sealed class AdminProductTypesController(
             Name = attribute.Name.Trim(),
             DataType = attribute.DataType,
             IsRequired = attribute.IsRequired,
+            IsVariant = attribute.IsVariant,
             DefaultValue = attribute.DefaultValue?.Trim()
         }).ToList()
     };
@@ -134,6 +138,9 @@ public sealed class AdminProductTypesController(
         new(
             productType.Id,
             productType.Name,
+            productType.Unit,
+            productType.TracksStock,
+            productType.AllowsDecimalQuantity,
             productType.IsActive,
             productType.CategoryCount,
             productType.ProductItemCount,
@@ -144,6 +151,7 @@ public sealed class AdminProductTypesController(
                     attribute.Name,
                     attribute.DataType,
                     attribute.IsRequired,
+                    attribute.IsVariant,
                     attribute.DisplayOrder,
                     attribute.DefaultValue))
                 .ToList());

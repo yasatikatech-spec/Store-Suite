@@ -12,7 +12,7 @@ public class SaleReturnReportItemDto
     public SaleReturnType Type { get; set; }
     public string? Reason { get; set; }
     public string ItemsSummary { get; set; } = string.Empty;
-    public int TotalQuantityReturned { get; set; }
+    public decimal TotalQuantityReturned { get; set; }
     public decimal RefundAmount { get; set; }
     public PaymentMethod RefundMethod { get; set; }
 

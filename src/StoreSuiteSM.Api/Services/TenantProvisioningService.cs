@@ -9,6 +9,7 @@ using StoreSuiteSM.Application.Interfaces;
 using StoreSuiteSM.Domain.Entities;
 using StoreSuiteSM.Infrastructure.Identity;
 using StoreSuiteSM.Infrastructure.Persistence;
+using StoreSuiteSM.Infrastructure.Services;
 
 namespace StoreSuiteSM.Api.Services;
 
@@ -19,6 +20,9 @@ public interface ITenantProvisioningService
         CreateTenantRequest request, CancellationToken cancellationToken = default);
     Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> UpdateTenantAsync(
         int id, UpdateTenantRequest request, CancellationToken cancellationToken = default);
+    Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant, BusinessTypeSeedResult? SeedResult)> AssignBusinessTypeAndSeedAsync(
+        int id, int businessTypeId, CancellationToken cancellationToken = default);
+    Task<(bool Succeeded, string? Error)> DeleteTenantAsync(int id, CancellationToken cancellationToken = default);
     Task<(bool Succeeded, string? Error)> MigrateTenantAsync(int id, CancellationToken cancellationToken = default);
     Task MigrateAllTenantsAsync(CancellationToken cancellationToken = default);
 }
@@ -28,6 +32,8 @@ public sealed record TenantSummaryDto(
     string Name,
     string Slug,
     string? CustomDomain,
+    int? BusinessTypeId,
+    string? BusinessTypeName,
     int? SubscriptionPlanId,
     string PlanName,
     string SubscriptionStatus,
@@ -42,6 +48,7 @@ public sealed record CreateTenantRequest(
     string PlanName,
     string AdminEmail,
     string AdminPassword,
+    int? BusinessTypeId = null,
     string? CustomDomain = null,
     string? ConnectionString = null,
     int? SubscriptionPlanId = null,
@@ -70,6 +77,7 @@ public sealed partial class TenantProvisioningService(
     {
         var tenants = await masterDb.Tenants
             .AsNoTracking()
+            .Include(t => t.BusinessType)
             .Include(t => t.SubscriptionPlan)
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -90,6 +98,14 @@ public sealed partial class TenantProvisioningService(
             return (false, "Slug must be 3-50 characters, lowercase letters, numbers, or hyphens.", null);
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(request.AdminPassword))
             return (false, "Initial admin email and password are required.", null);
+        if (!request.BusinessTypeId.HasValue || request.BusinessTypeId.Value <= 0)
+            return (false, "Business Type is required.", null);
+
+        var businessType = await masterDb.BusinessTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == request.BusinessTypeId.Value && b.IsActive, cancellationToken);
+        if (businessType is null)
+            return (false, "Selected business type is invalid or inactive.", null);
 
         if (await masterDb.Tenants.AnyAsync(t => t.Slug == slug, cancellationToken))
             return (false, $"A company with slug '{slug}' already exists.", null);
@@ -116,6 +132,8 @@ public sealed partial class TenantProvisioningService(
             Slug = slug,
             CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant(),
             ConnectionString = connectionString,
+            BusinessTypeId = businessType.Id,
+            BusinessType = businessType,
             SubscriptionPlanId = plan?.Id,
             PlanName = plan?.Name ?? (string.IsNullOrWhiteSpace(request.PlanName) ? "Basic" : request.PlanName.Trim()),
             SubscriptionStatus = "Provisioning",
@@ -131,6 +149,7 @@ public sealed partial class TenantProvisioningService(
         var tenantSlug = tenant.Slug;
         var tenantCustomDomain = tenant.CustomDomain;
         var tenantPlanName = tenant.PlanName;
+        var businessTypeCode = businessType.Code;
         var adminPassword = request.AdminPassword;
 
         _ = Task.Run(async () =>
@@ -157,6 +176,9 @@ public sealed partial class TenantProvisioningService(
                     dbContext.StoreSettings.Add(new StoreSettings { StoreName = tenantName });
                     await dbContext.SaveChangesAsync();
                 }
+
+                var businessTypeSeeder = scope.ServiceProvider.GetRequiredService<IBusinessTypeSeederService>();
+                await businessTypeSeeder.SeedAsync(dbContext, businessTypeCode);
 
                 var existingUser = await userManager.FindByNameAsync(email);
                 if (existingUser is null)
@@ -220,7 +242,12 @@ public sealed partial class TenantProvisioningService(
     public async Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant)> UpdateTenantAsync(
         int id, UpdateTenantRequest request, CancellationToken cancellationToken = default)
     {
-        var tenant = await masterDb.Tenants.FindAsync([id], cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.Name))
+            return (false, "Company name is required.", null);
+
+        var tenant = await masterDb.Tenants
+            .Include(t => t.BusinessType)
+            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (tenant is null) return (false, "Company not found.", null);
 
         var plan = await ResolvePlanAsync(request.SubscriptionPlanId, request.PlanName, cancellationToken);
@@ -251,6 +278,51 @@ public sealed partial class TenantProvisioningService(
 
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await dbContext.Database.MigrateAsync(cancellationToken);
+        return (true, null);
+    }
+
+    public async Task<(bool Succeeded, string? Error, TenantSummaryDto? Tenant, BusinessTypeSeedResult? SeedResult)> AssignBusinessTypeAndSeedAsync(
+        int id, int businessTypeId, CancellationToken cancellationToken = default)
+    {
+        var tenant = await masterDb.Tenants
+            .Include(t => t.SubscriptionPlan)
+            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (tenant is null)
+            return (false, "Company not found.", null, null);
+
+        var businessType = await masterDb.BusinessTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == businessTypeId && b.IsActive, cancellationToken);
+        if (businessType is null)
+            return (false, "Selected business type is invalid or inactive.", null, null);
+
+        tenant.BusinessTypeId = businessType.Id;
+        tenant.UpdatedAt = DateTime.UtcNow;
+        await masterDb.SaveChangesAsync(cancellationToken);
+        tenant.BusinessType = businessType;
+
+        using var scope = scopeFactory.CreateScope();
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+        tenantContext.SetTenant(new TenantInfo(
+            tenant.Id, tenant.Name, tenant.Slug, tenant.CustomDomain,
+            tenant.ConnectionString, tenant.PlanName, tenant.IsActive));
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await dbContext.Database.MigrateAsync(cancellationToken);
+
+        var seeder = scope.ServiceProvider.GetRequiredService<IBusinessTypeSeederService>();
+        var seedResult = await seeder.SeedAsync(dbContext, businessType.Code, cancellationToken);
+
+        return (true, null, ToSummary(tenant), seedResult);
+    }
+
+    public async Task<(bool Succeeded, string? Error)> DeleteTenantAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var tenant = await masterDb.Tenants.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (tenant is null) return (false, "Company not found.");
+
+        masterDb.Tenants.Remove(tenant);
+        await masterDb.SaveChangesAsync(cancellationToken);
         return (true, null);
     }
 
@@ -324,6 +396,35 @@ public sealed partial class TenantProvisioningService(
             var safeDbName = dbName.Replace("\"", "\"\"");
             await using var createCmd = new NpgsqlCommand($"CREATE DATABASE \"{safeDbName}\"", conn);
             await createCmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    public static async Task SeedBusinessTypesAsync(MasterDbContext masterDb)
+    {
+        var defaults = new (string Code, string Name)[]
+        {
+            ("textile", "Textile"),
+            ("furniture", "Furniture"),
+            ("cycle-shop", "Cycle Shop"),
+            ("fancy-shop", "Fancy Shop"),
+            ("chappal-shop", "Chappal Shop"),
+            ("other", "Other")
+        };
+
+        var existingCodes = (await masterDb.BusinessTypes.Select(b => b.Code).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var added = false;
+        foreach (var (code, name) in defaults)
+        {
+            if (existingCodes.Contains(code)) continue;
+            masterDb.BusinessTypes.Add(new BusinessType { Code = code, Name = name, IsActive = true });
+            added = true;
+        }
+
+        if (added)
+        {
+            await masterDb.SaveChangesAsync();
         }
     }
 
@@ -449,6 +550,8 @@ public sealed partial class TenantProvisioningService(
             tenant.Name,
             tenant.Slug,
             tenant.CustomDomain,
+            tenant.BusinessTypeId,
+            tenant.BusinessType?.Name,
             tenant.SubscriptionPlanId,
             tenant.SubscriptionPlan?.Name ?? tenant.PlanName,
             tenant.SubscriptionStatus,

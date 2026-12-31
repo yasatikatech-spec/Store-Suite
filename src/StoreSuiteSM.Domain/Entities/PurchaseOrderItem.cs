@@ -8,7 +8,7 @@ public class PurchaseOrderItem : BaseEntity
     public int ProductItemId { get; set; }
     public ProductItem ProductItem { get; set; } = null!;
 
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
 
     /// <summary>Carried from Create/Excel-import time so the Receive page can pre-fill these

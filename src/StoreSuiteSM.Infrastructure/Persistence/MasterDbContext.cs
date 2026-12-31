@@ -9,6 +9,7 @@ public class MasterDbContext : DbContext
     {
     }
 
+    public DbSet<BusinessType> BusinessTypes => Set<BusinessType>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<SuperAdminAccount> SuperAdminAccounts => Set<SuperAdminAccount>();
@@ -16,6 +17,15 @@ public class MasterDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<BusinessType>(entity =>
+        {
+            entity.ToTable("business_types");
+            entity.HasKey(b => b.Id);
+            entity.Property(b => b.Code).HasMaxLength(50).IsRequired();
+            entity.HasIndex(b => b.Code).IsUnique();
+            entity.Property(b => b.Name).HasMaxLength(100).IsRequired();
+        });
 
         modelBuilder.Entity<SubscriptionPlan>(entity =>
         {
@@ -40,6 +50,10 @@ public class MasterDbContext : DbContext
             entity.Property(t => t.ConnectionString).IsRequired();
             entity.Property(t => t.PlanName).HasMaxLength(50).IsRequired();
             entity.Property(t => t.SubscriptionStatus).HasMaxLength(30).IsRequired();
+            entity.HasOne(t => t.BusinessType)
+                .WithMany()
+                .HasForeignKey(t => t.BusinessTypeId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(t => t.SubscriptionPlan)
                 .WithMany()
                 .HasForeignKey(t => t.SubscriptionPlanId)

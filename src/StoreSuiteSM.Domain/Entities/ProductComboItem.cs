@@ -8,7 +8,7 @@ public class ProductComboItem : BaseEntity
     public int ProductItemId { get; set; }
     public ProductItem ProductItem { get; set; } = null!;
 
-    public int Quantity { get; set; } = 1;
+    public decimal Quantity { get; set; } = 1;
 
     public ICollection<ProductComboItemAlternative> Alternatives { get; set; } = new List<ProductComboItemAlternative>();
 }

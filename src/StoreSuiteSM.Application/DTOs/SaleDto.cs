@@ -29,7 +29,7 @@ public class SaleItemDto
     public int ProductBatchId { get; set; }
     public string BatchNumber { get; set; } = string.Empty;
     public string ProductItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal UnitCost { get; set; }
     public decimal Discount { get; set; }
@@ -40,7 +40,7 @@ public class SaleItemDto
     /// <summary>Sum of every SaleReturnItem.Quantity recorded against this line - Quantity itself
     /// is never mutated when items are returned (see SaleReturn), so this is how much of it has
     /// already come back. MaxReturnable on a new return = Quantity - ReturnedQuantity.</summary>
-    public int ReturnedQuantity { get; set; }
+    public decimal ReturnedQuantity { get; set; }
 
     public string ProductTypeName { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
@@ -69,7 +69,7 @@ public class SaleReturnItemDto
 {
     public int SaleItemId { get; set; }
     public string ProductItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
 }
 
@@ -77,7 +77,7 @@ public class SaleReturnItemDto
 public class ReturnLineDto
 {
     public int SaleItemId { get; set; }
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 }
 
 public class CreateSaleReturnDto
@@ -94,7 +94,7 @@ public class CreateSaleReturnDto
 public class NewSaleItemLineDto
 {
     public int ProductBatchId { get; set; }
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal UnitCost { get; set; }
     public decimal Discount { get; set; }

@@ -9,6 +9,9 @@ public static class ProductTypeMapping
     {
         Id = entity.Id,
         Name = entity.Name,
+        Unit = entity.Unit,
+        TracksStock = entity.TracksStock,
+        AllowsDecimalQuantity = entity.AllowsDecimalQuantity,
         IsActive = entity.IsActive,
         Attributes = entity.Attributes
             .OrderBy(a => a.DisplayOrder)
@@ -22,6 +25,7 @@ public static class ProductTypeMapping
         Name = entity.Name,
         DataType = entity.DataType,
         IsRequired = entity.IsRequired,
+        IsVariant = entity.IsVariant,
         DisplayOrder = entity.DisplayOrder,
         DefaultValue = entity.DefaultValue
     };

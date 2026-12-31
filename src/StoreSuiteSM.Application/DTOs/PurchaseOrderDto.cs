@@ -44,13 +44,13 @@ public class PurchaseOrderPartnerDto
 
 public class PurchaseOrderItemDto
 {
-    public int QuantityReturned { get; set; }
-    public int QuantityReturnable { get; set; }
+    public decimal QuantityReturned { get; set; }
+    public decimal QuantityReturnable { get; set; }
     public int Id { get; set; }
     public int ProductItemId { get; set; }
     public string ProductItemSku { get; set; } = string.Empty;
     public string ProductItemName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
     public decimal LineTotal { get; set; }
 
