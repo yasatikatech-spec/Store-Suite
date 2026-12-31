@@ -152,9 +152,12 @@ public sealed class AdminAuthController(
         }
 
         var settings = await storeSettingsService.GetAsync();
-        var gstEnabled = tenantContext.CurrentTenant?.AllowedModules is { Count: > 0 } planModules
-            ? planModules.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase)
-            : settings.GstEnabled;
+        var planHasGst = tenantContext.CurrentTenant?.AllowedModules?.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase) == true;
+        if (planHasGst && !modules.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase))
+        {
+            modules.Add(AppModule.Gst);
+        }
+        var gstEnabled = planHasGst || settings.GstEnabled;
 
         return new AdminSessionResponse(
             principal.Identity?.Name ?? string.Empty,

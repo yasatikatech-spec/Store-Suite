@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate, generateSkuFromName } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
 import { ProductAutocomplete, ProductBatchAutocomplete } from '../components/ProductBatchAutocomplete'
+import { ProductBulkQrModal, ProductQrModal, type ProductQrTarget } from '../components/ProductQrModal'
 import { isStaffOnly, type ScreenProps } from '../types'
 
 type ProductImage = { url: string; description?: string | null }
@@ -46,7 +47,7 @@ type ProductLookups = {
   productTypes: {
     id: number
     name: string
-    attributes: { id: number; name: string; dataType: string; isRequired: boolean; defaultValue: string | null }[]
+    attributes: { id: number; name: string; dataType: string; isRequired: boolean; isVariant?: boolean; defaultValue: string | null }[]
   }[]
 }
 
@@ -118,6 +119,9 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
 
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showEditor, setShowEditor] = useState(false)
+  const [qrProduct, setQrProduct] = useState<ProductQrTarget | null>(null)
+  const [bulkQrProducts, setBulkQrProducts] = useState<ProductQrTarget[] | null>(null)
+  const [variantInputs, setVariantInputs] = useState<Record<number, string>>({})
   const [sku, setSku] = useState('')
   const [skuManual, setSkuManual] = useState(false)
   const [barcode, setBarcode] = useState('')
@@ -168,7 +172,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     setFormCategoryId(''); setFormProductTypeId(''); setReorderLevel('5'); setGstRate('0'); setHsnCode('')
     setStorefrontPrice(''); setCompareAtPrice('')
     setIsActive(true); setIsPublishedOnline(true); setIsFeatured(false); setIsMarkedOutOfStock(false)
-    setExistingImages([]); setImageFiles([]); setAttrValues({})
+    setExistingImages([]); setImageFiles([]); setAttrValues({}); setVariantInputs({})
     setShowEditor(true); setError(null); setNotice(null)
   }
 
@@ -210,6 +214,77 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     body.set('ExistingImagesJson', JSON.stringify(existingImages))
 
     const activeType = lookups?.productTypes.find((t) => t.id === Number(formProductTypeId))
+    const variantAxes = editingId === null
+      ? (activeType?.attributes ?? [])
+          .filter((a) => a.isVariant)
+          .map((a) => ({
+            attr: a,
+            values: (variantInputs[a.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean),
+          }))
+          .filter((x) => x.values.length > 0)
+      : []
+
+    if (editingId === null && variantAxes.length > 0) {
+      let combos: { label: string; attrs: Record<number, string> }[] = [{ label: '', attrs: {} }]
+      for (const axis of variantAxes) {
+        const next: { label: string; attrs: Record<number, string> }[] = []
+        for (const base of combos) {
+          for (const val of axis.values) {
+            next.push({
+              label: base.label ? `${base.label} / ${val}` : val,
+              attrs: { ...base.attrs, [axis.attr.id]: val },
+            })
+          }
+        }
+        combos = next
+      }
+
+      if (combos.length > 50) {
+        setError('Too many variant combinations (max 50 at once).')
+        setSaving(false)
+        return
+      }
+
+      try {
+        const createdList: ProductItem[] = []
+        for (const combo of combos) {
+          const variantName = `${name.trim()} - ${combo.label}`
+          const variantBody = new FormData()
+          variantBody.set('Sku', generateSkuFromName(variantName))
+          variantBody.set('Name', variantName)
+          variantBody.set('Description', description)
+          variantBody.set('CategoryId', formCategoryId)
+          variantBody.set('ProductTypeId', formProductTypeId)
+          variantBody.set('ReorderLevel', reorderLevel || '0')
+          variantBody.set('GstRate', gstRate || '0')
+          if (hsnCode.trim()) variantBody.set('HsnCode', hsnCode.trim())
+          if (storefrontPrice) variantBody.set('StorefrontPrice', storefrontPrice)
+          if (compareAtPrice) variantBody.set('CompareAtPrice', compareAtPrice)
+          variantBody.set('IsActive', String(isActive))
+          variantBody.set('IsPublishedOnline', String(isPublishedOnline))
+          variantBody.set('IsFeatured', String(isFeatured))
+          variantBody.set('IsMarkedOutOfStock', String(isMarkedOutOfStock))
+          variantBody.set('ExistingImagesJson', JSON.stringify(existingImages))
+
+          const mergedAttrs = (activeType?.attributes ?? []).map((a) => ({
+            productAttributeId: a.id,
+            value: combo.attrs[a.id] ?? (a.dataType === 'Dropdown' ? (attrValues[a.id] ?? '') : (attrValues[a.id] ?? a.defaultValue ?? '')),
+          })).filter((a) => a.value !== '')
+          variantBody.set('AttributesJson', JSON.stringify(mergedAttrs))
+          for (const file of imageFiles) variantBody.append('ImageFiles', file)
+
+          const created = await apiRequest<ProductItem>('/api/admin/products', { method: 'POST', body: variantBody }, csrfToken)
+          createdList.push(created)
+        }
+        setNotice(`Created ${createdList.length} product variants with QR codes.`)
+        setShowEditor(false); setLoading(true); setRefreshKey((k) => k + 1)
+        setBulkQrProducts(createdList)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to create product variants.')
+      } finally { setSaving(false) }
+      return
+    }
+
     const attrsPayload = (activeType?.attributes ?? []).map((a) => ({
       productAttributeId: a.id,
       value: a.dataType === 'Dropdown' ? (attrValues[a.id] ?? '') : (attrValues[a.id] ?? a.defaultValue ?? ''),
@@ -218,13 +293,16 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     for (const file of imageFiles) body.append('ImageFiles', file)
 
     try {
-      await apiRequest<ProductItem>(
+      const saved = await apiRequest<ProductItem>(
         editingId === null ? '/api/admin/products' : `/api/admin/products/${editingId}`,
         { method: editingId === null ? 'POST' : 'PUT', body },
         csrfToken,
       )
-      setNotice(editingId === null ? 'Product created.' : 'Product updated.')
+      setNotice(editingId === null ? 'Product created with QR code.' : 'Product updated.')
       setShowEditor(false); setLoading(true); setRefreshKey((k) => k + 1)
+      if (editingId === null && saved) {
+        setQrProduct(saved)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save product.')
     } finally { setSaving(false) }
@@ -316,6 +394,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                         {p.isMarkedOutOfStock && <span className="badge danger">OOS Flag</span>}
                       </td>
                       <td className="row-actions">
+                        <button className="text-button" type="button" onClick={() => setQrProduct(p)}>QR Code</button>
                         <button className="text-button" type="button" onClick={() => openEdit(p)}>Edit</button>
                         <button className="text-button" type="button" onClick={() => void toggleOutOfStock(p)}>{p.isMarkedOutOfStock ? 'Mark In Stock' : 'Mark Out of Stock'}</button>
                         <button className="text-button danger-text" type="button" onClick={() => void deleteProduct(p)}>Delete</button>
@@ -359,7 +438,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                   )}
                 </div>
               </label>
-              <label>Barcode / QR (optional)<input placeholder="Scan or enter barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></label>
+              <label>Barcode / QR (optional)<input placeholder="Auto-generated from SKU if blank" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></label>
               {session.gstEnabled && (
                 <>
                   <label>GST Rate (%)
@@ -403,13 +482,14 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                 <strong style={{ fontSize: '0.6875rem', color: '#536174' }}>Attributes ({selectedType.name})</strong>
                 <div className="admin-form-grid">
                   {selectedType.attributes.map((attr) => {
+                    const hasVariantValues = editingId === null && attr.isVariant && (variantInputs[attr.id] ?? '').trim().length > 0
                     if (attr.dataType === 'Dropdown') {
                       const options = (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
                       return (
                         <label key={attr.id}>
                           {attr.name}
                           <select
-                            required={attr.isRequired}
+                            required={attr.isRequired && !hasVariantValues}
                             value={attrValues[attr.id] ?? ''}
                             onChange={(e) => setAttrValues((curr) => ({ ...curr, [attr.id]: e.target.value }))}
                           >
@@ -423,7 +503,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                       <label key={attr.id}>
                         {attr.name}
                         <input
-                          required={attr.isRequired}
+                          required={attr.isRequired && !hasVariantValues}
                           type={attr.dataType === 'Number' ? 'number' : attr.dataType === 'Date' ? 'date' : 'text'}
                           value={attrValues[attr.id] ?? attr.defaultValue ?? ''}
                           onChange={(e) => setAttrValues((curr) => ({ ...curr, [attr.id]: e.target.value }))}
@@ -432,6 +512,51 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                     )
                   })}
                 </div>
+              </div>
+            )}
+
+            {editingId === null && selectedType && selectedType.attributes.some((a) => a.isVariant) && (
+              <div className="admin-stack" style={{ gap: '8px', padding: '12px', border: '1px solid #e4e9f0', borderRadius: '6px', background: '#f8fafc' }}>
+                <strong style={{ fontSize: '0.75rem', color: '#26364b' }}>Generate variants with QR codes (optional)</strong>
+                <small style={{ color: '#6e7c8e' }}>Select or enter comma-separated values for any variant attribute (e.g. Size: S, M, L or 6, 7, 8) to create all variants in one click.</small>
+                {selectedType.attributes.filter((a) => a.isVariant).map((attr) => {
+                  const currentList = (variantInputs[attr.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean)
+                  const presetOptions = attr.dataType === 'Dropdown'
+                    ? (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
+                    : []
+                  return (
+                    <div key={attr.id} className="admin-stack" style={{ gap: '6px' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#435165' }}>{attr.name} variants</span>
+                      {presetOptions.length > 0 && (
+                        <div className="row-actions" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                          {presetOptions.map((opt) => {
+                            const checked = currentList.includes(opt)
+                            return (
+                              <label key={opt} className="admin-check-label" style={{ fontSize: '0.8125rem' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    const next = e.target.checked
+                                      ? [...currentList, opt]
+                                      : currentList.filter((x) => x !== opt)
+                                    setVariantInputs((curr) => ({ ...curr, [attr.id]: next.join(', ') }))
+                                  }}
+                                />
+                                {opt}
+                              </label>
+                            )
+                          })}
+                        </div>
+                      )}
+                      <input
+                        placeholder={`Comma-separated ${attr.name} values (e.g. S, M, L, XL)`}
+                        value={variantInputs[attr.id] ?? ''}
+                        onChange={(e) => setVariantInputs((curr) => ({ ...curr, [attr.id]: e.target.value }))}
+                      />
+                    </div>
+                  )
+                })}
               </div>
             )}
 
@@ -464,6 +589,13 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
             </div>
           </form>
         </div>
+      )}
+
+      {qrProduct && (
+        <ProductQrModal product={qrProduct} onClose={() => setQrProduct(null)} />
+      )}
+      {bulkQrProducts && (
+        <ProductBulkQrModal products={bulkQrProducts} onClose={() => setBulkQrProducts(null)} />
       )}
     </AdminModuleShell>
   )

@@ -95,6 +95,15 @@ public class ProductItemService : IProductItemService
             dto.Sku = dto.Sku.Trim();
         }
 
+        if (string.IsNullOrWhiteSpace(dto.Barcode))
+        {
+            dto.Barcode = dto.Sku;
+        }
+        else
+        {
+            dto.Barcode = dto.Barcode.Trim();
+        }
+
         if ((await _unitOfWork.ProductItems.FindAsync(p => p.Sku == dto.Sku)).Count > 0)
         {
             return ServiceResult<ProductItemDto>.Failure($"SKU '{dto.Sku}' is already in use.");

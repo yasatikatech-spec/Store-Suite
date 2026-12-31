@@ -24,9 +24,9 @@ public class SaleService : ISaleService
 
     private async Task<bool> IsGstEnabledAsync()
     {
-        if (_tenantContext?.CurrentTenant?.AllowedModules is { Count: > 0 } planModules)
+        if (_tenantContext?.CurrentTenant?.AllowedModules?.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase) == true)
         {
-            return planModules.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase);
+            return true;
         }
         return _storeSettingsService is not null && (await _storeSettingsService.GetAsync()).GstEnabled;
     }

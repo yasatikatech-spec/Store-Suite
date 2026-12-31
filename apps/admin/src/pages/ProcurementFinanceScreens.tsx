@@ -114,6 +114,14 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   const [newProdCategoryId, setNewProdCategoryId] = useState('')
   const [newProdReorder, setNewProdReorder] = useState('5')
   const [savingProduct, setSavingProduct] = useState(false)
+
+  // Bulk add variant pack inside PO modal
+  const [showPackModal, setShowPackModal] = useState(false)
+  const [packSearch, setPackSearch] = useState('')
+  const [packCost, setPackCost] = useState('')
+  const [packSell, setPackSell] = useState('')
+  const [packGst, setPackGst] = useState('0')
+  const [packQtys, setPackQtys] = useState<Record<number, string>>({})
   const [returningPo, setReturningPo] = useState<PurchaseOrder | null>(null)
   const [viewingPo, setViewingPo] = useState<PurchaseOrder | null>(null)
   const [poReturnQtys, setPoReturnQtys] = useState<Record<number, number>>({})
@@ -178,6 +186,37 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
       gstRate: String(it.gstRate ?? 0),
     })))
     setShowCreate(true); setError(null); setNotice(null)
+  }
+
+  function openPackModal() {
+    setPackSearch('')
+    setPackCost('')
+    setPackSell('')
+    setPackGst('0')
+    setPackQtys({})
+    setShowPackModal(true)
+  }
+
+  function addPackToPo(e: FormEvent) {
+    e.preventDefault()
+    const entries = products
+      .filter((p) => Number(packQtys[p.id]) > 0)
+      .map((p) => ({
+        productItemId: String(p.id),
+        quantity: String(packQtys[p.id]),
+        costPrice: packCost,
+        sellingPrice: packSell,
+        gstRate: gstEnabled ? (Number(packGst) > 0 ? packGst : String(p.gstRate ?? 0)) : '0',
+      }))
+    if (entries.length === 0) {
+      setError('Enter quantity for at least one variant.')
+      return
+    }
+    setLines((curr) => {
+      const cleaned = curr.filter((l) => l.productItemId)
+      return [...cleaned, ...entries]
+    })
+    setShowPackModal(false)
   }
 
   async function openNewProductModal() {
@@ -488,6 +527,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
             <div className="attribute-editor-heading">
               <strong>Line items ({lines.length})</strong>
               <div className="row-actions">
+                <button className="secondary-button" type="button" onClick={openPackModal}>+ Add Variant Pack</button>
                 <button className="secondary-button" type="button" onClick={() => void openNewProductModal()}>+ New product</button>
                 <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productItemId: '', quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }])}>+ Add item</button>
               </div>
@@ -556,6 +596,53 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                 </>
               )}
               <button className="secondary-button" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {showPackModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" style={{ zIndex: 1100 }}>
+          <form className="modal-card admin-form" style={{ maxWidth: '640px' }} onSubmit={addPackToPo}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">BULK VARIANT PACK</span><h2>Add size / variant pack to PO</h2></div>
+              <button className="text-button" type="button" onClick={() => setShowPackModal(false)}>Close ✕</button>
+            </div>
+            <label>Filter variants by product name or SKU
+              <input placeholder="e.g. Formal Shirt or Men Chappal…" value={packSearch} onChange={(e) => setPackSearch(e.target.value)} />
+            </label>
+            <div className="admin-form-grid">
+              <label>Common Unit Cost (₹)<input required type="number" step="0.01" min="0" value={packCost} onChange={(e) => setPackCost(e.target.value)} /></label>
+              <label>Common Selling Price (₹)<input required type="number" step="0.01" min="0" value={packSell} onChange={(e) => setPackSell(e.target.value)} /></label>
+              {gstEnabled && (
+                <label>Common GST (%)<input type="number" step="0.01" min="0" max="100" value={packGst} onChange={(e) => setPackGst(e.target.value)} /></label>
+              )}
+            </div>
+            <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e8ebef', borderRadius: '6px', padding: '8px 12px' }}>
+              {products
+                .filter((p) => !packSearch.trim() || p.name.toLowerCase().includes(packSearch.trim().toLowerCase()) || p.sku.toLowerCase().includes(packSearch.trim().toLowerCase()))
+                .slice(0, 40)
+                .map((p) => (
+                  <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid #f0f2f5' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ display: 'block', fontSize: '0.875rem', color: '#242d3a' }}>{p.name}</strong>
+                      <small style={{ color: '#6e7c8e' }}>{p.sku}</small>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="Qty"
+                      style={{ width: '90px' }}
+                      value={packQtys[p.id] ?? ''}
+                      onChange={(e) => setPackQtys((curr) => ({ ...curr, [p.id]: e.target.value }))}
+                    />
+                  </div>
+                ))}
+            </div>
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit">Add Pack to PO</button>
+              <button className="secondary-button" type="button" onClick={() => setShowPackModal(false)}>Cancel</button>
             </div>
           </form>
         </div>
