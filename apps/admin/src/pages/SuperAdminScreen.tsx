@@ -39,12 +39,11 @@ type ModuleOption = {
 const ONLINE_STORE_SUBMODULES = new Set(['Banners', 'Reviews', 'Combos', 'FeedbackPhotos', 'StockAlerts', 'Coupons'])
 
 export function SuperAdminScreen({
-  csrfToken,
   onNavigate,
 }: {
-  csrfToken: string | null
   onNavigate: (path: string) => void
 }) {
+  const [csrfToken, setCsrfToken] = useState<string | null>(null)
   const [session, setSession] = useState<SuperAdminSession | null>(null)
   const [ready, setReady] = useState(false)
   const [email, setEmail] = useState('')
@@ -96,18 +95,32 @@ export function SuperAdminScreen({
 
   useEffect(() => {
     const controller = new AbortController()
-    apiRequest<SuperAdminSession>('/api/superadmin/auth/session', { signal: controller.signal })
-      .then((s) => {
-        setSession(s)
-        setLoading(true)
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return
-        if (!(err instanceof ApiError) || err.status !== 401) {
-          setLoginError(err instanceof Error ? err.message : 'Unable to reach SuperAdmin API.')
+    async function init() {
+      try {
+        const antiForgery = await apiRequest<{ requestToken: string }>('/api/superadmin/auth/antiforgery', {
+          signal: controller.signal,
+        })
+        setCsrfToken(antiForgery.requestToken)
+        try {
+          const s = await apiRequest<SuperAdminSession>('/api/superadmin/auth/session', {
+            signal: controller.signal,
+          })
+          setSession(s)
+          setLoading(true)
+        } catch (err: unknown) {
+          if (err instanceof DOMException && err.name === 'AbortError') return
+          if (!(err instanceof ApiError) || err.status !== 401) {
+            setLoginError(err instanceof Error ? err.message : 'Unable to reach SuperAdmin API.')
+          }
         }
-      })
-      .finally(() => { if (!controller.signal.aborted) setReady(true) })
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setLoginError(err instanceof Error ? err.message : 'Unable to reach SuperAdmin API.')
+      } finally {
+        if (!controller.signal.aborted) setReady(true)
+      }
+    }
+    void init()
     return () => controller.abort()
   }, [])
 

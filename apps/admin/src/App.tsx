@@ -62,7 +62,10 @@ function App() {
     setPathname(path)
   }
 
+  const isSuperAdminRoute = pathname === '/superadmin'
+
   useEffect(() => {
+    if (isSuperAdminRoute) return
     const controller = new AbortController()
 
     async function loadSession() {
@@ -89,7 +92,7 @@ function App() {
 
     void loadSession()
     return () => controller.abort()
-  }, [])
+  }, [isSuperAdminRoute])
 
   useEffect(() => {
     const onBrandingUpdated = (event: Event) => {
@@ -136,12 +139,12 @@ function App() {
     }
   }
 
-  if (!authReady) {
-    return <main className="splash-state"><span className="spinner" />Connecting to store_suite admin…</main>
+  if (isSuperAdminRoute) {
+    return <SuperAdminScreen onNavigate={navigate} />
   }
 
-  if (pathname === '/superadmin') {
-    return <SuperAdminScreen csrfToken={csrfToken} onNavigate={navigate} />
+  if (!authReady) {
+    return <main className="splash-state"><span className="spinner" />Connecting to store_suite admin…</main>
   }
 
   if (!session) {
