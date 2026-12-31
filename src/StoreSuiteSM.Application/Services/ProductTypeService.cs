@@ -195,6 +195,12 @@ public class ProductTypeService : IProductTypeService
             {
                 return $"'{attribute.Name}' — default value must be a number.";
             }
+
+            if (attribute.DataType == ProductAttributeDataType.Dropdown
+                && string.IsNullOrWhiteSpace(attribute.DefaultValue))
+            {
+                return $"'{attribute.Name}' — enter at least one dropdown option (comma-separated).";
+            }
         }
 
         return null;

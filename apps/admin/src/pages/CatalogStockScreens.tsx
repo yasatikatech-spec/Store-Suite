@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { apiRequest, currency, formatDate } from '../api'
+import { apiRequest, currency, formatDate, generateSkuFromName } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
 import { ProductAutocomplete, ProductBatchAutocomplete } from '../components/ProductBatchAutocomplete'
 import { isStaffOnly, type ScreenProps } from '../types'
@@ -119,6 +119,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   const [editingId, setEditingId] = useState<number | null>(null)
   const [showEditor, setShowEditor] = useState(false)
   const [sku, setSku] = useState('')
+  const [skuManual, setSkuManual] = useState(false)
   const [barcode, setBarcode] = useState('')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -163,7 +164,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   }, [])
 
   function openNew() {
-    setEditingId(null); setSku(''); setBarcode(''); setName(''); setDescription('')
+    setEditingId(null); setSku(''); setSkuManual(false); setBarcode(''); setName(''); setDescription('')
     setFormCategoryId(''); setFormProductTypeId(''); setReorderLevel('5'); setGstRate('0'); setHsnCode('')
     setStorefrontPrice(''); setCompareAtPrice('')
     setIsActive(true); setIsPublishedOnline(true); setIsFeatured(false); setIsMarkedOutOfStock(false)
@@ -172,7 +173,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   }
 
   function openEdit(p: ProductItem) {
-    setEditingId(p.id); setSku(p.sku); setBarcode(p.barcode ?? ''); setName(p.name); setDescription(p.description ?? '')
+    setEditingId(p.id); setSku(p.sku); setSkuManual(true); setBarcode(p.barcode ?? ''); setName(p.name); setDescription(p.description ?? '')
     setFormCategoryId(String(p.categoryId)); setFormProductTypeId(String(p.productTypeId))
     setReorderLevel(String(p.reorderLevel)); setGstRate(String(p.gstRate ?? 0)); setHsnCode(p.hsnCode ?? '')
     setStorefrontPrice(p.storefrontPrice !== null ? String(p.storefrontPrice) : '')
@@ -211,7 +212,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     const activeType = lookups?.productTypes.find((t) => t.id === Number(formProductTypeId))
     const attrsPayload = (activeType?.attributes ?? []).map((a) => ({
       productAttributeId: a.id,
-      value: attrValues[a.id] ?? a.defaultValue ?? '',
+      value: a.dataType === 'Dropdown' ? (attrValues[a.id] ?? '') : (attrValues[a.id] ?? a.defaultValue ?? ''),
     })).filter((a) => a.value !== '')
     body.set('AttributesJson', JSON.stringify(attrsPayload))
     for (const file of imageFiles) body.append('ImageFiles', file)
@@ -343,9 +344,22 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
               <button className="text-button" type="button" onClick={() => setShowEditor(false)}>Close ✕</button>
             </div>
             <div className="admin-form-grid">
-              <label>SKU<input required value={sku} onChange={(e) => setSku(e.target.value)} /></label>
+              <label>Name<input required value={name} onChange={(e) => {
+                const nextName = e.target.value
+                setName(nextName)
+                if (editingId === null && !skuManual) {
+                  setSku(nextName.trim() ? generateSkuFromName(nextName) : '')
+                }
+              }} /></label>
+              <label>SKU
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input maxLength={50} placeholder="Auto-generated from name" value={sku} onChange={(e) => { setSku(e.target.value); setSkuManual(Boolean(e.target.value.trim())) }} />
+                  {editingId === null && (
+                    <button className="secondary-button" type="button" title="Generate new SKU" onClick={() => { setSku(generateSkuFromName(name)); setSkuManual(false) }}>↻</button>
+                  )}
+                </div>
+              </label>
               <label>Barcode / QR (optional)<input placeholder="Scan or enter barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></label>
-              <label>Name<input required value={name} onChange={(e) => setName(e.target.value)} /></label>
               {session.gstEnabled && (
                 <>
                   <label>GST Rate (%)
@@ -388,17 +402,35 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
               <div className="admin-stack" style={{ gap: '8px' }}>
                 <strong style={{ fontSize: '0.6875rem', color: '#536174' }}>Attributes ({selectedType.name})</strong>
                 <div className="admin-form-grid">
-                  {selectedType.attributes.map((attr) => (
-                    <label key={attr.id}>
-                      {attr.name}
-                      <input
-                        required={attr.isRequired}
-                        type={attr.dataType === 'Number' ? 'number' : 'text'}
-                        value={attrValues[attr.id] ?? attr.defaultValue ?? ''}
-                        onChange={(e) => setAttrValues((curr) => ({ ...curr, [attr.id]: e.target.value }))}
-                      />
-                    </label>
-                  ))}
+                  {selectedType.attributes.map((attr) => {
+                    if (attr.dataType === 'Dropdown') {
+                      const options = (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
+                      return (
+                        <label key={attr.id}>
+                          {attr.name}
+                          <select
+                            required={attr.isRequired}
+                            value={attrValues[attr.id] ?? ''}
+                            onChange={(e) => setAttrValues((curr) => ({ ...curr, [attr.id]: e.target.value }))}
+                          >
+                            <option value="">Select {attr.name}…</option>
+                            {options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                          </select>
+                        </label>
+                      )
+                    }
+                    return (
+                      <label key={attr.id}>
+                        {attr.name}
+                        <input
+                          required={attr.isRequired}
+                          type={attr.dataType === 'Number' ? 'number' : attr.dataType === 'Date' ? 'date' : 'text'}
+                          value={attrValues[attr.id] ?? attr.defaultValue ?? ''}
+                          onChange={(e) => setAttrValues((curr) => ({ ...curr, [attr.id]: e.target.value }))}
+                        />
+                      </label>
+                    )
+                  })}
                 </div>
               </div>
             )}

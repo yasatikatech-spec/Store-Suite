@@ -856,8 +856,19 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
             <fieldset className="attribute-editor-row" key={`${attr.id}-${idx}`}>
               <legend>Attribute {idx + 1}</legend>
               <label>Name<input required maxLength={100} value={attr.name} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, name: e.target.value } : it))} /></label>
-              <label>Data type<select value={attr.dataType} onChange={(e) => { const dt = e.target.value === 'Number' ? 'Number' : e.target.value === 'Date' ? 'Date' : 'Text'; setAttributes((c) => c.map((it, i) => i === idx ? { ...it, dataType: dt } : it)) }}><option value="Text">Text</option><option value="Number">Number</option><option value="Date">Date</option></select></label>
-              <label>Default value<input maxLength={200} value={attr.defaultValue ?? ''} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, defaultValue: e.target.value || null } : it))} /></label>
+              <label>Data type<select value={attr.dataType} onChange={(e) => {
+                const raw = e.target.value
+                const dt: AdminProductTypeAttribute['dataType'] = raw === 'Number' ? 'Number' : raw === 'Date' ? 'Date' : raw === 'Dropdown' ? 'Dropdown' : 'Text'
+                setAttributes((c) => c.map((it, i) => i === idx ? { ...it, dataType: dt } : it))
+              }}><option value="Text">Text</option><option value="Number">Number</option><option value="Date">Date</option><option value="Dropdown">Dropdown</option></select></label>
+              <label>{attr.dataType === 'Dropdown' ? 'Options (comma-separated)' : 'Default value'}
+                <input
+                  maxLength={200}
+                  placeholder={attr.dataType === 'Dropdown' ? 'e.g. S, M, L, XL, XXL' : ''}
+                  value={attr.defaultValue ?? ''}
+                  onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, defaultValue: e.target.value || null } : it))}
+                />
+              </label>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                 <label className="admin-check-label"><input type="checkbox" checked={attr.isRequired} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, isRequired: e.target.checked } : it))} /> Required</label>
                 <label className="admin-check-label"><input type="checkbox" checked={Boolean(attr.isVariant)} onChange={(e) => setAttributes((c) => c.map((it, i) => i === idx ? { ...it, isVariant: e.target.checked } : it))} /> Variant</label>

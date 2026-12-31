@@ -170,7 +170,7 @@ export type AdminStockAlertGroup = {
 export type AdminProductTypeAttribute = {
   id: number
   name: string
-  dataType: 'Text' | 'Number' | 'Date'
+  dataType: 'Text' | 'Number' | 'Date' | 'Dropdown'
   isRequired: boolean
   isVariant?: boolean
   displayOrder: number

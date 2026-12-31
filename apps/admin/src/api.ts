@@ -124,3 +124,17 @@ export async function apiRequest<T>(
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
+
+export function generateSkuFromName(name: string): string {
+  const words = name
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.slice(0, 3))
+  const prefix = words.length > 0 ? words.join('-') : 'PRD'
+  const suffix = Math.floor(1000 + Math.random() * 9000)
+  return `${prefix}-${suffix}`
+}

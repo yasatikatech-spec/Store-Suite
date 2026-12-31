@@ -88,7 +88,7 @@ public class ProductItemService : IProductItemService
     {
         if (string.IsNullOrWhiteSpace(dto.Sku))
         {
-            dto.Sku = GenerateSku();
+            dto.Sku = await GenerateUniqueSkuAsync(dto.Name);
         }
         else
         {
@@ -152,11 +152,28 @@ public class ProductItemService : IProductItemService
         return ServiceResult<ProductItemDto>.Success(item.ToDto());
     }
 
-    private static string GenerateSku()
+    private async Task<string> GenerateUniqueSkuAsync(string productName)
     {
-        // The random suffix keeps independently-created products unique without relying on a
-        // fragile "last SKU + 1" query. The database's unique SKU index remains the final guard.
-        return $"YS-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}".ToUpperInvariant();
+        var words = new string((productName ?? string.Empty)
+            .Select(c => char.IsLetterOrDigit(c) || char.IsWhiteSpace(c) ? char.ToUpperInvariant(c) : ' ')
+            .ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => w.Length > 3 ? w[..3] : w)
+            .ToList();
+
+        var prefix = words.Count > 0 ? string.Join('-', words) : "PRD";
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var suffix = Random.Shared.Next(1000, 10000);
+            var candidate = $"{prefix}-{suffix}";
+            if ((await _unitOfWork.ProductItems.FindAsync(p => p.Sku == candidate)).Count == 0)
+            {
+                return candidate;
+            }
+        }
+
+        return $"{prefix}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
     }
 
     public async Task<ServiceResult<ProductItemDto>> UpdateAsync(ProductItemDto dto)

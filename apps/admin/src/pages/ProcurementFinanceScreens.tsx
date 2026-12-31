@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { apiRequest, currency, formatDate } from '../api'
+import { apiRequest, currency, formatDate, generateSkuFromName } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
 import { ProductAutocomplete, SupplierAutocomplete } from '../components/ProductBatchAutocomplete'
 import { isStaffOnly, type ScreenProps } from '../types'
@@ -107,6 +107,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   // Quick add new product inside PO modal
   const [showNewProduct, setShowNewProduct] = useState(false)
   const [newProdSku, setNewProdSku] = useState('')
+  const [newProdSkuManual, setNewProdSkuManual] = useState(false)
   const [newProdBarcode, setNewProdBarcode] = useState('')
   const [newProdName, setNewProdName] = useState('')
   const [newProdTypeId, setNewProdTypeId] = useState('')
@@ -180,7 +181,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   }
 
   async function openNewProductModal() {
-    setNewProdSku(''); setNewProdBarcode(''); setNewProdName(''); setNewProdTypeId(''); setNewProdCategoryId(''); setNewProdReorder('5')
+    setNewProdSku(''); setNewProdSkuManual(false); setNewProdBarcode(''); setNewProdName(''); setNewProdTypeId(''); setNewProdCategoryId(''); setNewProdReorder('5')
     setShowNewProduct(true)
     if (!productLookups) {
       try {
@@ -568,9 +569,20 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
               <button className="text-button" type="button" onClick={() => setShowNewProduct(false)}>Close ✕</button>
             </div>
             <div className="admin-form-grid">
-              <label>SKU<input required maxLength={50} value={newProdSku} onChange={(e) => setNewProdSku(e.target.value)} /></label>
+              <label>Product name<input required maxLength={200} value={newProdName} onChange={(e) => {
+                const nextName = e.target.value
+                setNewProdName(nextName)
+                if (!newProdSkuManual) {
+                  setNewProdSku(nextName.trim() ? generateSkuFromName(nextName) : '')
+                }
+              }} /></label>
+              <label>SKU
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input maxLength={50} placeholder="Auto-generated from name" value={newProdSku} onChange={(e) => { setNewProdSku(e.target.value); setNewProdSkuManual(Boolean(e.target.value.trim())) }} />
+                  <button className="secondary-button" type="button" title="Generate new SKU" onClick={() => { setNewProdSku(generateSkuFromName(newProdName)); setNewProdSkuManual(false) }}>↻</button>
+                </div>
+              </label>
               <label>Barcode / QR (optional)<input maxLength={100} value={newProdBarcode} onChange={(e) => setNewProdBarcode(e.target.value)} /></label>
-              <label>Product name<input required maxLength={200} value={newProdName} onChange={(e) => setNewProdName(e.target.value)} /></label>
               <label>Product type
                 <select required value={newProdTypeId} onChange={(e) => { setNewProdTypeId(e.target.value); setNewProdCategoryId('') }}>
                   <option value="">Select type</option>
