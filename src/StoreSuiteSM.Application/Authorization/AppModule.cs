@@ -15,6 +15,12 @@ public static class AppModule
     public const string Partners = "Partners";
     public const string Expenses = "Expenses";
     public const string Reports = "Reports";
+    public const string ReportStock = "ReportStock";
+    public const string ReportSales = "ReportSales";
+    public const string ReportPurchases = "ReportPurchases";
+    public const string ReportProfitLoss = "ReportProfitLoss";
+    public const string ReportCashFlow = "ReportCashFlow";
+    public const string ReportGst = "ReportGst";
     public const string Roles = "Roles";
     public const string Banners = "Banners";
     public const string Reviews = "Reviews";
@@ -39,6 +45,12 @@ public static class AppModule
         (Expenses, "Expenses"),
         (BankTransactions, "Bank Transactions"),
         (Reports, "Reports"),
+        (ReportStock, "Report: Stock"),
+        (ReportSales, "Report: Sales"),
+        (ReportPurchases, "Report: Purchases"),
+        (ReportProfitLoss, "Report: Profit & Loss"),
+        (ReportCashFlow, "Report: Cash Flow"),
+        (ReportGst, "Report: GST"),
         (Banners, "Banners"),
         (Reviews, "Product Reviews"),
         (Combos, "Product Combos"),
@@ -76,6 +88,13 @@ public static class AppModule
         ["StockAlerts"] = StockAlerts,
         ["Coupons"] = Coupons
     };
+
+    public static readonly IReadOnlySet<string> ReportSubmodules = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ReportStock, ReportSales, ReportPurchases, ReportProfitLoss, ReportCashFlow, ReportGst
+    };
+
+    public static bool IsReportSubmodule(string moduleKey) => ReportSubmodules.Contains(moduleKey);
 
     public static string DisplayNameFor(string moduleKey) =>
         All.FirstOrDefault(m => m.Key == moduleKey).DisplayName ?? moduleKey;

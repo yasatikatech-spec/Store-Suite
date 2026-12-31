@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
+import { ProductBatchAutocomplete } from '../components/ProductBatchAutocomplete'
+import { QrScannerModal, type QrScanResult } from '../components/QrScannerModal'
 import type { ScreenProps } from '../types'
 
 type SellableBatch = {
@@ -117,8 +119,9 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   const [paymentMethod, setPaymentMethod] = useState('Cash')
   const [deliveryCharge, setDeliveryCharge] = useState('0')
   const [roundOffAmount, setRoundOffAmount] = useState('0')
-  const [lines, setLines] = useState<{ productBatchId: number; quantity: number; unitPrice: number; discount: number }[]>([])
+  const [lines, setLines] = useState<{ productBatchId: string; quantity: string; unitPrice: string; discount: string }[]>([])
   const [scanCode, setScanCode] = useState('')
+  const [showQrScanner, setShowQrScanner] = useState(false)
   const [saving, setSaving] = useState(false)
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null)
   const [returningSale, setReturningSale] = useState<Sale | null>(null)
@@ -151,17 +154,28 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   }, [refreshKey])
 
   function openNewSale() {
-    const first = batches[0]
     setCustomerName('Walk-in Customer')
     setPaymentStatus('Received'); setPaymentMethod('Cash')
     setDeliveryCharge('0'); setRoundOffAmount('0')
-    setLines(first ? [{ productBatchId: first.id, quantity: 1, unitPrice: first.unitPrice, discount: 0 }] : [])
+    setLines([{ productBatchId: '', quantity: '', unitPrice: '', discount: '' }])
     setShowCreate(true); setError(null); setNotice(null)
   }
 
   async function createSale(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
+    const parsedItems = lines
+      .filter((l) => l.productBatchId && Number(l.quantity) > 0)
+      .map((l) => ({
+        productBatchId: Number(l.productBatchId),
+        quantity: Number(l.quantity),
+        unitPrice: Number(l.unitPrice) || 0,
+        discount: Number(l.discount) || 0,
+      }))
+    if (parsedItems.length === 0 || parsedItems.length !== lines.length) {
+      setError('Select a product and enter a valid quantity for every line item.')
+      return
+    }
     setSaving(true); setError(null); setNotice(null)
     try {
       await apiRequest<Sale>('/api/admin/sales', {
@@ -173,7 +187,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
           roundOffAmount: Number(roundOffAmount) || 0,
           paymentStatus,
           paymentMethod,
-          items: lines,
+          items: parsedItems,
         }),
       }, csrfToken)
       setNotice('Sale recorded.'); setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
@@ -206,27 +220,44 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     }
   }
 
-  function handleBarcodeScan() {
-    const code = scanCode.trim().toLowerCase()
-    if (!code) return
+  function applyScannedCode(rawCode: string): QrScanResult {
+    const code = rawCode.trim().toLowerCase()
+    if (!code) return { ok: false, message: 'Empty QR code.' }
     const match = batches.find(
       (b) => (b.productBarcode && b.productBarcode.toLowerCase() === code)
         || b.productItemSku.toLowerCase() === code
         || b.batchNumber.toLowerCase() === code,
     )
     if (!match) {
-      setError(`No sellable batch found for barcode/SKU "${scanCode.trim()}".`)
-      return
+      const msg = `No sellable batch found for QR/SKU "${rawCode.trim()}".`
+      setError(msg)
+      return { ok: false, message: msg }
     }
     setError(null)
+    const matchId = String(match.id)
+    const existing = lines.find((l) => l.productBatchId === matchId)
+    const nextQty = existing ? (Number(existing.quantity) || 0) + 1 : 1
     setLines((curr) => {
-      const existingIdx = curr.findIndex((l) => l.productBatchId === match.id)
+      const existingIdx = curr.findIndex((l) => l.productBatchId === matchId)
       if (existingIdx >= 0) {
-        return curr.map((l, idx) => idx === existingIdx ? { ...l, quantity: l.quantity + 1 } : l)
+        return curr.map((l, idx) => idx === existingIdx ? { ...l, quantity: String((Number(l.quantity) || 0) + 1) } : l)
       }
-      return [...curr, { productBatchId: match.id, quantity: 1, unitPrice: match.unitPrice, discount: 0 }]
+      const nextLine = { productBatchId: matchId, quantity: '1', unitPrice: String(match.unitPrice), discount: '0' }
+      if (curr.length === 1 && !curr[0].productBatchId) {
+        return [nextLine]
+      }
+      return [...curr, nextLine]
     })
     setScanCode('')
+    return { ok: true, message: `Added ${match.productItemName} (Qty: ${nextQty})` }
+  }
+
+  function handleBarcodeScan() {
+    if (!scanCode.trim()) {
+      setShowQrScanner(true)
+      return
+    }
+    applyScannedCode(scanCode)
   }
 
   function openReturnModal(sale: Sale) {
@@ -281,12 +312,20 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     return `https://wa.me/?text=${encodeURIComponent(text)}`
   }
 
-  const linesTotal = lines.reduce((sum, l) => sum + (l.quantity * l.unitPrice - l.discount), 0)
+  const linesTotal = lines.reduce((sum, l) => {
+    const qty = Number(l.quantity) || 0
+    const price = Number(l.unitPrice) || 0
+    const disc = Number(l.discount) || 0
+    return sum + Math.max(0, qty * price - disc)
+  }, 0)
   const estimatedTax = session.gstEnabled
     ? lines.reduce((sum, l) => {
-        const b = batches.find((x) => x.id === l.productBatchId)
+        const b = batches.find((x) => x.id === Number(l.productBatchId))
         const rate = b?.gstRate ?? 0
-        const net = l.quantity * l.unitPrice - l.discount
+        const qty = Number(l.quantity) || 0
+        const price = Number(l.unitPrice) || 0
+        const disc = Number(l.discount) || 0
+        const net = Math.max(0, qty * price - disc)
         return sum + (rate > 0 ? Math.round((net * rate) / 100 * 100) / 100 : 0)
       }, 0)
     : 0
@@ -353,7 +392,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
 
       {showCreate && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <form className="modal-card admin-form" onSubmit={(e) => void createSale(e)}>
+          <form className="modal-card sale-modal-card admin-form" onSubmit={(e) => void createSale(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">NEW SALE</span><h2>Record POS sale</h2></div>
               <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
@@ -364,9 +403,9 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
               <label>Payment status<select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option value="Received">Received</option><option value="Partial">Partial</option><option value="Credit">Credit</option></select></label>
               <label>Delivery charge (₹)<input type="number" step="0.01" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} /></label>
             </div>
-            <div className="admin-filters" style={{ marginBottom: '4px' }}>
+            <div className="sale-scan-bar">
               <input
-                placeholder="Scan barcode, QR, or SKU and press Enter…"
+                placeholder="Enter SKU / QR code or tap Scan QR…"
                 value={scanCode}
                 onChange={(e) => setScanCode(e.target.value)}
                 onKeyDown={(e) => {
@@ -376,34 +415,67 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                   }
                 }}
               />
-              <button className="secondary-button" type="button" onClick={handleBarcodeScan}>Add by scan</button>
+              {scanCode.trim() && (
+                <button className="secondary-button" type="button" onClick={handleBarcodeScan}>Add</button>
+              )}
+              <button className="secondary-button" type="button" onClick={() => setShowQrScanner(true)}>Scan QR</button>
             </div>
             <div className="attribute-editor-heading">
-              <strong>Line items</strong>
-              <button className="text-button" type="button" onClick={() => { const b = batches[0]; if (b) setLines((c) => [...c, { productBatchId: b.id, quantity: 1, unitPrice: b.unitPrice, discount: 0 }]) }}>+ Add item</button>
+              <strong>Line items ({lines.length})</strong>
+              <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productBatchId: '', quantity: '', unitPrice: '', discount: '' }])}>+ Add item</button>
             </div>
-            {lines.map((line, idx) => (
-              <div key={idx} className="line-item-row" style={{ gridTemplateColumns: '2fr 70px 90px 80px auto' }}>
-                <select value={line.productBatchId} onChange={(e) => {
-                  const id = Number(e.target.value)
-                  const b = batches.find((x) => x.id === id)
-                  setLines((c) => c.map((x, i) => i === idx ? { ...x, productBatchId: id, unitPrice: b?.unitPrice ?? x.unitPrice } : x))
-                }}>
-                  {batches.map((b) => <option key={b.id} value={b.id}>{b.productItemName} ({b.batchNumber}, Rem: {b.quantityRemaining})</option>)}
-                </select>
-                <input type="number" min="1" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
-                <input type="number" step="0.01" value={line.unitPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, unitPrice: Number(e.target.value) } : x))} />
-                <input type="number" step="0.01" placeholder="Disc" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: Number(e.target.value) } : x))} />
-                <button className="text-button danger-text" type="button" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+            {lines.length > 0 && (
+              <div className="sale-line-header">
+                <span>Product</span>
+                <span>Qty</span>
+                <span>Unit price (₹)</span>
+                <span>Discount (₹)</span>
+                <span>Line total</span>
+                <span />
               </div>
-            ))}
-            <div style={{ textAlign: 'right', fontWeight: 600, fontSize: '0.875rem', color: '#26364b' }}>
-              {session.gstEnabled && estimatedTax > 0 && (
-                <div style={{ fontWeight: 500, color: '#536174', marginBottom: '4px' }}>
-                  Subtotal: {currency.format(linesTotal)} · GST: {currency.format(estimatedTax)}
+            )}
+            {lines.map((line, idx) => {
+              const rowTotal = Math.max(0, (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0) - (Number(line.discount) || 0))
+              return (
+                <div key={idx} className="sale-line-row">
+                  <div className="sale-line-product">
+                    <span className="sale-field-label">Product</span>
+                    <ProductBatchAutocomplete
+                      batches={batches}
+                      value={line.productBatchId}
+                      onSelect={(b) => {
+                        setLines((c) => c.map((x, i) => i === idx
+                          ? { ...x, productBatchId: b ? String(b.id) : '', unitPrice: b ? String(b.unitPrice) : '' }
+                          : x))
+                      }}
+                    />
+                  </div>
+                  <div className="sale-field">
+                    <span className="sale-field-label">Qty</span>
+                    <input required aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                  </div>
+                  <div className="sale-field">
+                    <span className="sale-field-label">Price (₹)</span>
+                    <input required aria-label="Unit price" type="number" step="0.01" min="0" placeholder="Price" value={line.unitPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, unitPrice: e.target.value } : x))} />
+                  </div>
+                  <div className="sale-field">
+                    <span className="sale-field-label">Disc (₹)</span>
+                    <input aria-label="Discount" type="number" step="0.01" min="0" placeholder="0" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: e.target.value } : x))} />
+                  </div>
+                  <div className="sale-line-footer">
+                    <strong className="po-line-total">{currency.format(rowTotal)}</strong>
+                    <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+                  </div>
                 </div>
-              )}
-              Grand Total: {currency.format(grandTotal)}
+              )
+            })}
+            <div className="po-total-bar">
+              <span>
+                {session.gstEnabled && estimatedTax > 0
+                  ? `Grand total (incl. GST ${currency.format(estimatedTax)})`
+                  : 'Grand total'}
+              </span>
+              <strong>{currency.format(grandTotal)}</strong>
             </div>
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Complete sale'}</button>
@@ -411,6 +483,13 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
             </div>
           </form>
         </div>
+      )}
+
+      {showQrScanner && (
+        <QrScannerModal
+          onDetected={(code) => applyScannedCode(code)}
+          onClose={() => setShowQrScanner(false)}
+        />
       )}
 
       {selectedSale && (
@@ -590,7 +669,7 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
   const [showCreate, setShowCreate] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [deliveryCharge, setDeliveryCharge] = useState('0')
-  const [lines, setLines] = useState<{ productBatchId: number; quantity: number; unitPrice: number; discount: number }[]>([])
+  const [lines, setLines] = useState<{ productBatchId: string; quantity: string; unitPrice: string; discount: string }[]>([])
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -614,15 +693,26 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
   }, [])
 
   function openNew() {
-    const first = batches[0]
     setCustomerName(''); setDeliveryCharge('0')
-    setLines(first ? [{ productBatchId: first.id, quantity: 1, unitPrice: first.unitPrice, discount: 0 }] : [])
+    setLines([{ productBatchId: '', quantity: '', unitPrice: '', discount: '' }])
     setShowCreate(true); setError(null); setNotice(null)
   }
 
   async function createEstimation(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
+    const parsedItems = lines
+      .filter((l) => l.productBatchId && Number(l.quantity) > 0)
+      .map((l) => ({
+        productBatchId: Number(l.productBatchId),
+        quantity: Number(l.quantity),
+        unitPrice: Number(l.unitPrice) || 0,
+        discount: Number(l.discount) || 0,
+      }))
+    if (parsedItems.length === 0 || parsedItems.length !== lines.length) {
+      setError('Select a product and enter a valid quantity for every item.')
+      return
+    }
     setSaving(true); setError(null); setNotice(null)
     try {
       await apiRequest('/api/admin/sale-estimations', {
@@ -632,7 +722,7 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
           estimateDate: new Date().toISOString(),
           deliveryCharge: Number(deliveryCharge) || 0,
           roundOffAmount: 0,
-          items: lines,
+          items: parsedItems,
         }),
       }, csrfToken)
       setNotice('Estimation created.'); setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
@@ -724,24 +814,40 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
               <label>Delivery charge (₹)<input type="number" step="0.01" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} /></label>
             </div>
             <div className="attribute-editor-heading">
-              <strong>Items</strong>
-              <button className="text-button" type="button" onClick={() => { const b = batches[0]; if (b) setLines((c) => [...c, { productBatchId: b.id, quantity: 1, unitPrice: b.unitPrice, discount: 0 }]) }}>+ Add item</button>
+              <strong>Line items ({lines.length})</strong>
+              <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productBatchId: '', quantity: '', unitPrice: '', discount: '' }])}>+ Add item</button>
             </div>
-            {lines.map((line, idx) => (
-              <div key={idx} className="line-item-row" style={{ gridTemplateColumns: '2fr 70px 90px 80px auto' }}>
-                <select value={line.productBatchId} onChange={(e) => {
-                  const id = Number(e.target.value)
-                  const b = batches.find((x) => x.id === id)
-                  setLines((c) => c.map((x, i) => i === idx ? { ...x, productBatchId: id, unitPrice: b?.unitPrice ?? x.unitPrice } : x))
-                }}>
-                  {batches.map((b) => <option key={b.id} value={b.id}>{b.productItemName} ({b.batchNumber})</option>)}
-                </select>
-                <input type="number" min="1" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
-                <input type="number" step="0.01" value={line.unitPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, unitPrice: Number(e.target.value) } : x))} />
-                <input type="number" step="0.01" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: Number(e.target.value) } : x))} />
-                <button className="text-button danger-text" type="button" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+            {lines.length > 0 && (
+              <div className="po-line-header">
+                <span>Product</span>
+                <span>Qty</span>
+                <span>Unit price (₹)</span>
+                <span>Discount (₹)</span>
+                <span>Line total</span>
+                <span />
               </div>
-            ))}
+            )}
+            {lines.map((line, idx) => {
+              const rowTotal = Math.max(0, (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0) - (Number(line.discount) || 0))
+              return (
+                <div key={idx} className="po-line-row">
+                  <ProductBatchAutocomplete
+                    batches={batches}
+                    value={line.productBatchId}
+                    onSelect={(b) => {
+                      setLines((c) => c.map((x, i) => i === idx
+                        ? { ...x, productBatchId: b ? String(b.id) : '', unitPrice: b ? String(b.unitPrice) : '' }
+                        : x))
+                    }}
+                  />
+                  <input required aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                  <input required aria-label="Unit price" type="number" step="0.01" min="0" placeholder="Price" value={line.unitPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, unitPrice: e.target.value } : x))} />
+                  <input aria-label="Discount" type="number" step="0.01" min="0" placeholder="0" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: e.target.value } : x))} />
+                  <strong className="po-line-total">{currency.format(rowTotal)}</strong>
+                  <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+                </div>
+              )
+            })}
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Create estimation'}</button>
               <button className="secondary-button" type="button" onClick={() => setShowCreate(false)}>Cancel</button>

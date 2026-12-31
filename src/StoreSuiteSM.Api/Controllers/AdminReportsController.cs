@@ -19,47 +19,56 @@ public sealed class AdminReportsController(
     [HttpGet("stock")]
     public async Task<ActionResult<IReadOnlyList<StockReportItemDto>>> GetStock(int? categoryId = null)
     {
-        if (!await HasAccessAsync()) return Forbid();
+        if (!await HasReportAccessAsync(AppModule.ReportStock)) return Forbid();
         return Ok(await reportService.GetStockReportAsync(categoryId));
     }
 
     [HttpGet("sales")]
     public async Task<ActionResult<IReadOnlyList<SalesReportItemDto>>> GetSales(DateTime? fromDate = null, DateTime? toDate = null)
     {
-        if (!await HasAccessAsync()) return Forbid();
+        if (!await HasReportAccessAsync(AppModule.ReportSales)) return Forbid();
         return Ok(await reportService.GetSalesReportAsync(BuildFilter(fromDate, toDate)));
     }
 
     [HttpGet("purchases")]
     public async Task<ActionResult<IReadOnlyList<PurchaseReportItemDto>>> GetPurchases(DateTime? fromDate = null, DateTime? toDate = null)
     {
-        if (!await HasAccessAsync()) return Forbid();
+        if (!await HasReportAccessAsync(AppModule.ReportPurchases)) return Forbid();
         return Ok(await reportService.GetPurchaseReportAsync(BuildFilter(fromDate, toDate)));
     }
 
     [HttpGet("profit-loss")]
     public async Task<ActionResult<IReadOnlyList<ProfitLossReportItemDto>>> GetProfitLoss(DateTime? fromDate = null, DateTime? toDate = null)
     {
-        if (!await HasAccessAsync() || BuiltInRoles.IsStaffOnly(User)) return Forbid();
+        if (!await HasReportAccessAsync(AppModule.ReportProfitLoss) || BuiltInRoles.IsStaffOnly(User)) return Forbid();
         return Ok(await reportService.GetProfitLossReportAsync(BuildFilter(fromDate, toDate)));
     }
 
     [HttpGet("gst")]
     public async Task<ActionResult<IReadOnlyList<GstReportRow>>> GetGst(DateTime? fromDate = null, DateTime? toDate = null)
     {
-        if (!await HasAccessAsync()) return Forbid();
+        if (!await HasReportAccessAsync(AppModule.ReportGst)) return Forbid();
         return Ok(await BuildGstRowsAsync(fromDate, toDate));
     }
 
     [HttpGet("export")]
     public async Task<IActionResult> ExportExcel(string tab = "sales", DateTime? fromDate = null, DateTime? toDate = null)
     {
-        if (!await HasAccessAsync()) return Forbid();
+        var normalizedTab = tab.Trim().ToLowerInvariant();
+        var requiredModule = normalizedTab switch
+        {
+            "stock" => AppModule.ReportStock,
+            "purchases" => AppModule.ReportPurchases,
+            "profit-loss" => AppModule.ReportProfitLoss,
+            "gst" => AppModule.ReportGst,
+            _ => AppModule.ReportSales
+        };
+        if (!await HasReportAccessAsync(requiredModule)) return Forbid();
         var filter = BuildFilter(fromDate, toDate);
         byte[] bytes;
         string name;
 
-        switch (tab.Trim().ToLowerInvariant())
+        switch (normalizedTab)
         {
             case "stock":
                 bytes = excelExport.Export(await reportService.GetStockReportAsync(null), "Stock");
@@ -124,7 +133,7 @@ public sealed class AdminReportsController(
     [HttpGet("cash-flow")]
     public async Task<ActionResult<CashFlowReportDto>> GetCashFlow(DateTime? fromDate = null, DateTime? toDate = null)
     {
-        if (!await HasAccessAsync()) return Forbid();
+        if (!await HasReportAccessAsync(AppModule.ReportCashFlow)) return Forbid();
         return Ok(await reportService.GetCashFlowReportAsync(BuildFilter(fromDate, toDate)));
     }
 
@@ -156,4 +165,7 @@ public sealed class AdminReportsController(
     };
 
     private Task<bool> HasAccessAsync() => rolePermissionService.HasAccessAsync(User, AppModule.Reports);
+
+    private Task<bool> HasReportAccessAsync(string reportModuleKey) =>
+        rolePermissionService.HasAccessAsync(User, reportModuleKey);
 }

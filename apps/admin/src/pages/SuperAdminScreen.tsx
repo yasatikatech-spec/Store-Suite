@@ -37,6 +37,8 @@ type ModuleOption = {
 }
 
 const ONLINE_STORE_SUBMODULES = new Set(['Banners', 'Reviews', 'Combos', 'FeedbackPhotos', 'StockAlerts', 'Coupons'])
+const REPORT_SUBMODULES = ['ReportStock', 'ReportSales', 'ReportPurchases', 'ReportProfitLoss', 'ReportCashFlow', 'ReportGst']
+const REPORT_SUBMODULE_SET = new Set(REPORT_SUBMODULES)
 
 export function SuperAdminScreen({
   onNavigate,
@@ -532,12 +534,25 @@ export function SuperAdminScreen({
                                 ? Array.from(new Set([...curr, 'OnlineStore']))
                                 : curr.filter((k) => k !== 'OnlineStore' && !ONLINE_STORE_SUBMODULES.has(k))
                             }
-                            if (isChecked) {
-                              return ONLINE_STORE_SUBMODULES.has(mod.key)
-                                ? Array.from(new Set([...curr, 'OnlineStore', mod.key]))
-                                : [...curr, mod.key]
+                            if (mod.key === 'Reports') {
+                              return isChecked
+                                ? Array.from(new Set([...curr, 'Reports', ...REPORT_SUBMODULES]))
+                                : curr.filter((k) => k !== 'Reports' && !REPORT_SUBMODULE_SET.has(k))
                             }
-                            return curr.filter((k) => k !== mod.key)
+                            if (isChecked) {
+                              if (ONLINE_STORE_SUBMODULES.has(mod.key)) {
+                                return Array.from(new Set([...curr, 'OnlineStore', mod.key]))
+                              }
+                              if (REPORT_SUBMODULE_SET.has(mod.key)) {
+                                return Array.from(new Set([...curr, 'Reports', mod.key]))
+                              }
+                              return [...curr, mod.key]
+                            }
+                            const next = curr.filter((k) => k !== mod.key)
+                            if (REPORT_SUBMODULE_SET.has(mod.key) && !next.some((k) => REPORT_SUBMODULE_SET.has(k))) {
+                              return next.filter((k) => k !== 'Reports')
+                            }
+                            return next
                           })
                         }}
                       />

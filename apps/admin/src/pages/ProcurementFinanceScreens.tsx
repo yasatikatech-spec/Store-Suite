@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
+import { ProductAutocomplete } from '../components/ProductBatchAutocomplete'
 import { isStaffOnly, type ScreenProps } from '../types'
 
 type PurchaseOrderLine = {
@@ -78,7 +79,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
   const [showCreate, setShowCreate] = useState(false)
   const [supplierName, setSupplierName] = useState('')
-  const [lines, setLines] = useState<{ productItemId: number; quantity: number; costPrice: number; sellingPrice: number }[]>([])
+  const [lines, setLines] = useState<{ productItemId: string; quantity: string; costPrice: string; sellingPrice: string }[]>([])
   const [saving, setSaving] = useState(false)
   const [returningPo, setReturningPo] = useState<PurchaseOrder | null>(null)
   const [poReturnQtys, setPoReturnQtys] = useState<Record<number, number>>({})
@@ -108,15 +109,28 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   }, [])
 
   function openNew() {
-    const first = products[0]
     setSupplierName('')
-    setLines(first ? [{ productItemId: first.id, quantity: 10, costPrice: 100, sellingPrice: 200 }] : [])
+    setLines([{ productItemId: '', quantity: '', costPrice: '', sellingPrice: '' }])
     setShowCreate(true); setError(null); setNotice(null)
   }
 
   async function createPo(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
+    const parsedItems = lines
+      .filter((l) => l.productItemId && Number(l.quantity) > 0)
+      .map((l) => ({
+        productItemId: Number(l.productItemId),
+        quantity: Number(l.quantity),
+        costPrice: Number(l.costPrice) || 0,
+        sellingPrice: Number(l.sellingPrice) || 0,
+        deliveryCharge: 0,
+        otherCharge: 0,
+      }))
+    if (parsedItems.length === 0 || parsedItems.length !== lines.length) {
+      setError('Select a product and enter a valid quantity for every line item.')
+      return
+    }
     setSaving(true); setError(null); setNotice(null)
     try {
       await apiRequest('/api/admin/purchase-orders', {
@@ -124,7 +138,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
         body: JSON.stringify({
           supplierName,
           orderDate: new Date().toISOString(),
-          items: lines.map((l) => ({ ...l, deliveryCharge: 0, otherCharge: 0 })),
+          items: parsedItems,
         }),
       }, csrfToken)
       setNotice('Purchase order created.'); setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
@@ -283,8 +297,11 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
             <label>Supplier name<input required placeholder="e.g. Broadway Distributors" value={supplierName} onChange={(e) => setSupplierName(e.target.value)} /></label>
             <div className="attribute-editor-heading">
               <strong>Line items ({lines.length})</strong>
-              <button className="secondary-button" type="button" onClick={() => { const p = products[0]; if (p) setLines((c) => [...c, { productItemId: p.id, quantity: 10, costPrice: 100, sellingPrice: 200 }]) }}>+ Add item</button>
+              <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productItemId: '', quantity: '', costPrice: '', sellingPrice: '' }])}>+ Add item</button>
             </div>
+            {products.length === 0 && (
+              <p className="notice">No products found yet. Add a product in Products first.</p>
+            )}
             {lines.length > 0 && (
               <div className="po-line-header">
                 <span>Product</span>
@@ -297,12 +314,14 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
             )}
             {lines.map((line, idx) => (
               <div key={idx} className="po-line-row">
-                <select aria-label="Product" value={line.productItemId} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: Number(e.target.value) } : x))}>
-                  {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
-                </select>
-                <input aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
-                <input aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: Number(e.target.value) } : x))} />
-                <input aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: Number(e.target.value) } : x))} />
+                <ProductAutocomplete
+                  products={products}
+                  value={line.productItemId}
+                  onSelect={(p) => setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? String(p.id) : '' } : x))}
+                />
+                <input required aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
+                <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
                 <strong className="po-line-total">{currency.format((Number(line.quantity) || 0) * (Number(line.costPrice) || 0))}</strong>
                 <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
               </div>
@@ -593,15 +612,30 @@ type ReportTab = 'stock' | 'sales' | 'purchases' | 'profit-loss' | 'cash-flow' |
 
 export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
   const staffOnly = isStaffOnly(session)
-  const [tab, setTab] = useState<ReportTab>('stock')
+  const hasReportSub = (key: string) => {
+    const mods = session.modules
+    const hasGranular = mods.some((m) => m.startsWith('Report') && m !== 'Reports')
+    return !hasGranular || mods.includes(key)
+  }
+  const availableTabs: [ReportTab, string][] = [
+    ...(hasReportSub('ReportStock') ? [['stock', 'Stock'] as [ReportTab, string]] : []),
+    ...(hasReportSub('ReportSales') ? [['sales', 'Sales'] as [ReportTab, string]] : []),
+    ...(hasReportSub('ReportPurchases') ? [['purchases', 'Purchases'] as [ReportTab, string]] : []),
+    ...(!staffOnly && hasReportSub('ReportProfitLoss') ? [['profit-loss', 'Profit & Loss'] as [ReportTab, string]] : []),
+    ...(hasReportSub('ReportCashFlow') ? [['cash-flow', 'Cash Flow'] as [ReportTab, string]] : []),
+    ...(session.gstEnabled && hasReportSub('ReportGst') ? [['gst', 'GST'] as [ReportTab, string]] : []),
+  ]
+  const [selectedTab, setTab] = useState<ReportTab>(() => availableTabs[0]?.[0] ?? 'stock')
+  const tab = availableTabs.some(([k]) => k === selectedTab) ? selectedTab : (availableTabs[0]?.[0] ?? 'stock')
   const [fromDate, setFromDate] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10))
   const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [rows, setRows] = useState<Record<string, unknown>[]>([])
   const [cashFlow, setCashFlow] = useState<Record<string, unknown> | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(availableTabs.length > 0)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (availableTabs.length === 0) return
     const controller = new AbortController()
     const query = tab === 'stock' ? '' : `?fromDate=${fromDate}&toDate=${toDate}`
     apiRequest<unknown>(`/api/admin/reports/${tab}${query}`, { signal: controller.signal })
@@ -620,7 +654,7 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [tab, fromDate, toDate])
+  }, [tab, fromDate, toDate, availableTabs.length])
 
   const columns = rows.length > 0 ? Object.keys(rows[0]) : []
   const exportQuery = new URLSearchParams({ tab, ...(tab !== 'stock' ? { fromDate, toDate } : {}) }).toString()
@@ -634,28 +668,27 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
       onSignOut={onSignOut}
       onNavigate={onNavigate}
       actions={
-        <div className="row-actions">
-          {tab !== 'cash-flow' && (
-            <a className="secondary-button" style={{ display: 'inline-flex', alignItems: 'center' }} href={`/api/admin/reports/export?${exportQuery}`} download>Export Excel</a>
-          )}
-          <button className="secondary-button" type="button" onClick={() => window.print()}>Print / Save PDF</button>
-        </div>
+        availableTabs.length > 0 ? (
+          <div className="row-actions">
+            {tab !== 'cash-flow' && (
+              <a className="secondary-button" style={{ display: 'inline-flex', alignItems: 'center' }} href={`/api/admin/reports/export?${exportQuery}`} download>Export Excel</a>
+            )}
+            <button className="secondary-button" type="button" onClick={() => window.print()}>Print / Save PDF</button>
+          </div>
+        ) : undefined
       }
     >
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       <section className="panel admin-panel">
-        <div className="tab-bar">
-          {([
-            ['stock', 'Stock'],
-            ['sales', 'Sales'],
-            ['purchases', 'Purchases'],
-            ...(!staffOnly ? [['profit-loss', 'Profit & Loss'] as [ReportTab, string]] : []),
-            ['cash-flow', 'Cash Flow'],
-            ...(session.gstEnabled ? [['gst', 'GST'] as [ReportTab, string]] : []),
-          ] as [ReportTab, string][]).map(([key, label]) => (
-            <button key={key} type="button" className={`tab-btn${tab === key ? ' active' : ''}`} onClick={() => { setTab(key); setLoading(true); setError(null) }}>{label}</button>
-          ))}
-        </div>
+        {availableTabs.length === 0 ? (
+          <p className="empty-state">No reports are enabled on your current subscription plan.</p>
+        ) : (
+          <>
+            <div className="tab-bar">
+              {availableTabs.map(([key, label]) => (
+                <button key={key} type="button" className={`tab-btn${tab === key ? ' active' : ''}`} onClick={() => { setTab(key); setLoading(true); setError(null) }}>{label}</button>
+              ))}
+            </div>
         {tab !== 'stock' && (
           <div className="admin-toolbar">
             <div className="admin-filters">
@@ -689,6 +722,8 @@ export function ReportsScreen({ session, onSignOut, onNavigate }: ScreenProps) {
               </tbody>
             </table>
           </div>
+        )}
+          </>
         )}
       </section>
     </AdminModuleShell>

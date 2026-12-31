@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
+import { ProductAutocomplete, ProductBatchAutocomplete } from '../components/ProductBatchAutocomplete'
 import { isStaffOnly, type ScreenProps } from '../types'
 
 type ProductImage = { url: string; description?: string | null }
@@ -315,7 +316,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                       </td>
                       <td className="row-actions">
                         <button className="text-button" type="button" onClick={() => openEdit(p)}>Edit</button>
-                        <button className="text-button" type="button" onClick={() => void toggleOutOfStock(p)}>{p.isMarkedOutOfStock ? 'Unflag OOS' : 'Mark OOS'}</button>
+                        <button className="text-button" type="button" onClick={() => void toggleOutOfStock(p)}>{p.isMarkedOutOfStock ? 'Mark In Stock' : 'Mark Out of Stock'}</button>
                         <button className="text-button danger-text" type="button" onClick={() => void deleteProduct(p)}>Delete</button>
                       </td>
                     </tr>
@@ -410,7 +411,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                   <label className="admin-check-label"><input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} /> Bestseller</label>
                 </>
               )}
-              <label className="admin-check-label"><input type="checkbox" checked={isMarkedOutOfStock} onChange={(e) => setIsMarkedOutOfStock(e.target.checked)} /> Mark OOS</label>
+              <label className="admin-check-label"><input type="checkbox" checked={isMarkedOutOfStock} onChange={(e) => setIsMarkedOutOfStock(e.target.checked)} /> Mark Out of Stock</label>
             </div>
 
             {existingImages.length > 0 && (
@@ -572,6 +573,10 @@ export function StockCorrectionsScreen({ csrfToken, session, onSignOut, onNaviga
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
+    if (!batchId) {
+      setError('Select a product batch.')
+      return
+    }
     setSaving(true); setError(null); setNotice(null)
     const magnitude = Math.abs(Number(qty))
     const delta = direction === 'decrease' ? -magnitude : magnitude
@@ -615,10 +620,12 @@ export function StockCorrectionsScreen({ csrfToken, session, onSignOut, onNaviga
         <form className="panel admin-panel admin-form" onSubmit={(e) => void submit(e)}>
           <div className="panel-heading"><div><span className="eyebrow">ADJUST STOCK</span><h2>Record correction</h2></div></div>
           <label>Batch
-            <select required value={batchId} onChange={(e) => setBatchId(e.target.value)}>
-              <option value="">Select batch</option>
-              {batches.map((b) => <option key={b.id} value={b.id}>{b.productItemName} — {b.batchNumber} (Rem: {b.quantityRemaining})</option>)}
-            </select>
+            <ProductBatchAutocomplete
+              batches={batches}
+              value={batchId}
+              onSelect={(b) => setBatchId(b ? String(b.id) : '')}
+              placeholder="Search batch by product, SKU, or batch…"
+            />
           </label>
           <div className="admin-form-grid">
             <label>Direction<select value={direction} onChange={(e) => setDirection(e.target.value === 'increase' ? 'increase' : 'decrease')}><option value="decrease">Decrease (-)</option><option value="increase">Increase (+)</option></select></label>
@@ -755,9 +762,11 @@ export function CombosScreen({ csrfToken, session, onSignOut, onNavigate }: Scre
           </div>
           {items.map((item, idx) => (
             <div key={idx} className="line-item-row" style={{ gridTemplateColumns: '2fr 80px auto' }}>
-              <select value={item.productItemId} onChange={(e) => setItems((c) => c.map((x, i) => i === idx ? { ...x, productItemId: Number(e.target.value) } : x))}>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
-              </select>
+              <ProductAutocomplete
+                products={products}
+                value={item.productItemId ? String(item.productItemId) : ''}
+                onSelect={(p) => setItems((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? p.id : 0 } : x))}
+              />
               <input type="number" min="1" value={item.quantity} onChange={(e) => setItems((c) => c.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} />
               <button className="text-button danger-text" type="button" onClick={() => setItems((c) => c.filter((_, i) => i !== idx))}>✕</button>
             </div>

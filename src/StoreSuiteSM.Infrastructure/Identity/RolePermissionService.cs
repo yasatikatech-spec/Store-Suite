@@ -35,10 +35,26 @@ public class RolePermissionService : IRolePermissionService
             return false;
         }
 
-        if (_tenantContext.CurrentTenant?.AllowedModules is { Count: > 0 } allowedModules
-            && !allowedModules.Contains(moduleKey, StringComparer.OrdinalIgnoreCase))
+        var isReportSub = AppModule.IsReportSubmodule(moduleKey);
+        if (_tenantContext.CurrentTenant?.AllowedModules is { Count: > 0 } allowedModules)
         {
-            return false;
+            if (isReportSub)
+            {
+                if (!allowedModules.Contains(AppModule.Reports, StringComparer.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                var hasGranularReportConfig = allowedModules.Any(AppModule.IsReportSubmodule);
+                if (hasGranularReportConfig && !allowedModules.Contains(moduleKey, StringComparer.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+            else if (!allowedModules.Contains(moduleKey, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
         }
 
         var roleName = user.FindFirst(ClaimTypes.Role)?.Value;
@@ -53,8 +69,9 @@ public class RolePermissionService : IRolePermissionService
             return false;
         }
 
+        var permissionKey = isReportSub ? AppModule.Reports : moduleKey;
         return await _context.RolePermissions
-            .AnyAsync(p => p.RoleId == role.Id && p.ModuleKey == moduleKey && p.IsEnabled);
+            .AnyAsync(p => p.RoleId == role.Id && p.ModuleKey == permissionKey && p.IsEnabled);
     }
 
     public async Task<IReadOnlyList<RoleDto>> GetAllRolesAsync()
