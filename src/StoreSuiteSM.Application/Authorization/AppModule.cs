@@ -30,6 +30,7 @@ public static class AppModule
     public const string Coupons = "Coupons";
     public const string StockCorrections = "StockCorrections";
     public const string BankTransactions = "BankTransactions";
+    public const string Gst = "Gst";
 
     public static readonly IReadOnlyList<(string Key, string DisplayName)> All = new List<(string, string)>
     {
@@ -45,6 +46,7 @@ public static class AppModule
         (Expenses, "Expenses"),
         (BankTransactions, "Bank Transactions"),
         (Reports, "Reports"),
+        (Gst, "GST & Tax Invoices"),
         (ReportStock, "Report: Stock"),
         (ReportSales, "Report: Sales"),
         (ReportPurchases, "Report: Purchases"),

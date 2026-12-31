@@ -22,4 +22,6 @@ public class PurchaseOrder : BaseEntity
     public ICollection<PurchaseReturn> Returns { get; set; } = new List<PurchaseReturn>();
 
     public decimal TotalAmount => Items.Sum(i => i.LineTotal);
+    public decimal TotalTaxAmount => Items.Sum(i => i.TaxAmount);
+    public decimal GrandTotal => TotalAmount + TotalTaxAmount;
 }

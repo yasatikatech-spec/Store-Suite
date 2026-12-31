@@ -63,6 +63,18 @@ public sealed class AdminSalesController(
         return Ok(result.Data);
     }
 
+    [HttpPut("{id:int}")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<SaleDto>> Update(int id, SaleDto dto)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        dto.Id = id;
+        var result = await saleService.UpdateAsync(id, dto);
+        if (!result.Succeeded) return Problem(statusCode: 400, title: "Update sale failed", detail: result.Error);
+        if (BuiltInRoles.IsStaffOnly(User) && result.Data is not null) RedactSaleCosts(result.Data);
+        return Ok(result.Data);
+    }
+
     [HttpPut("{id:int}/payment")]
     [ServiceFilter(typeof(ApiAntiforgeryFilter))]
     public async Task<ActionResult<SaleDto>> UpdatePayment(int id, UpdateSalePaymentRequest request)

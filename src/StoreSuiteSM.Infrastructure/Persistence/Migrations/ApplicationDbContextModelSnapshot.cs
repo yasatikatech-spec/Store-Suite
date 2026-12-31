@@ -1236,6 +1236,9 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("DeliveryCharge")
                         .HasColumnType("numeric");
 
+                    b.Property<decimal>("GstRate")
+                        .HasColumnType("numeric");
+
                     b.Property<decimal?>("OtherCharge")
                         .HasColumnType("numeric");
 
@@ -1249,6 +1252,9 @@ namespace StoreSuiteSM.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric");
 
                     b.Property<decimal?>("SellingPrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("TaxAmount")
                         .HasColumnType("numeric");
 
                     b.Property<decimal>("UnitCost")

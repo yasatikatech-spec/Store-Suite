@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
-import { ProductAutocomplete } from '../components/ProductBatchAutocomplete'
+import { ProductAutocomplete, SupplierAutocomplete } from '../components/ProductBatchAutocomplete'
 import { isStaffOnly, type ScreenProps } from '../types'
 
 type PurchaseOrderLine = {
@@ -10,20 +10,29 @@ type PurchaseOrderLine = {
   productItemName: string
   productItemSku: string
   quantity: number
-  costPrice: number
-  sellingPrice: number
-  deliveryCharge: number
-  otherCharge: number
+  unitCost?: number
+  costPrice?: number
+  gstRate?: number
+  taxAmount?: number
+  sellingPrice?: number | null
+  deliveryCharge?: number | null
+  otherCharge?: number | null
 }
 
 type PurchaseOrder = {
   id: number
   orderNumber: string
+  purchaseInvoiceNumber?: string | null
   supplierName: string
   orderDate: string
   status: string
-  supplierPaymentStatus: string
+  paymentStatus?: string
+  supplierPaymentStatus?: string
+  paymentMethod?: string
+  balanceAmount?: number | null
   totalAmount: number
+  totalTaxAmount?: number
+  grandTotal?: number
   items: PurchaseOrderLine[]
 }
 
@@ -67,8 +76,14 @@ type BankSummary = {
 }
 
 export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
+  const gstEnabled = Boolean(session.gstEnabled || session.modules.includes('Gst'))
   const [data, setData] = useState<PagedPOs | null>(null)
-  const [products, setProducts] = useState<{ id: number; name: string; sku: string }[]>([])
+  const [products, setProducts] = useState<{ id: number; name: string; sku: string; gstRate?: number }[]>([])
+  const [suppliers, setSuppliers] = useState<string[]>([])
+  const [productLookups, setProductLookups] = useState<{
+    categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
+    productTypes: { id: number; name: string }[]
+  } | null>(null)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
@@ -78,10 +93,28 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   const [refreshKey, setRefreshKey] = useState(0)
 
   const [showCreate, setShowCreate] = useState(false)
+  const [editingPoId, setEditingPoId] = useState<number | null>(null)
+  const [editingPoOrderNumber, setEditingPoOrderNumber] = useState('')
   const [supplierName, setSupplierName] = useState('')
-  const [lines, setLines] = useState<{ productItemId: string; quantity: string; costPrice: string; sellingPrice: string }[]>([])
+  const [purchaseInvoiceNumber, setPurchaseInvoiceNumber] = useState('')
+  const [orderDate, setOrderDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [paymentStatus, setPaymentStatus] = useState('Unpaid')
+  const [paymentMethod, setPaymentMethod] = useState('Cash')
+  const [paidAmount, setPaidAmount] = useState('0')
+  const [lines, setLines] = useState<{ id?: number; productItemId: string; quantity: string; costPrice: string; sellingPrice: string; gstRate: string }[]>([])
   const [saving, setSaving] = useState(false)
+
+  // Quick add new product inside PO modal
+  const [showNewProduct, setShowNewProduct] = useState(false)
+  const [newProdSku, setNewProdSku] = useState('')
+  const [newProdBarcode, setNewProdBarcode] = useState('')
+  const [newProdName, setNewProdName] = useState('')
+  const [newProdTypeId, setNewProdTypeId] = useState('')
+  const [newProdCategoryId, setNewProdCategoryId] = useState('')
+  const [newProdReorder, setNewProdReorder] = useState('5')
+  const [savingProduct, setSavingProduct] = useState(false)
   const [returningPo, setReturningPo] = useState<PurchaseOrder | null>(null)
+  const [viewingPo, setViewingPo] = useState<PurchaseOrder | null>(null)
   const [poReturnQtys, setPoReturnQtys] = useState<Record<number, number>>({})
   const [poReturnReason, setPoReturnReason] = useState('')
   const [returningPoSaving, setReturningPoSaving] = useState(false)
@@ -102,27 +135,113 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
   useEffect(() => {
     const controller = new AbortController()
-    apiRequest<{ products: { id: number; name: string; sku: string }[] }>('/api/admin/purchase-orders/lookups', { signal: controller.signal })
-      .then((res) => setProducts(res.products))
+    apiRequest<{ products: { id: number; name: string; sku: string }[]; suppliers?: string[] }>('/api/admin/purchase-orders/lookups', { signal: controller.signal })
+      .then((res) => {
+        setProducts(res.products)
+        setSuppliers(res.suppliers ?? [])
+      })
       .catch(() => {})
     return () => controller.abort()
-  }, [])
+  }, [refreshKey])
 
   function openNew() {
+    setEditingPoId(null)
+    setEditingPoOrderNumber('')
     setSupplierName('')
-    setLines([{ productItemId: '', quantity: '', costPrice: '', sellingPrice: '' }])
+    setPurchaseInvoiceNumber('')
+    setOrderDate(new Date().toISOString().slice(0, 10))
+    setPaymentStatus('Unpaid')
+    setPaymentMethod('Cash')
+    setPaidAmount('0')
+    setLines([{ productItemId: '', quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }])
     setShowCreate(true); setError(null); setNotice(null)
   }
 
-  async function createPo(e: FormEvent) {
+  function openEditPo(po: PurchaseOrder) {
+    setEditingPoId(po.id)
+    setEditingPoOrderNumber(po.orderNumber)
+    setSupplierName(po.supplierName)
+    setPurchaseInvoiceNumber(po.purchaseInvoiceNumber ?? '')
+    setOrderDate(po.orderDate ? po.orderDate.slice(0, 10) : new Date().toISOString().slice(0, 10))
+    const pStatus = po.paymentStatus ?? po.supplierPaymentStatus ?? 'Unpaid'
+    setPaymentStatus(pStatus)
+    setPaymentMethod(po.paymentMethod ?? 'Cash')
+    const paid = pStatus === 'Paid' ? po.totalAmount : Math.max(0, po.totalAmount - (po.balanceAmount ?? po.totalAmount))
+    setPaidAmount(String(paid))
+    setLines(po.items.map((it) => ({
+      id: it.id,
+      productItemId: String(it.productItemId),
+      quantity: String(it.quantity),
+      costPrice: String(it.unitCost ?? it.costPrice ?? ''),
+      sellingPrice: it.sellingPrice != null ? String(it.sellingPrice) : '',
+      gstRate: String(it.gstRate ?? 0),
+    })))
+    setShowCreate(true); setError(null); setNotice(null)
+  }
+
+  async function openNewProductModal() {
+    setNewProdSku(''); setNewProdBarcode(''); setNewProdName(''); setNewProdTypeId(''); setNewProdCategoryId(''); setNewProdReorder('5')
+    setShowNewProduct(true)
+    if (!productLookups) {
+      try {
+        const res = await apiRequest<{
+          categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
+          productTypes: { id: number; name: string }[]
+        }>('/api/admin/products/lookups')
+        setProductLookups(res)
+      } catch {
+        setError('Unable to load categories and product types for new product.')
+      }
+    }
+  }
+
+  async function createQuickProduct(e: FormEvent) {
     e.preventDefault()
     if (!csrfToken) return
+    setSavingProduct(true); setError(null)
+    try {
+      const body = new FormData()
+      body.set('Sku', newProdSku.trim())
+      if (newProdBarcode.trim()) body.set('Barcode', newProdBarcode.trim())
+      body.set('Name', newProdName.trim())
+      body.set('CategoryId', newProdCategoryId)
+      body.set('ProductTypeId', newProdTypeId)
+      body.set('ReorderLevel', newProdReorder || '5')
+      body.set('GstRate', '0')
+      body.set('IsActive', 'true')
+      body.set('IsPublishedOnline', 'true')
+      body.set('ExistingImagesJson', '[]')
+      const created = await apiRequest<{ id: number; name: string; sku: string }>('/api/admin/products', { method: 'POST', body }, csrfToken)
+      setProducts((curr) => [...curr, { id: created.id, name: created.name, sku: created.sku }])
+      setLines((curr) => {
+        const blankIdx = curr.findIndex((l) => !l.productItemId)
+        if (blankIdx >= 0) {
+          return curr.map((l, i) => i === blankIdx ? { ...l, productItemId: String(created.id) } : l)
+        }
+        return [...curr, { productItemId: String(created.id), quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }]
+      })
+      setShowNewProduct(false)
+      setNotice(`Product "${created.name}" created and selected.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create product.')
+    } finally { setSavingProduct(false) }
+  }
+
+  async function savePo(andReceive: boolean) {
+    if (!csrfToken) return
+    if (!supplierName.trim()) {
+      setError('Supplier name is required.')
+      return
+    }
     const parsedItems = lines
       .filter((l) => l.productItemId && Number(l.quantity) > 0)
       .map((l) => ({
+        id: l.id ?? 0,
         productItemId: Number(l.productItemId),
         quantity: Number(l.quantity),
+        unitCost: Number(l.costPrice) || 0,
         costPrice: Number(l.costPrice) || 0,
+        gstRate: gstEnabled ? (Number(l.gstRate) || 0) : 0,
         sellingPrice: Number(l.sellingPrice) || 0,
         deliveryCharge: 0,
         otherCharge: 0,
@@ -131,20 +250,57 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
       setError('Select a product and enter a valid quantity for every line item.')
       return
     }
+    const totalPo = parsedItems.reduce((sum, l) => sum + l.quantity * l.unitCost, 0)
+    const balanceAmount = paymentStatus === 'Paid'
+      ? 0
+      : paymentStatus === 'Partial'
+        ? Math.max(0, totalPo - (Number(paidAmount) || 0))
+        : totalPo
     setSaving(true); setError(null); setNotice(null)
     try {
-      await apiRequest('/api/admin/purchase-orders', {
-        method: 'POST',
-        body: JSON.stringify({
-          supplierName,
-          orderDate: new Date().toISOString(),
-          items: parsedItems,
-        }),
-      }, csrfToken)
-      setNotice('Purchase order created.'); setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
+      const saved = await apiRequest<PurchaseOrder>(
+        editingPoId === null ? '/api/admin/purchase-orders' : `/api/admin/purchase-orders/${editingPoId}`,
+        {
+          method: editingPoId === null ? 'POST' : 'PUT',
+          body: JSON.stringify({
+            id: editingPoId ?? 0,
+            orderNumber: editingPoId === null ? undefined : editingPoOrderNumber,
+            supplierName: supplierName.trim(),
+            purchaseInvoiceNumber: purchaseInvoiceNumber.trim() || null,
+            orderDate: new Date(orderDate).toISOString(),
+            paymentStatus,
+            paymentMethod,
+            balanceAmount,
+            items: parsedItems,
+          }),
+        },
+        csrfToken,
+      )
+      if (andReceive && saved?.id) {
+        await apiRequest(`/api/admin/purchase-orders/${saved.id}/receive`, {
+          method: 'POST',
+          body: JSON.stringify({
+            lineItems: (saved.items ?? []).map((it) => ({
+              purchaseOrderItemId: it.id,
+              sellingPrice: it.sellingPrice ?? 0,
+              deliveryCharge: it.deliveryCharge ?? 0,
+              otherCharge: it.otherCharge ?? 0,
+            })),
+          }),
+        }, csrfToken)
+        setNotice(`${saved.orderNumber} saved and received into stock.`)
+      } else {
+        setNotice(editingPoId === null ? 'Purchase order saved as draft.' : `${saved.orderNumber} draft updated.`)
+      }
+      setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create purchase order.')
+      setError(err instanceof Error ? err.message : 'Failed to save purchase order.')
     } finally { setSaving(false) }
+  }
+
+  function createPo(e: FormEvent) {
+    e.preventDefault()
+    void savePo(false)
   }
 
   function openPoReturn(po: PurchaseOrder) {
@@ -258,8 +414,12 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                       <td>{po.supplierName}</td>
                       <td><strong>{currency.format(po.totalAmount)}</strong></td>
                       <td><span className={`badge ${po.status === 'Received' ? 'success' : po.status === 'Cancelled' ? 'danger' : 'warn'}`}>{po.status}</span></td>
-                      <td><span className={`badge ${po.supplierPaymentStatus === 'Paid' ? 'success' : 'warn'}`}>{po.supplierPaymentStatus}</span></td>
+                      <td><span className={`badge ${(po.paymentStatus ?? po.supplierPaymentStatus) === 'Paid' ? 'success' : 'warn'}`}>{po.paymentStatus ?? po.supplierPaymentStatus ?? 'Unpaid'}</span></td>
                       <td className="row-actions">
+                        <button className="text-button" type="button" onClick={() => setViewingPo(po)}>View</button>
+                        {po.status !== 'Cancelled' && (
+                          <button className="text-button" type="button" onClick={() => openEditPo(po)}>Edit</button>
+                        )}
                         {(po.status === 'Draft' || po.status === 'Ordered') && (
                           <>
                             <button className="text-button" type="button" onClick={() => void receivePo(po)}>Receive</button>
@@ -291,50 +451,193 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <form className="modal-card admin-form" style={{ width: 'min(100%, 820px)' }} onSubmit={(e) => void createPo(e)}>
             <div className="panel-heading">
-              <div><span className="eyebrow">NEW PURCHASE ORDER</span><h2>Create purchase order</h2></div>
+              <div><span className="eyebrow">{editingPoId === null ? 'NEW PURCHASE ORDER' : `EDIT PO · ${editingPoOrderNumber}`}</span><h2>{editingPoId === null ? 'Create purchase order' : 'Edit purchase order'}</h2></div>
               <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
             </div>
-            <label>Supplier name<input required placeholder="e.g. Broadway Distributors" value={supplierName} onChange={(e) => setSupplierName(e.target.value)} /></label>
+            <div className="admin-form-grid">
+              <label>Supplier name
+                <SupplierAutocomplete
+                  suppliers={suppliers}
+                  value={supplierName}
+                  onChange={setSupplierName}
+                />
+              </label>
+              <label>Invoice no (optional)<input placeholder="e.g. SUP-INV-104" value={purchaseInvoiceNumber} onChange={(e) => setPurchaseInvoiceNumber(e.target.value)} /></label>
+              <label>Order date<input required type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} /></label>
+              <label>Payment status
+                <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+                  <option value="Unpaid">Unpaid</option>
+                  <option value="Partial">Partial</option>
+                  <option value="Paid">Paid</option>
+                </select>
+              </label>
+              <label>Payment method
+                <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                  <option value="Cash">Cash</option>
+                  <option value="Upi">UPI</option>
+                  <option value="BankTransfer">Bank transfer</option>
+                  <option value="Cheque">Cheque</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              {paymentStatus === 'Partial' && (
+                <label>Paid amount (₹)<input type="number" min="0" step="0.01" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} /></label>
+              )}
+            </div>
             <div className="attribute-editor-heading">
               <strong>Line items ({lines.length})</strong>
-              <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productItemId: '', quantity: '', costPrice: '', sellingPrice: '' }])}>+ Add item</button>
+              <div className="row-actions">
+                <button className="secondary-button" type="button" onClick={() => void openNewProductModal()}>+ New product</button>
+                <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productItemId: '', quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }])}>+ Add item</button>
+              </div>
             </div>
             {products.length === 0 && (
-              <p className="notice">No products found yet. Add a product in Products first.</p>
+              <p className="notice">No products found yet. Click + New product to create one.</p>
             )}
             {lines.length > 0 && (
-              <div className="po-line-header">
+              <div className={`po-line-header${gstEnabled ? ' with-gst' : ''}`}>
                 <span>Product</span>
                 <span>Qty</span>
                 <span>Unit cost (₹)</span>
                 <span>Selling price (₹)</span>
+                {gstEnabled && <span>GST (%)</span>}
                 <span>Line total</span>
                 <span />
               </div>
             )}
-            {lines.map((line, idx) => (
-              <div key={idx} className="po-line-row">
-                <ProductAutocomplete
-                  products={products}
-                  value={line.productItemId}
-                  onSelect={(p) => setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? String(p.id) : '' } : x))}
-                />
-                <input required aria-label="Quantity" type="number" min="1" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
-                <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
-                <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
-                <strong className="po-line-total">{currency.format((Number(line.quantity) || 0) * (Number(line.costPrice) || 0))}</strong>
-                <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
-              </div>
-            ))}
-            <div className="po-total-bar">
-              <span>Estimated PO total</span>
-              <strong>{currency.format(lines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.costPrice) || 0), 0))}</strong>
-            </div>
+            {lines.map((line, idx) => {
+              const net = (Number(line.quantity) || 0) * (Number(line.costPrice) || 0)
+              const tax = gstEnabled && (Number(line.gstRate) || 0) > 0 ? Math.round((net * (Number(line.gstRate) || 0)) / 100 * 100) / 100 : 0
+              return (
+                <div key={idx} className={`po-line-row${gstEnabled ? ' with-gst' : ''}`}>
+                  <ProductAutocomplete
+                    products={products}
+                    value={line.productItemId}
+                    onSelect={(p) => {
+                      const matched = p ? products.find((x) => x.id === p.id) : null
+                      setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? String(p.id) : '', gstRate: String(matched?.gstRate ?? 0) } : x))
+                    }}
+                  />
+                  <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                  <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
+                  <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
+                  {gstEnabled && (
+                    <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                  )}
+                  <strong className="po-line-total">{currency.format(net + tax)}</strong>
+                  <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+                </div>
+              )
+            })}
+            {(() => {
+              const subtotal = lines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.costPrice) || 0), 0)
+              const gstTotal = gstEnabled
+                ? lines.reduce((sum, l) => {
+                    const net = (Number(l.quantity) || 0) * (Number(l.costPrice) || 0)
+                    const r = Number(l.gstRate) || 0
+                    return sum + (r > 0 ? Math.round((net * r) / 100 * 100) / 100 : 0)
+                  }, 0)
+                : 0
+              return (
+                <div className="po-total-bar">
+                  <span>{gstEnabled ? `Subtotal: ${currency.format(subtotal)} · GST: ${currency.format(gstTotal)}` : 'Estimated PO total'}</span>
+                  <strong>{currency.format(subtotal + gstTotal)}</strong>
+                </div>
+              )
+            })()}
             <div className="category-editor-actions">
-              <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Create PO'}</button>
+              {editingPoId !== null && data?.items.find((x) => x.id === editingPoId)?.status === 'Received' ? (
+                <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Save changes'}</button>
+              ) : (
+                <>
+                  <button className="secondary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Save as Draft'}</button>
+                  <button className="primary-button" type="button" disabled={saving || lines.length === 0} onClick={() => void savePo(true)}>{saving ? 'Saving…' : 'Save & Receive'}</button>
+                </>
+              )}
               <button className="secondary-button" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
             </div>
           </form>
+        </div>
+      )}
+
+      {showNewProduct && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" style={{ zIndex: 1100 }}>
+          <form className="modal-card admin-form" style={{ maxWidth: '560px' }} onSubmit={(e) => void createQuickProduct(e)}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">QUICK ADD</span><h2>New product</h2></div>
+              <button className="text-button" type="button" onClick={() => setShowNewProduct(false)}>Close ✕</button>
+            </div>
+            <div className="admin-form-grid">
+              <label>SKU<input required maxLength={50} value={newProdSku} onChange={(e) => setNewProdSku(e.target.value)} /></label>
+              <label>Barcode / QR (optional)<input maxLength={100} value={newProdBarcode} onChange={(e) => setNewProdBarcode(e.target.value)} /></label>
+              <label>Product name<input required maxLength={200} value={newProdName} onChange={(e) => setNewProdName(e.target.value)} /></label>
+              <label>Product type
+                <select required value={newProdTypeId} onChange={(e) => { setNewProdTypeId(e.target.value); setNewProdCategoryId('') }}>
+                  <option value="">Select type</option>
+                  {productLookups?.productTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+              <label>Category
+                <select required value={newProdCategoryId} onChange={(e) => setNewProdCategoryId(e.target.value)}>
+                  <option value="">Select category</option>
+                  {productLookups?.categories
+                    .filter((c) => c.isActive && (!newProdTypeId || c.productTypeId === Number(newProdTypeId)))
+                    .map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label>Reorder level<input type="number" min="0" value={newProdReorder} onChange={(e) => setNewProdReorder(e.target.value)} /></label>
+            </div>
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={savingProduct}>{savingProduct ? 'Saving…' : 'Save product'}</button>
+              <button className="secondary-button" type="button" onClick={() => setShowNewProduct(false)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {viewingPo && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card admin-stack" style={{ width: 'min(100%, 760px)' }}>
+            <div className="panel-heading">
+              <div>
+                <span className="eyebrow">PURCHASE ORDER</span>
+                <h2>{viewingPo.orderNumber} — {viewingPo.supplierName}</h2>
+                <small style={{ color: '#6e7c8e' }}>
+                  Date: {formatDate(viewingPo.orderDate)}
+                  {viewingPo.purchaseInvoiceNumber ? ` · Invoice: ${viewingPo.purchaseInvoiceNumber}` : ''}
+                  {` · Status: ${viewingPo.status} · Payment: ${viewingPo.paymentStatus ?? viewingPo.supplierPaymentStatus ?? 'Unpaid'}`}
+                </small>
+              </div>
+              <button className="text-button" type="button" onClick={() => setViewingPo(null)}>Close ✕</button>
+            </div>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Unit cost</th><th>Selling price</th><th>Total</th></tr></thead>
+                <tbody>
+                  {viewingPo.items.map((it) => (
+                    <tr key={it.id}>
+                      <td>{it.productItemName}</td>
+                      <td>{it.productItemSku}</td>
+                      <td>{it.quantity}</td>
+                      <td>{currency.format(it.unitCost ?? it.costPrice ?? 0)}</td>
+                      <td>{it.sellingPrice != null ? currency.format(it.sellingPrice) : '—'}</td>
+                      <td><strong>{currency.format(it.quantity * (it.unitCost ?? it.costPrice ?? 0))}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="po-total-bar">
+              <span>Order total</span>
+              <strong>{currency.format(viewingPo.totalAmount)}</strong>
+            </div>
+            <div className="category-editor-actions">
+              {viewingPo.status !== 'Cancelled' && (
+                <button className="primary-button" type="button" onClick={() => { const po = viewingPo; setViewingPo(null); openEditPo(po) }}>Edit PO</button>
+              )}
+              <button className="secondary-button" type="button" onClick={() => setViewingPo(null)}>Close</button>
+            </div>
+          </div>
         </div>
       )}
 

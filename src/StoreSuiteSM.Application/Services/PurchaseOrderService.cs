@@ -62,13 +62,24 @@ public class PurchaseOrderService : IPurchaseOrderService
             return ServiceResult<PurchaseOrderDto>.Failure(shareError);
         }
 
+        var balanceAmount = dto.PaymentStatus switch
+        {
+            SupplierPaymentStatus.Paid => 0m,
+            SupplierPaymentStatus.Partial => Math.Clamp(dto.BalanceAmount ?? totalAmount, 0m, totalAmount),
+            _ => totalAmount
+        };
+
         var order = new PurchaseOrder
         {
             OrderNumber = dto.OrderNumber,
             PurchaseInvoiceNumber = string.IsNullOrWhiteSpace(dto.PurchaseInvoiceNumber) ? null : dto.PurchaseInvoiceNumber.Trim(),
-            SupplierName = dto.SupplierName,
+            SupplierName = dto.SupplierName.Trim(),
             OrderDate = dto.OrderDate,
-            Status = PurchaseOrderStatus.Draft
+            Status = PurchaseOrderStatus.Draft,
+            PaymentStatus = dto.PaymentStatus,
+            PaymentMethod = dto.PaymentMethod,
+            FollowUpDate = dto.FollowUpDate,
+            BalanceAmount = balanceAmount
         };
 
         foreach (var lineItem in dto.Items)
@@ -79,11 +90,17 @@ public class PurchaseOrderService : IPurchaseOrderService
                 return ServiceResult<PurchaseOrderDto>.Failure($"Product #{lineItem.ProductItemId} does not exist.");
             }
 
+            var poLineNet = lineItem.Quantity * lineItem.UnitCost;
+            var poTax = lineItem.GstRate > 0m
+                ? Math.Round(poLineNet * lineItem.GstRate / 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
             order.Items.Add(new PurchaseOrderItem
             {
                 ProductItemId = lineItem.ProductItemId,
                 Quantity = lineItem.Quantity,
                 UnitCost = lineItem.UnitCost,
+                GstRate = lineItem.GstRate,
+                TaxAmount = poTax,
                 SellingPrice = lineItem.SellingPrice,
                 DeliveryCharge = lineItem.DeliveryCharge,
                 OtherCharge = lineItem.OtherCharge
@@ -189,12 +206,18 @@ public class PurchaseOrderService : IPurchaseOrderService
 
         foreach (var lineItem in dto.Items)
         {
+            var poLineNet = lineItem.Quantity * lineItem.UnitCost;
+            var poTax = lineItem.GstRate > 0m
+                ? Math.Round(poLineNet * lineItem.GstRate / 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
             var existing = order.Items.FirstOrDefault(i => i.Id == lineItem.Id && lineItem.Id != 0);
             if (existing is not null)
             {
                 existing.ProductItemId = lineItem.ProductItemId;
                 existing.Quantity = lineItem.Quantity;
                 existing.UnitCost = lineItem.UnitCost;
+                existing.GstRate = lineItem.GstRate;
+                existing.TaxAmount = poTax;
                 existing.SellingPrice = lineItem.SellingPrice;
                 existing.DeliveryCharge = lineItem.DeliveryCharge;
                 existing.OtherCharge = lineItem.OtherCharge;
@@ -206,6 +229,8 @@ public class PurchaseOrderService : IPurchaseOrderService
                     ProductItemId = lineItem.ProductItemId,
                     Quantity = lineItem.Quantity,
                     UnitCost = lineItem.UnitCost,
+                    GstRate = lineItem.GstRate,
+                    TaxAmount = poTax,
                     SellingPrice = lineItem.SellingPrice,
                     DeliveryCharge = lineItem.DeliveryCharge,
                     OtherCharge = lineItem.OtherCharge

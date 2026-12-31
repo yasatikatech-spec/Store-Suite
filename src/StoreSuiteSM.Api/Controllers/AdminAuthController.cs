@@ -19,7 +19,8 @@ public sealed class AdminAuthController(
     SignInManager<ApplicationUser> signInManager,
     UserManager<ApplicationUser> userManager,
     IRolePermissionService rolePermissionService,
-    IStoreSettingsService storeSettingsService) : ControllerBase
+    IStoreSettingsService storeSettingsService,
+    ITenantContext tenantContext) : ControllerBase
 {
     /// <summary>Creates the anti-forgery cookie and request token used by sign-in and sign-out.</summary>
     [AllowAnonymous]
@@ -151,6 +152,9 @@ public sealed class AdminAuthController(
         }
 
         var settings = await storeSettingsService.GetAsync();
+        var gstEnabled = tenantContext.CurrentTenant?.AllowedModules is { Count: > 0 } planModules
+            ? planModules.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase)
+            : settings.GstEnabled;
 
         return new AdminSessionResponse(
             principal.Identity?.Name ?? string.Empty,
@@ -158,7 +162,7 @@ public sealed class AdminAuthController(
             modules,
             settings.StoreName,
             settings.LogoUrl,
-            settings.GstEnabled,
+            gstEnabled,
             settings.Gstin);
     }
 

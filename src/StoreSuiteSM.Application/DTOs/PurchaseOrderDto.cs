@@ -11,6 +11,8 @@ public class PurchaseOrderDto
     public DateTime OrderDate { get; set; }
     public PurchaseOrderStatus Status { get; set; }
     public decimal TotalAmount { get; set; }
+    public decimal TotalTaxAmount { get; set; }
+    public decimal GrandTotal { get; set; }
 
     public SupplierPaymentStatus PaymentStatus { get; set; }
     public DateTime? FollowUpDate { get; set; }
@@ -52,6 +54,8 @@ public class PurchaseOrderItemDto
     public string ProductItemName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
+    public decimal GstRate { get; set; }
+    public decimal TaxAmount { get; set; }
     public decimal LineTotal { get; set; }
 
     /// <summary>Carried from Create/Excel-import time so Receive can pre-fill instead of the

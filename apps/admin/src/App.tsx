@@ -43,7 +43,7 @@ function App() {
   const [session, setSession] = useState<AdminSession | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
-  const [username, setUsername] = useState('')
+  const [username, setUsername] = useState(() => localStorage.getItem('storesuite_remembered_username') ?? '')
   const [password, setPassword] = useState('')
   const [tenantSlugInput, setTenantSlugInput] = useState(() => getTenantSlug())
   const [rememberMe, setRememberMe] = useState(true)
@@ -119,6 +119,11 @@ function App() {
         },
         csrfToken,
       )
+      if (rememberMe) {
+        localStorage.setItem('storesuite_remembered_username', username.trim())
+      } else {
+        localStorage.removeItem('storesuite_remembered_username')
+      }
       setSession(signedIn)
       setPassword('')
     } catch (error) {
@@ -159,10 +164,12 @@ function App() {
           <h1>Sign in to your workspace</h1>
           <p className="login-intro">Use your existing admin account to continue.</p>
           {loginError && <p className="notice error-notice" role="alert">{loginError}</p>}
-          <form className="login-form" onSubmit={submitLogin}>
+          <form className="login-form" method="post" onSubmit={submitLogin}>
             <label>
               Company slug (optional for default)
               <input
+                name="tenantSlug"
+                autoComplete="organization"
                 placeholder="e.g. acme-retail"
                 value={tenantSlugInput}
                 onChange={(event) => setTenantSlugInput(event.target.value)}
@@ -171,6 +178,7 @@ function App() {
             <label>
               Username
               <input
+                name="username"
                 autoComplete="username"
                 autoFocus
                 required
@@ -181,6 +189,7 @@ function App() {
             <label>
               Password
               <input
+                name="password"
                 type="password"
                 autoComplete="current-password"
                 required

@@ -114,12 +114,16 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   const [refreshKey, setRefreshKey] = useState(0)
 
   const [showCreate, setShowCreate] = useState(false)
+  const [editingSaleId, setEditingSaleId] = useState<number | null>(null)
+  const [editingSaleInvoice, setEditingSaleInvoice] = useState('')
+  const [editingSaleDate, setEditingSaleDate] = useState('')
   const [customerName, setCustomerName] = useState('Walk-in Customer')
   const [paymentStatus, setPaymentStatus] = useState('Received')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
   const [deliveryCharge, setDeliveryCharge] = useState('0')
   const [roundOffAmount, setRoundOffAmount] = useState('0')
-  const [lines, setLines] = useState<{ productBatchId: string; quantity: string; unitPrice: string; discount: string }[]>([])
+  const gstEnabled = Boolean(session.gstEnabled || session.modules.includes('Gst'))
+  const [lines, setLines] = useState<{ productBatchId: string; quantity: string; unitPrice: string; discount: string; gstRate: string }[]>([])
   const [scanCode, setScanCode] = useState('')
   const [showQrScanner, setShowQrScanner] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -154,10 +158,32 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   }, [refreshKey])
 
   function openNewSale() {
+    setEditingSaleId(null)
+    setEditingSaleInvoice('')
+    setEditingSaleDate('')
     setCustomerName('Walk-in Customer')
     setPaymentStatus('Received'); setPaymentMethod('Cash')
     setDeliveryCharge('0'); setRoundOffAmount('0')
-    setLines([{ productBatchId: '', quantity: '', unitPrice: '', discount: '' }])
+    setLines([{ productBatchId: '', quantity: '', unitPrice: '', discount: '', gstRate: '0' }])
+    setShowCreate(true); setError(null); setNotice(null)
+  }
+
+  function openEditSale(s: Sale) {
+    setEditingSaleId(s.id)
+    setEditingSaleInvoice(s.invoiceNumber)
+    setEditingSaleDate(s.saleDate)
+    setCustomerName(s.customerName)
+    setPaymentStatus(s.paymentStatus)
+    setPaymentMethod(s.paymentMethod)
+    setDeliveryCharge(String(s.deliveryCharge ?? 0))
+    setRoundOffAmount(String(s.roundOffAmount ?? 0))
+    setLines(s.items.map((it) => ({
+      productBatchId: String(it.productBatchId),
+      quantity: String(it.quantity),
+      unitPrice: String(it.unitPrice),
+      discount: String(it.discount ?? 0),
+      gstRate: String(it.gstRate ?? 0),
+    })))
     setShowCreate(true); setError(null); setNotice(null)
   }
 
@@ -171,6 +197,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
         quantity: Number(l.quantity),
         unitPrice: Number(l.unitPrice) || 0,
         discount: Number(l.discount) || 0,
+        gstRate: gstEnabled ? (Number(l.gstRate) || 0) : 0,
       }))
     if (parsedItems.length === 0 || parsedItems.length !== lines.length) {
       setError('Select a product and enter a valid quantity for every line item.')
@@ -178,21 +205,28 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     }
     setSaving(true); setError(null); setNotice(null)
     try {
-      await apiRequest<Sale>('/api/admin/sales', {
-        method: 'POST',
-        body: JSON.stringify({
-          customerName,
-          saleDate: new Date().toISOString(),
-          deliveryCharge: Number(deliveryCharge) || 0,
-          roundOffAmount: Number(roundOffAmount) || 0,
-          paymentStatus,
-          paymentMethod,
-          items: parsedItems,
-        }),
-      }, csrfToken)
-      setNotice('Sale recorded.'); setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
+      await apiRequest<Sale>(
+        editingSaleId === null ? '/api/admin/sales' : `/api/admin/sales/${editingSaleId}`,
+        {
+          method: editingSaleId === null ? 'POST' : 'PUT',
+          body: JSON.stringify({
+            id: editingSaleId ?? 0,
+            invoiceNumber: editingSaleId === null ? undefined : editingSaleInvoice,
+            customerName,
+            saleDate: editingSaleId === null ? new Date().toISOString() : editingSaleDate,
+            deliveryCharge: Number(deliveryCharge) || 0,
+            roundOffAmount: Number(roundOffAmount) || 0,
+            paymentStatus,
+            paymentMethod,
+            items: parsedItems,
+          }),
+        },
+        csrfToken,
+      )
+      setNotice(editingSaleId === null ? 'Sale recorded.' : `Updated ${editingSaleInvoice}.`)
+      setShowCreate(false); setLoading(true); setRefreshKey((k) => k + 1)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create sale.')
+      setError(err instanceof Error ? err.message : 'Failed to save sale.')
     } finally { setSaving(false) }
   }
 
@@ -242,7 +276,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
       if (existingIdx >= 0) {
         return curr.map((l, idx) => idx === existingIdx ? { ...l, quantity: String((Number(l.quantity) || 0) + 1) } : l)
       }
-      const nextLine = { productBatchId: matchId, quantity: '1', unitPrice: String(match.unitPrice), discount: '0' }
+      const nextLine = { productBatchId: matchId, quantity: '1', unitPrice: String(match.unitPrice), discount: '0', gstRate: String(match.gstRate ?? 0) }
       if (curr.length === 1 && !curr[0].productBatchId) {
         return [nextLine]
       }
@@ -318,10 +352,10 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     const disc = Number(l.discount) || 0
     return sum + Math.max(0, qty * price - disc)
   }, 0)
-  const estimatedTax = session.gstEnabled
+  const estimatedTax = gstEnabled
     ? lines.reduce((sum, l) => {
         const b = batches.find((x) => x.id === Number(l.productBatchId))
-        const rate = b?.gstRate ?? 0
+        const rate = Number(l.gstRate) > 0 ? Number(l.gstRate) : (b?.gstRate ?? 0)
         const qty = Number(l.quantity) || 0
         const price = Number(l.unitPrice) || 0
         const disc = Number(l.discount) || 0
@@ -369,6 +403,9 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                       </td>
                       <td className="row-actions">
                         <button className="text-button" type="button" onClick={() => setSelectedSale(s)}>View</button>
+                        {!s.items.some((it) => it.returnedQuantity > 0) && (
+                          <button className="text-button" type="button" onClick={() => openEditSale(s)}>Edit</button>
+                        )}
                         <button className="text-button" type="button" onClick={() => openReturnModal(s)}>Return</button>
                         <a className="text-button" href={buildWhatsAppInvoiceUrl(s)} target="_blank" rel="noreferrer">WhatsApp</a>
                         {s.paymentStatus !== 'Received' && <button className="text-button" type="button" onClick={() => void markPaid(s)}>Mark Received</button>}
@@ -394,7 +431,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <form className="modal-card sale-modal-card admin-form" onSubmit={(e) => void createSale(e)}>
             <div className="panel-heading">
-              <div><span className="eyebrow">NEW SALE</span><h2>Record POS sale</h2></div>
+              <div><span className="eyebrow">{editingSaleId === null ? 'NEW SALE' : `EDIT SALE · ${editingSaleInvoice}`}</span><h2>{editingSaleId === null ? 'Record POS sale' : 'Edit sale'}</h2></div>
               <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
             </div>
             <div className="admin-form-grid">
@@ -422,22 +459,25 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
             </div>
             <div className="attribute-editor-heading">
               <strong>Line items ({lines.length})</strong>
-              <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productBatchId: '', quantity: '', unitPrice: '', discount: '' }])}>+ Add item</button>
+              <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productBatchId: '', quantity: '', unitPrice: '', discount: '', gstRate: '0' }])}>+ Add item</button>
             </div>
             {lines.length > 0 && (
-              <div className="sale-line-header">
+              <div className={`sale-line-header${gstEnabled ? ' with-gst' : ''}`}>
                 <span>Product</span>
                 <span>Qty</span>
                 <span>Unit price (₹)</span>
                 <span>Discount (₹)</span>
+                {gstEnabled && <span>GST (%)</span>}
                 <span>Line total</span>
                 <span />
               </div>
             )}
             {lines.map((line, idx) => {
-              const rowTotal = Math.max(0, (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0) - (Number(line.discount) || 0))
+              const net = Math.max(0, (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0) - (Number(line.discount) || 0))
+              const rowTax = gstEnabled && (Number(line.gstRate) || 0) > 0 ? Math.round((net * (Number(line.gstRate) || 0)) / 100 * 100) / 100 : 0
+              const rowTotal = net + rowTax
               return (
-                <div key={idx} className="sale-line-row">
+                <div key={idx} className={`sale-line-row${gstEnabled ? ' with-gst' : ''}`}>
                   <div className="sale-line-product">
                     <span className="sale-field-label">Product</span>
                     <ProductBatchAutocomplete
@@ -445,7 +485,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                       value={line.productBatchId}
                       onSelect={(b) => {
                         setLines((c) => c.map((x, i) => i === idx
-                          ? { ...x, productBatchId: b ? String(b.id) : '', unitPrice: b ? String(b.unitPrice) : '' }
+                          ? { ...x, productBatchId: b ? String(b.id) : '', unitPrice: b ? String(b.unitPrice) : '', gstRate: b ? String(b.gstRate ?? 0) : '0' }
                           : x))
                       }}
                     />
@@ -462,6 +502,12 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
                     <span className="sale-field-label">Disc (₹)</span>
                     <input aria-label="Discount" type="number" step="0.01" min="0" placeholder="0" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: e.target.value } : x))} />
                   </div>
+                  {gstEnabled && (
+                    <div className="sale-field">
+                      <span className="sale-field-label">GST (%)</span>
+                      <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                    </div>
+                  )}
                   <div className="sale-line-footer">
                     <strong className="po-line-total">{currency.format(rowTotal)}</strong>
                     <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
@@ -471,14 +517,14 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
             })}
             <div className="po-total-bar">
               <span>
-                {session.gstEnabled && estimatedTax > 0
-                  ? `Grand total (incl. GST ${currency.format(estimatedTax)})`
+                {gstEnabled
+                  ? `Subtotal: ${currency.format(linesTotal)} · GST: ${currency.format(estimatedTax)}`
                   : 'Grand total'}
               </span>
               <strong>{currency.format(grandTotal)}</strong>
             </div>
             <div className="category-editor-actions">
-              <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : 'Complete sale'}</button>
+              <button className="primary-button" type="submit" disabled={saving || lines.length === 0}>{saving ? 'Saving…' : editingSaleId === null ? 'Complete sale' : 'Save changes'}</button>
               <button className="secondary-button" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
             </div>
           </form>

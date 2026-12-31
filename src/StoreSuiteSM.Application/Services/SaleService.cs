@@ -1,3 +1,4 @@
+using StoreSuiteSM.Application.Authorization;
 using StoreSuiteSM.Application.Common;
 using StoreSuiteSM.Application.DTOs;
 using StoreSuiteSM.Application.Interfaces;
@@ -12,11 +13,22 @@ public class SaleService : ISaleService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IStoreSettingsService? _storeSettingsService;
+    private readonly ITenantContext? _tenantContext;
 
-    public SaleService(IUnitOfWork unitOfWork, IStoreSettingsService? storeSettingsService = null)
+    public SaleService(IUnitOfWork unitOfWork, IStoreSettingsService? storeSettingsService = null, ITenantContext? tenantContext = null)
     {
         _unitOfWork = unitOfWork;
         _storeSettingsService = storeSettingsService;
+        _tenantContext = tenantContext;
+    }
+
+    private async Task<bool> IsGstEnabledAsync()
+    {
+        if (_tenantContext?.CurrentTenant?.AllowedModules is { Count: > 0 } planModules)
+        {
+            return planModules.Contains(AppModule.Gst, StringComparer.OrdinalIgnoreCase);
+        }
+        return _storeSettingsService is not null && (await _storeSettingsService.GetAsync()).GstEnabled;
     }
 
     public async Task<IReadOnlyList<SaleDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -110,13 +122,15 @@ public class SaleService : ISaleService
             DeliveryCharge = dto.DeliveryCharge
         };
 
-        var gstEnabled = _storeSettingsService is not null && (await _storeSettingsService.GetAsync()).GstEnabled;
+        var gstEnabled = await IsGstEnabledAsync();
 
         foreach (var lineItem in dto.Items)
         {
             var batch = batches[lineItem.ProductBatchId];
             var lineNet = lineItem.Quantity * lineItem.UnitPrice - lineItem.Discount;
-            var gstRate = gstEnabled ? (batch.ProductItem?.GstRate ?? 0m) : 0m;
+            var gstRate = gstEnabled
+                ? (lineItem.GstRate > 0m ? lineItem.GstRate : (batch.ProductItem?.GstRate ?? 0m))
+                : 0m;
             var taxAmount = gstEnabled && gstRate > 0m
                 ? Math.Round(lineNet * gstRate / 100m, 2, MidpointRounding.AwayFromZero)
                 : 0m;
@@ -148,6 +162,117 @@ public class SaleService : ISaleService
 
         var created = await _unitOfWork.Sales.GetByIdWithItemsAsync(sale.Id);
         return ServiceResult<SaleDto>.Success(created!.ToDto());
+    }
+
+    public async Task<ServiceResult<SaleDto>> UpdateAsync(int id, SaleDto dto)
+    {
+        if (dto.Items.Count == 0)
+        {
+            return ServiceResult<SaleDto>.Failure("A sale must have at least one line item.");
+        }
+
+        var sale = await _unitOfWork.Sales.GetByIdWithItemsAsync(id);
+        if (sale is null)
+        {
+            return ServiceResult<SaleDto>.Failure("Sale not found.");
+        }
+
+        if ((await _unitOfWork.SaleReturns.FindAsync(r => r.SaleId == id)).Count > 0)
+        {
+            return ServiceResult<SaleDto>.Failure("Cannot edit a sale that already has returns.");
+        }
+
+        var batches = new Dictionary<int, ProductBatch>();
+        foreach (var oldItem in sale.Items)
+        {
+            if (!batches.TryGetValue(oldItem.ProductBatchId, out var oldBatch))
+            {
+                oldBatch = await _unitOfWork.ProductBatches.GetByIdWithProductAsync(oldItem.ProductBatchId);
+                if (oldBatch is not null) batches[oldItem.ProductBatchId] = oldBatch;
+            }
+            if (oldBatch is not null && (oldBatch.ProductItem?.ProductType?.TracksStock ?? true))
+            {
+                oldBatch.QuantityRemaining += oldItem.Quantity;
+            }
+        }
+
+        foreach (var lineItem in dto.Items)
+        {
+            if (!batches.TryGetValue(lineItem.ProductBatchId, out var batch))
+            {
+                batch = await _unitOfWork.ProductBatches.GetByIdWithProductAsync(lineItem.ProductBatchId);
+                if (batch is null)
+                {
+                    return ServiceResult<SaleDto>.Failure($"Batch #{lineItem.ProductBatchId} does not exist.");
+                }
+                batches[lineItem.ProductBatchId] = batch;
+            }
+
+            var tracksStock = batch.ProductItem?.ProductType?.TracksStock ?? true;
+            var totalRequested = dto.Items.Where(i => i.ProductBatchId == batch.Id).Sum(i => i.Quantity);
+            if (tracksStock && totalRequested > batch.QuantityRemaining)
+            {
+                return ServiceResult<SaleDto>.Failure(
+                    $"Insufficient stock in batch '{batch.BatchNumber}' for '{batch.ProductItem!.Name}'. Available: {batch.QuantityRemaining}, requested: {totalRequested}.");
+            }
+
+            if (lineItem.Discount < 0 || lineItem.Discount > lineItem.Quantity * lineItem.UnitPrice)
+            {
+                return ServiceResult<SaleDto>.Failure(
+                    $"Discount for '{batch.ProductItem!.Name}' must be between 0 and the line amount.");
+            }
+        }
+
+        var gstEnabled = await IsGstEnabledAsync();
+
+        sale.Items.Clear();
+        foreach (var lineItem in dto.Items)
+        {
+            var batch = batches[lineItem.ProductBatchId];
+            var lineNet = lineItem.Quantity * lineItem.UnitPrice - lineItem.Discount;
+            var gstRate = gstEnabled
+                ? (lineItem.GstRate > 0m ? lineItem.GstRate : (batch.ProductItem?.GstRate ?? 0m))
+                : 0m;
+            var taxAmount = gstRate > 0m
+                ? Math.Round(lineNet * gstRate / 100m, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            sale.Items.Add(new SaleItem
+            {
+                ProductBatchId = lineItem.ProductBatchId,
+                Quantity = lineItem.Quantity,
+                UnitPrice = lineItem.UnitPrice,
+                UnitCost = batch.CostPrice,
+                Discount = lineItem.Discount,
+                GstRate = gstRate,
+                TaxAmount = taxAmount
+            });
+
+            if (batch.ProductItem?.ProductType?.TracksStock ?? true)
+            {
+                batch.QuantityRemaining -= lineItem.Quantity;
+            }
+        }
+
+        sale.CustomerName = string.IsNullOrWhiteSpace(dto.CustomerName) ? "Walk-in Customer" : dto.CustomerName.Trim();
+        sale.SaleDate = dto.SaleDate;
+        sale.DeliveryCharge = dto.DeliveryCharge;
+        sale.PaymentStatus = dto.PaymentStatus;
+        sale.PaymentMethod = dto.PaymentMethod;
+        sale.FollowUpDate = dto.FollowUpDate;
+        sale.BalanceAmount = dto.PaymentStatus == PaymentStatus.Received ? 0m : dto.BalanceAmount;
+        sale.UpdatedAt = DateTime.UtcNow;
+
+        foreach (var batch in batches.Values)
+        {
+            _unitOfWork.ProductBatches.Update(batch);
+        }
+
+        _unitOfWork.Sales.Update(sale);
+        await _unitOfWork.SaveChangesAsync();
+
+        var updated = await _unitOfWork.Sales.GetByIdWithItemsAsync(sale.Id);
+        return ServiceResult<SaleDto>.Success(updated!.ToDto());
     }
 
     public async Task<ServiceResult<SaleDto>> UpdatePaymentStatusAsync(int saleId, PaymentStatus paymentStatus, DateTime? followUpDate, decimal? balanceAmount, PaymentMethod paymentMethod)

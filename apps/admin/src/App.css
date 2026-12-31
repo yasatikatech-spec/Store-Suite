@@ -399,7 +399,13 @@ select {
   border-bottom: 1px solid #f0f2f5;
 }
 .po-line-row input, .po-line-row select { width: 100%; height: 38px; min-height: 38px; padding: 6px 8px; border: 1px solid #dfe4ea; border-radius: 4px; }
-.po-line-row select { padding-right: 30px; }
+.po-line-select { padding-right: 30px; }
+.po-line-header.with-gst, .po-line-row.with-gst {
+  grid-template-columns: minmax(170px, 2fr) 72px 100px 100px 76px 92px 28px;
+}
+.sale-line-header.with-gst, .sale-line-row.with-gst {
+  grid-template-columns: minmax(190px, 2.2fr) 74px 100px 90px 76px 92px 28px;
+}
 .po-line-total { color: #242d3a; font-size: 0.9375rem; text-align: right; white-space: nowrap; }
 .po-total-bar {
   display: flex;

@@ -30,9 +30,17 @@ public sealed class AdminPurchaseOrdersController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var products = await productItemService.GetAllAsync();
+        var recentOrders = await purchaseOrderService.GetPagedAsync(null, 1, 500);
+        var suppliers = recentOrders.Items
+            .Select(o => o.SupplierName.Trim())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         return Ok(new
         {
-            products = products.Where(p => p.IsActive).Select(p => new { p.Id, p.Name, p.Sku }),
+            products = products.Where(p => p.IsActive).Select(p => new { p.Id, p.Name, p.Sku, p.GstRate }),
+            suppliers,
             partners = Array.Empty<object>()
         });
     }

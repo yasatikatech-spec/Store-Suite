@@ -10,6 +10,7 @@ public interface ISaleService
     Task<PagedResult<SaleDto>> GetPagedAsync(string? search, int page, int pageSize);
     Task<SaleDto?> GetByIdAsync(int id);
     Task<ServiceResult<SaleDto>> CreateAsync(SaleDto dto);
+    Task<ServiceResult<SaleDto>> UpdateAsync(int id, SaleDto dto);
     Task<ServiceResult<SaleDto>> UpdatePaymentStatusAsync(int saleId, PaymentStatus paymentStatus, DateTime? followUpDate, decimal? balanceAmount, PaymentMethod paymentMethod);
     Task<ServiceResult> DeleteAsync(int id);
 

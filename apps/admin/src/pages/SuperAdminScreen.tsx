@@ -57,7 +57,7 @@ export function SuperAdminScreen({
   const [csrfToken, setCsrfToken] = useState<string | null>(null)
   const [session, setSession] = useState<SuperAdminSession | null>(null)
   const [ready, setReady] = useState(false)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => localStorage.getItem('storesuite_superadmin_email') ?? '')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -186,6 +186,7 @@ export function SuperAdminScreen({
         { method: 'POST', body: JSON.stringify({ email, password, rememberMe: true }) },
         csrfToken,
       )
+      localStorage.setItem('storesuite_superadmin_email', email.trim())
       setLoading(true)
       setSession(signedIn)
       setPassword('')
@@ -391,9 +392,9 @@ export function SuperAdminScreen({
           <h1>SuperAdmin sign in</h1>
           <p className="login-intro">Manage SaaS companies, subscription plans, and isolated tenant databases.</p>
           {loginError && <p className="notice error-notice" role="alert">{loginError}</p>}
-          <form className="login-form" onSubmit={(e) => void login(e)}>
-            <label>Email<input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <label>Password<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+          <form className="login-form" method="post" onSubmit={(e) => void login(e)}>
+            <label>Email<input name="email" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            <label>Password<input name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
             <button className="primary-button" type="submit" disabled={submitting || !csrfToken}>
               {submitting ? 'Signing in…' : 'Sign in as SuperAdmin'}
             </button>

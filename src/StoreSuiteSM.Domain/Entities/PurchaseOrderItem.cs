@@ -10,6 +10,8 @@ public class PurchaseOrderItem : BaseEntity
 
     public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
+    public decimal GstRate { get; set; }
+    public decimal TaxAmount { get; set; }
 
     /// <summary>Carried from Create/Excel-import time so the Receive page can pre-fill these
     /// instead of the admin re-typing them from scratch. Null when not supplied at creation
