@@ -187,6 +187,7 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     const map: Record<number, string> = {}
     for (const av of p.attributeValues ?? []) map[av.productAttributeId] = av.value
     setAttrValues(map)
+    setVariantInputs({})
     setShowEditor(true); setError(null); setNotice(null)
   }
 
@@ -214,17 +215,15 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
     body.set('ExistingImagesJson', JSON.stringify(existingImages))
 
     const activeType = lookups?.productTypes.find((t) => t.id === Number(formProductTypeId))
-    const variantAxes = editingId === null
-      ? (activeType?.attributes ?? [])
-          .filter((a) => a.isVariant)
-          .map((a) => ({
-            attr: a,
-            values: (variantInputs[a.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean),
-          }))
-          .filter((x) => x.values.length > 0)
-      : []
+    const variantAxes = (activeType?.attributes ?? [])
+      .filter((a) => a.isVariant)
+      .map((a) => ({
+        attr: a,
+        values: (variantInputs[a.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean),
+      }))
+      .filter((x) => x.values.length > 0)
 
-    if (editingId === null && variantAxes.length > 0) {
+    if (variantAxes.length > 0) {
       let combos: { label: string; attrs: Record<number, string> }[] = [{ label: '', attrs: {} }]
       for (const axis of variantAxes) {
         const next: { label: string; attrs: Record<number, string> }[] = []
@@ -515,18 +514,31 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
               </div>
             )}
 
-            {editingId === null && selectedType && selectedType.attributes.some((a) => a.isVariant) && (
+            {selectedType && selectedType.attributes.some((a) => a.isVariant) && (
               <div className="admin-stack" style={{ gap: '8px', padding: '12px', border: '1px solid #e4e9f0', borderRadius: '6px', background: '#f8fafc' }}>
                 <strong style={{ fontSize: '0.75rem', color: '#26364b' }}>Generate variants with QR codes (optional)</strong>
                 <small style={{ color: '#6e7c8e' }}>Select or enter comma-separated values for any variant attribute (e.g. Size: S, M, L or 6, 7, 8) to create all variants in one click.</small>
                 {selectedType.attributes.filter((a) => a.isVariant).map((attr) => {
                   const currentList = (variantInputs[attr.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean)
+                  const attrRaw = (attrValues[attr.id] ?? '').trim()
+                  const hasCommaInSingle = attrRaw.includes(',')
                   const presetOptions = attr.dataType === 'Dropdown'
                     ? (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
                     : []
                   return (
                     <div key={attr.id} className="admin-stack" style={{ gap: '6px' }}>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#435165' }}>{attr.name} variants</span>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#435165' }}>{attr.name} variants</span>
+                        {hasCommaInSingle && currentList.length === 0 && (
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => setVariantInputs((curr) => ({ ...curr, [attr.id]: attrRaw }))}
+                          >
+                            Use “{attrRaw}”
+                          </button>
+                        )}
+                      </div>
                       {presetOptions.length > 0 && (
                         <div className="row-actions" style={{ flexWrap: 'wrap', gap: '8px' }}>
                           {presetOptions.map((opt) => {
