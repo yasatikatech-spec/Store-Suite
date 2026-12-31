@@ -301,19 +301,27 @@ public sealed partial class TenantProvisioningService(
         await masterDb.SaveChangesAsync(cancellationToken);
         tenant.BusinessType = businessType;
 
-        using var scope = scopeFactory.CreateScope();
-        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
-        tenantContext.SetTenant(new TenantInfo(
-            tenant.Id, tenant.Name, tenant.Slug, tenant.CustomDomain,
-            tenant.ConnectionString, tenant.PlanName, tenant.IsActive));
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+            tenantContext.SetTenant(new TenantInfo(
+                tenant.Id, tenant.Name, tenant.Slug, tenant.CustomDomain,
+                tenant.ConnectionString, tenant.PlanName, tenant.IsActive));
 
-        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await dbContext.Database.MigrateAsync(cancellationToken);
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await dbContext.Database.MigrateAsync(cancellationToken);
 
-        var seeder = scope.ServiceProvider.GetRequiredService<IBusinessTypeSeederService>();
-        var seedResult = await seeder.SeedAsync(dbContext, businessType.Code, cancellationToken);
+            var seeder = scope.ServiceProvider.GetRequiredService<IBusinessTypeSeederService>();
+            var seedResult = await seeder.SeedAsync(dbContext, businessType.Code, cancellationToken);
 
-        return (true, null, ToSummary(tenant), seedResult);
+            return (true, null, ToSummary(tenant), seedResult);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed assigning/seeding business type {Code} for tenant {TenantSlug}.", businessType.Code, tenant.Slug);
+            return (false, ex.InnerException?.Message ?? ex.Message, null, null);
+        }
     }
 
     public async Task<(bool Succeeded, string? Error)> DeleteTenantAsync(int id, CancellationToken cancellationToken = default)

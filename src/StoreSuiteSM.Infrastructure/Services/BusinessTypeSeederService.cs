@@ -160,7 +160,7 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
             if (parentProductType is null) continue;
 
             var parentCategory = existingCategories.FirstOrDefault(
-                c => c.ParentCategory is null && c.ParentCategoryId is null && c.Name.Trim().Equals(catName, StringComparison.OrdinalIgnoreCase));
+                c => c.Name.Trim().Equals(catName, StringComparison.OrdinalIgnoreCase));
 
             if (parentCategory is null)
             {
@@ -185,8 +185,7 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
                     : parentProductType;
 
                 var existingSub = existingCategories.FirstOrDefault(
-                    c => (c.ParentCategory == parentCategory || (parentCategory.Id != 0 && c.ParentCategoryId == parentCategory.Id))
-                         && c.Name.Trim().Equals(subName, StringComparison.OrdinalIgnoreCase));
+                    c => c.Name.Trim().Equals(subName, StringComparison.OrdinalIgnoreCase));
 
                 if (existingSub is null)
                 {

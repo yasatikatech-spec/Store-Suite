@@ -316,14 +316,14 @@
       "name": "Men",
       "defaultProductType": "Men Shirt",
       "subcategories": [
-        { "name": "Clothing", "productTypes": ["Men Shirt", "T-Shirt", "Trousers", "Jeans", "Mundu", "Kurta"] }
+        { "name": "Men's Clothing", "productTypes": ["Men Shirt", "T-Shirt", "Trousers", "Jeans", "Mundu", "Kurta"] }
       ]
     },
     {
       "name": "Kids",
       "defaultProductType": "Frock",
       "subcategories": [
-        { "name": "Clothing", "productTypes": ["Frock", "Kids Shirt", "Shorts", "Romper"] }
+        { "name": "Kids' Clothing", "productTypes": ["Frock", "Kids Shirt", "Shorts", "Romper"] }
       ]
     },
     {

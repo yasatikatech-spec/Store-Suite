@@ -29,6 +29,8 @@ foreach (var code in expectedCodes)
 
     Assert(types.Count > 0, $"'{code}' should seed product types.");
     Assert(categories.Count > 0, $"'{code}' should seed categories and subcategories.");
+    Assert(categories.Select(c => c.Name.Trim().ToLowerInvariant()).Distinct().Count() == categories.Count,
+        $"'{code}' category and subcategory names must be globally unique (IX_Categories_Name).");
     Assert(categories.Any(c => c.ParentCategory is null) && categories.Any(c => c.ParentCategory is not null),
         $"'{code}' should have both top-level categories and subcategories.");
 

@@ -207,21 +207,21 @@
       "name": "Men",
       "defaultProductType": "Men Chappal",
       "subcategories": [
-        { "name": "Footwear", "productTypes": ["Men Chappal", "Men Sandal", "Formal Shoe", "Sports Shoe"] }
+        { "name": "Men's Footwear", "productTypes": ["Men Chappal", "Men Sandal", "Formal Shoe", "Sports Shoe"] }
       ]
     },
     {
       "name": "Women",
       "defaultProductType": "Women Chappal",
       "subcategories": [
-        { "name": "Footwear", "productTypes": ["Women Chappal", "Women Sandal", "Heels", "Flats", "Women Shoe"] }
+        { "name": "Women's Footwear", "productTypes": ["Women Chappal", "Women Sandal", "Heels", "Flats", "Women Shoe"] }
       ]
     },
     {
       "name": "Kids",
       "defaultProductType": "Kids Chappal",
       "subcategories": [
-        { "name": "Footwear", "productTypes": ["Kids Chappal", "Kids Sandal", "School Shoe"] }
+        { "name": "Kids' Footwear", "productTypes": ["Kids Chappal", "Kids Sandal", "School Shoe"] }
       ]
     },
     {
