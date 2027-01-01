@@ -62,16 +62,16 @@ type ExpenseCategory = { id: number; name: string; description: string | null }
 type BankTransaction = {
   id: number
   transactionDate: string
-  type: 'Deposit' | 'Withdrawal' | string
+  type: 'In' | 'Out' | string
   amount: number
   description: string
-  referenceNumber: string | null
+  reference: string | null
 }
 
 type BankSummary = {
-  totalDeposits: number
-  totalWithdrawals: number
-  currentBalance: number
+  totalIn: number
+  totalOut: number
+  availableBalance: number
   transactions: BankTransaction[]
 }
 
@@ -1318,12 +1318,10 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 export function ExpensesScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
-  const [partners, setPartners] = useState<{ id: number; name: string }[]>([])
   const [catId, setCatId] = useState('')
   const [description, setDescription] = useState('')
   const [amount, setAmount] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
-  const [paidByPartnerId, setPaidByPartnerId] = useState('')
   const [newCatName, setNewCatName] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -1333,9 +1331,9 @@ export function ExpensesScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
 
   useEffect(() => {
     const controller = new AbortController()
-    apiRequest<{ expenses: Expense[]; categories: ExpenseCategory[]; partners: { id: number; name: string }[] }>('/api/admin/expenses', { signal: controller.signal })
+    apiRequest<{ expenses: Expense[]; categories: ExpenseCategory[] }>('/api/admin/expenses', { signal: controller.signal })
       .then((res) => {
-        setExpenses(res.expenses); setCategories(res.categories); setPartners(res.partners)
+        setExpenses(res.expenses); setCategories(res.categories)
         if (!catId && res.categories[0]) setCatId(String(res.categories[0].id))
       })
       .catch((err: unknown) => {
@@ -1359,7 +1357,7 @@ export function ExpensesScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
           amount: Number(amount),
           expenseDate: new Date().toISOString(),
           paymentMethod,
-          paidByPartnerId: paidByPartnerId ? Number(paidByPartnerId) : null,
+          paidByPartnerId: null,
         }),
       }, csrfToken)
       setNotice('Expense recorded.'); setDescription(''); setAmount(''); setRefreshKey((k) => k + 1)
@@ -1406,7 +1404,7 @@ export function ExpensesScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                       <td>{formatDate(ex.expenseDate)}</td>
                       <td><span className="badge">{ex.categoryName}</span></td>
                       <td>{ex.description}</td>
-                      <td>{ex.paidByPartnerName || ex.paymentMethod}</td>
+                      <td>{ex.paymentMethod === 'BankTransfer' ? 'Bank transfer' : ex.paymentMethod === 'Upi' ? 'UPI' : ex.paymentMethod}</td>
                       <td><strong>{currency.format(ex.amount)}</strong></td>
                       <td><button className="text-button danger-text" type="button" onClick={() => void deleteExpense(ex.id)}>Delete</button></td>
                     </tr>
@@ -1423,15 +1421,14 @@ export function ExpensesScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
             <label>Description<input required value={description} onChange={(e) => setDescription(e.target.value)} /></label>
             <div className="admin-form-grid">
               <label>Amount (₹)<input type="number" step="0.01" min="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-              <label>Method<select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}><option value="Cash">Cash</option><option value="Upi">UPI</option><option value="BankTransfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select></label>
+              <label>Paid by<select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}><option value="Cash">Cash</option><option value="Upi">UPI</option><option value="BankTransfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select></label>
             </div>
-            <label>Paid by partner (optional)<select value={paidByPartnerId} onChange={(e) => setPaidByPartnerId(e.target.value)}><option value="">Store cash / business</option>{partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
             <button className="primary-button" type="submit" disabled={saving}>Record expense</button>
           </form>
           <form className="panel admin-panel admin-form" onSubmit={(e) => void createCategory(e)}>
             <div className="panel-heading"><div><span className="eyebrow">CATEGORIES</span><h2>Add expense category</h2></div></div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} style={{ flex: 1 }} />
+            <div style={{ display: 'flex', gap: '8px', minWidth: 0 }}>
+              <input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
               <button className="secondary-button" type="submit">Add</button>
             </div>
           </form>
@@ -1477,7 +1474,7 @@ export function BankTransactionsScreen({ csrfToken, session, onSignOut, onNaviga
           type,
           amount: Number(amount),
           description,
-          referenceNumber: referenceNumber || null,
+          reference: referenceNumber || null,
         }),
       }, csrfToken)
       setNotice('Transaction recorded.'); setAmount(''); setDescription(''); setReferenceNumber('')
@@ -1503,9 +1500,9 @@ export function BankTransactionsScreen({ csrfToken, session, onSignOut, onNaviga
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
       {summary && (
         <div className="kpi-strip" style={{ marginBottom: '16px' }}>
-          <div className="kpi-box"><span>Total deposits</span><strong>{currency.format(summary.totalDeposits)}</strong></div>
-          <div className="kpi-box"><span>Total withdrawals</span><strong>{currency.format(summary.totalWithdrawals)}</strong></div>
-          <div className="kpi-box"><span>Current balance</span><strong>{currency.format(summary.currentBalance)}</strong></div>
+          <div className="kpi-box"><span>Total deposits</span><strong>{currency.format(summary.totalIn ?? 0)}</strong></div>
+          <div className="kpi-box"><span>Total withdrawals</span><strong>{currency.format(summary.totalOut ?? 0)}</strong></div>
+          <div className="kpi-box"><span>Current balance</span><strong>{currency.format(summary.availableBalance ?? 0)}</strong></div>
         </div>
       )}
       <div className="admin-two-col">
@@ -1521,7 +1518,7 @@ export function BankTransactionsScreen({ csrfToken, session, onSignOut, onNaviga
                       <td>{formatDate(tx.transactionDate)}</td>
                       <td><span className={`badge ${tx.type === 'In' ? 'success' : 'danger'}`}>{tx.type === 'In' ? 'Deposit (In)' : 'Withdrawal (Out)'}</span></td>
                       <td>{tx.description}</td>
-                      <td>{tx.referenceNumber || '—'}</td>
+                      <td>{tx.reference || '—'}</td>
                       <td><strong>{currency.format(tx.amount)}</strong></td>
                       <td><button className="text-button danger-text" type="button" onClick={() => void deleteTx(tx.id)}>Delete</button></td>
                     </tr>

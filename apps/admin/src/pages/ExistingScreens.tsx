@@ -784,6 +784,7 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
   function editProductType(pt: AdminProductType) {
     setEditingId(pt.id); setName(pt.name); setUnit(pt.unit ?? 'Piece'); setTracksStock(pt.tracksStock ?? true); setAllowsDecimalQuantity(pt.allowsDecimalQuantity ?? false); setIsActive(pt.isActive)
     setAttributes(pt.attributes.map((a) => ({ ...a }))); setError(null); setNotice(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function saveProductType(event: FormEvent<HTMLFormElement>) {
@@ -846,29 +847,34 @@ export function ProductTypesScreen({ csrfToken, session, onSignOut, onNavigate }
             ))}
           </div>
         </section>
-        <form className="panel product-type-editor" onSubmit={(e) => void saveProductType(e)}>
+        <form className="panel product-type-editor admin-form" onSubmit={(e) => void saveProductType(e)}>
           <div className="panel-heading"><div><span className="eyebrow">{editingId === null ? 'NEW ENTRY' : `EDITING #${editingId}`}</span><h2>{editingId === null ? 'Create product type' : 'Edit product type'}</h2></div></div>
           <label>Type name<input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label>Unit
-            <select value={unit} onChange={(e) => {
-              const u = e.target.value
-              setUnit(u)
-              if (u === 'Service') { setTracksStock(false); setAllowsDecimalQuantity(false) }
-              else if (u === 'Metre') { setTracksStock(true); setAllowsDecimalQuantity(true) }
-              else { setTracksStock(true); setAllowsDecimalQuantity(false) }
-            }}>
-              <option value="Piece">Piece</option>
-              <option value="Pair">Pair</option>
-              <option value="Metre">Metre</option>
-              <option value="Set">Set</option>
-              <option value="Service">Service</option>
-            </select>
-          </label>
-          <div className="admin-form-grid">
-            <label className="admin-check-label"><input type="checkbox" checked={tracksStock} onChange={(e) => setTracksStock(e.target.checked)} /> Tracks stock</label>
-            <label className="admin-check-label"><input type="checkbox" checked={allowsDecimalQuantity} onChange={(e) => setAllowsDecimalQuantity(e.target.checked)} /> Decimal qty</label>
-          </div>
           <label className="admin-check-label"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Active</label>
+          <details className="admin-stack" style={{ gap: '10px', padding: '10px 12px', border: '1px solid #e8ebef', borderRadius: '6px', background: '#fafbfd' }}>
+            <summary style={{ cursor: 'pointer', color: '#536174', fontSize: '0.8125rem', fontWeight: 600 }}>
+              Stock &amp; unit behavior ({unit}{!tracksStock ? ' · No stock' : ''}{allowsDecimalQuantity ? ' · Decimal qty' : ''})
+            </summary>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#536174', fontSize: '0.8125rem', fontWeight: 600 }}>Unit
+              <select value={unit} onChange={(e) => {
+                const u = e.target.value
+                setUnit(u)
+                if (u === 'Service') { setTracksStock(false); setAllowsDecimalQuantity(false) }
+                else if (u === 'Metre') { setTracksStock(true); setAllowsDecimalQuantity(true) }
+                else { setTracksStock(true); setAllowsDecimalQuantity(false) }
+              }}>
+                <option value="Piece">Piece</option>
+                <option value="Pair">Pair</option>
+                <option value="Metre">Metre</option>
+                <option value="Set">Set</option>
+                <option value="Service">Service</option>
+              </select>
+            </label>
+            <div className="admin-form-grid">
+              <label className="admin-check-label"><input type="checkbox" checked={tracksStock} onChange={(e) => setTracksStock(e.target.checked)} /> Tracks stock</label>
+              <label className="admin-check-label"><input type="checkbox" checked={allowsDecimalQuantity} onChange={(e) => setAllowsDecimalQuantity(e.target.checked)} /> Decimal qty</label>
+            </div>
+          </details>
           <div className="attribute-editor-heading"><strong>Product attributes</strong><button className="text-button" type="button" onClick={() => setAttributes((c) => [...c, { id: 0, name: '', dataType: 'Text', isRequired: false, isVariant: false, displayOrder: c.length, defaultValue: null }])}>+ Add attribute</button></div>
           {attributes.map((attr, idx) => (
             <fieldset className="attribute-editor-row" key={`${attr.id}-${idx}`}>
