@@ -16,13 +16,25 @@ public sealed class AdminSettingsController(
     IStoreSettingsService storeSettingsService,
     ICloudinaryImageService imageService,
     IProductImageCleanupService imageCleanupService,
-    IRolePermissionService rolePermissionService) : ControllerBase
+    IRolePermissionService rolePermissionService,
+    ITenantContext tenantContext,
+    IConfiguration configuration) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<StoreSettingsDto>> Get()
     {
         if (!await HasAccessAsync()) return Forbid();
-        return Ok(await storeSettingsService.GetAsync());
+        var settings = await storeSettingsService.GetAsync();
+        if (string.IsNullOrWhiteSpace(settings.StoreUrl))
+        {
+            var defaultUrl = StorefrontUrlHelper.ResolveDefaultStoreUrl(configuration, tenantContext.CurrentTenant);
+            if (!string.IsNullOrWhiteSpace(defaultUrl))
+            {
+                settings.StoreUrl = defaultUrl;
+                await storeSettingsService.UpdateAsync(settings);
+            }
+        }
+        return Ok(settings);
     }
 
     [HttpPut]

@@ -173,7 +173,11 @@ public sealed partial class TenantProvisioningService(
 
                 if (!await dbContext.StoreSettings.AnyAsync())
                 {
-                    dbContext.StoreSettings.Add(new StoreSettings { StoreName = tenantName });
+                    dbContext.StoreSettings.Add(new StoreSettings
+                    {
+                        StoreName = tenantName,
+                        StoreUrl = StorefrontUrlHelper.ResolveDefaultStoreUrl(configuration, tenantContext.CurrentTenant)
+                    });
                     await dbContext.SaveChangesAsync();
                 }
 

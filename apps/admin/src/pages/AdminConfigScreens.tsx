@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { apiRequest } from '../api'
+import { apiRequest, getTenantSlug } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
 import { isStaffOnly, type ScreenProps } from '../types'
 
@@ -473,7 +473,34 @@ function StoreSettingsEditor({
             <>
               <h3>Storefront &amp; Hero</h3>
               <div className="admin-form-grid">
-                <label>Storefront URL<input value={settings.storeUrl ?? ''} onChange={(e) => setField('storeUrl', e.target.value || null)} /></label>
+                <label>Storefront URL
+                  <div style={{ display: 'flex', gap: '6px', minWidth: 0 }}>
+                    <input
+                      style={{ flex: 1, minWidth: 0 }}
+                      placeholder="https://your-storefront.vercel.app/?tenant=..."
+                      value={settings.storeUrl ?? ''}
+                      onChange={(e) => setField('storeUrl', e.target.value || null)}
+                    />
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      title="Auto-generate storefront URL for this tenant"
+                      onClick={() => {
+                        const slug = getTenantSlug()
+                        const base = (import.meta.env.VITE_STOREFRONT_URL as string | undefined)?.trim().replace(/\/+$/, '')
+                          || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:5173' : '')
+                        if (!base) {
+                          setError('Set VITE_STOREFRONT_URL or Storefront__BaseUrl, or enter your storefront URL manually.')
+                          return
+                        }
+                        setError(null)
+                        setField('storeUrl', `${base}/${slug ? `?tenant=${encodeURIComponent(slug)}` : ''}`)
+                      }}
+                    >
+                      ↻ Auto
+                    </button>
+                  </div>
+                </label>
                 <div>
                   {settings.heroImageUrl && <img className="category-image-preview" src={settings.heroImageUrl} alt="Hero" />}
                   <label>Hero image<input type="file" accept="image/*" onChange={(e) => setHeroFile(e.target.files?.[0] ?? null)} /></label>

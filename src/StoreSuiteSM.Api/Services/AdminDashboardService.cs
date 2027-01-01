@@ -13,7 +13,9 @@ public sealed class AdminDashboardService(
     IExpenseService expenseService,
     IReportService reportService,
     IStoreSettingsService storeSettingsService,
-    IPartnerFinanceService partnerFinanceService) : IAdminDashboardService
+    IPartnerFinanceService partnerFinanceService,
+    ITenantContext tenantContext,
+    IConfiguration configuration) : IAdminDashboardService
 {
     public async Task<AdminDashboardResponse> GetDashboardAsync(
         string? preset = null,
@@ -30,6 +32,15 @@ public sealed class AdminDashboardService(
         var expenses = await expenseService.GetAllAsync();
         var stockReport = await reportService.GetStockReportAsync(null, cancellationToken);
         var storeSettings = await storeSettingsService.GetAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(storeSettings.StoreUrl))
+        {
+            var defaultUrl = StorefrontUrlHelper.ResolveDefaultStoreUrl(configuration, tenantContext.CurrentTenant);
+            if (!string.IsNullOrWhiteSpace(defaultUrl))
+            {
+                storeSettings.StoreUrl = defaultUrl;
+                await storeSettingsService.UpdateAsync(storeSettings);
+            }
+        }
         var partnerSummaries = await partnerFinanceService.GetAllSummariesAsync(cancellationToken);
 
         var todaySales = sales.Where(sale => sale.SaleDate.Date == today).ToList();
