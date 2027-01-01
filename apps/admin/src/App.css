@@ -8,6 +8,7 @@
   display: flex;
   width: 248px;
   height: 100vh;
+  height: 100dvh;
   flex: 0 0 248px;
   flex-direction: column;
   padding: 27px 18px 18px;
@@ -155,6 +156,8 @@
     z-index: 60;
     width: 268px;
     height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     transform: translateX(-100%);
     transition: transform .2s ease;
     box-shadow: 0 12px 40px rgba(0, 0, 0, .16);
@@ -316,7 +319,11 @@
 /* Modular sidebar navigation & shared admin UI helpers */
 .sidebar-nav {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   margin: 14px -6px 10px;
   padding: 0 6px;
 }

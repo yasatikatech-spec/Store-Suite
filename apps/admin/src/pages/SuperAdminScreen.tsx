@@ -462,7 +462,7 @@ export function SuperAdminScreen({
           </div>
         </header>
 
-        {error && <p className="notice error-notice" role="alert">{error}</p>}
+        {!(assigningTenant || editingTenant) && error && <p className="notice error-notice" role="alert">{error}</p>}
         {notice && <p className="notice success-notice" role="status">{notice}</p>}
 
         {tab === 'companies' ? (
@@ -616,7 +616,7 @@ export function SuperAdminScreen({
                           setPlanModules((curr) => {
                             if (mod.key === 'OnlineStore') {
                               return isChecked
-                                ? Array.from(new Set([...curr, 'OnlineStore']))
+                                ? Array.from(new Set([...curr, 'OnlineStore', ...ONLINE_STORE_SUBMODULES]))
                                 : curr.filter((k) => k !== 'OnlineStore' && !ONLINE_STORE_SUBMODULES.has(k))
                             }
                             if (mod.key === 'Reports') {
@@ -659,8 +659,9 @@ export function SuperAdminScreen({
             <form className="modal-card admin-form" style={{ maxWidth: '460px' }} onSubmit={(e) => void saveAssignBusinessType(e)}>
               <div className="panel-heading">
                 <div><span className="eyebrow">BUSINESS TYPE</span><h2>{assigningTenant.name}</h2></div>
-                <button className="text-button" type="button" onClick={() => setAssigningTenant(null)}>Close ✕</button>
+                <button className="text-button" type="button" onClick={() => { setAssigningTenant(null); setError(null) }}>Close ✕</button>
               </div>
+              {error && <p className="notice error-notice" role="alert">{error}</p>}
               <p className="login-intro" style={{ margin: 0 }}>
                 Assigning a business type seeds its default categories, subcategories, and product types without overwriting existing data.
               </p>
@@ -672,7 +673,7 @@ export function SuperAdminScreen({
               </label>
               <div className="category-editor-actions">
                 <button className="primary-button" type="submit" disabled={assigningSaving}>{assigningSaving ? 'Seeding…' : 'Assign & seed defaults'}</button>
-                <button className="secondary-button" type="button" onClick={() => setAssigningTenant(null)}>Cancel</button>
+                <button className="secondary-button" type="button" onClick={() => { setAssigningTenant(null); setError(null) }}>Cancel</button>
               </div>
             </form>
           </div>
@@ -683,8 +684,9 @@ export function SuperAdminScreen({
             <form className="modal-card admin-form" style={{ maxWidth: '480px' }} onSubmit={(e) => void saveTenantSubscription(e)}>
               <div className="panel-heading">
                 <div><span className="eyebrow">EDIT COMPANY</span><h2>{editingTenant.name}</h2></div>
-                <button className="text-button" type="button" onClick={() => setEditingTenant(null)}>Close ✕</button>
+                <button className="text-button" type="button" onClick={() => { setEditingTenant(null); setError(null) }}>Close ✕</button>
               </div>
+              {error && <p className="notice error-notice" role="alert">{error}</p>}
               <label>Company name<input required value={editName} onChange={(e) => setEditName(e.target.value)} /></label>
               <label>Custom domain (optional)<input placeholder="shop.acmeretail.com" value={editCustomDomain} onChange={(e) => setEditCustomDomain(e.target.value)} /></label>
               <label>Subscription plan
@@ -706,7 +708,7 @@ export function SuperAdminScreen({
               <label className="admin-check-label"><input type="checkbox" checked={editIsActive} onChange={(e) => setEditIsActive(e.target.checked)} /> Company active</label>
               <div className="category-editor-actions">
                 <button className="primary-button" type="submit" disabled={savingTenant}>{savingTenant ? 'Saving…' : 'Save changes'}</button>
-                <button className="secondary-button" type="button" onClick={() => setEditingTenant(null)}>Cancel</button>
+                <button className="secondary-button" type="button" onClick={() => { setEditingTenant(null); setError(null) }}>Cancel</button>
               </div>
             </form>
           </div>

@@ -286,7 +286,7 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
 
   return (
     <AdminModuleShell activeModule="Users" title="Users & role assignment" eyebrow="ADMINISTRATION" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
-      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {!resettingUser && error && <p className="notice error-notice" role="alert">{error}</p>}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
       <div className="admin-two-col">
         <section className="panel admin-panel">
@@ -340,13 +340,14 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
           <form className="modal-card admin-form" style={{ maxWidth: '420px' }} onSubmit={(e) => void resetUserPassword(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">PASSWORD RESET</span><h2>{resettingUser.email}</h2></div>
-              <button className="text-button" type="button" onClick={() => setResettingUser(null)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setResettingUser(null); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <label>New password<input type="password" required minLength={6} autoFocus value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} /></label>
             <label>Confirm password<input type="password" required minLength={6} value={resetPasswordConfirm} onChange={(e) => setResetPasswordConfirm(e.target.value)} /></label>
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={resetting}>{resetting ? 'Resetting…' : 'Reset password'}</button>
-              <button className="secondary-button" type="button" onClick={() => setResettingUser(null)}>Cancel</button>
+              <button className="secondary-button" type="button" onClick={() => { setResettingUser(null); setError(null) }}>Cancel</button>
             </div>
           </form>
         </div>
@@ -355,8 +356,14 @@ export function UsersScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   )
 }
 
-export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
-  const hasOnlineStore = session.modules.includes('OnlineStore')
+function StoreSettingsEditor({
+  mode,
+  csrfToken,
+  session,
+  onSignOut,
+  onNavigate,
+}: ScreenProps & { mode: 'store' | 'online-store' }) {
+  const isOnlineMode = mode === 'online-store'
   const [settings, setSettings] = useState<StoreSettings | null>(null)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [heroFile, setHeroFile] = useState<File | null>(null)
@@ -424,45 +431,54 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
   }
 
   return (
-    <AdminModuleShell activeModule="Settings" title="Store settings" eyebrow="STOREFRONT & BRANDING" session={session} onSignOut={onSignOut} onNavigate={onNavigate}>
+    <AdminModuleShell
+      activeModule={isOnlineMode ? 'OnlineStoreSettings' : 'Settings'}
+      title={isOnlineMode ? 'Online store settings' : 'Store settings'}
+      eyebrow={isOnlineMode ? 'ONLINE STORE' : 'STORE & BRANDING'}
+      session={session}
+      onSignOut={onSignOut}
+      onNavigate={onNavigate}
+    >
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
       {loading && <p className="notice">Loading store settings…</p>}
       {settings && (
         <form className="panel admin-panel admin-form" onSubmit={(e) => void save(e)}>
-          <h3>Brand & Contact</h3>
-          <div className="admin-form-grid">
-            <label>Store name<input required value={settings.storeName} onChange={(e) => setField('storeName', e.target.value)} /></label>
-            <label>Tagline<input value={settings.storeTagline ?? ''} onChange={(e) => setField('storeTagline', e.target.value || null)} /></label>
-            {hasOnlineStore && <label>Storefront URL<input value={settings.storeUrl ?? ''} onChange={(e) => setField('storeUrl', e.target.value || null)} /></label>}
-            <label>WhatsApp number<input value={settings.whatsAppBusinessNumber ?? ''} onChange={(e) => setField('whatsAppBusinessNumber', e.target.value || null)} /></label>
-            <label>Email<input value={settings.email ?? ''} onChange={(e) => setField('email', e.target.value || null)} /></label>
-            <label>Business hours<input value={settings.businessHours ?? ''} onChange={(e) => setField('businessHours', e.target.value || null)} /></label>
-          </div>
-          <label>Address<textarea rows={2} value={settings.address ?? ''} onChange={(e) => setField('address', e.target.value || null)} /></label>
-          <h3>GST &amp; Tax</h3>
-          <div className="admin-form-grid">
-            <label className="admin-check-label"><input type="checkbox" checked={settings.gstEnabled} onChange={(e) => setField('gstEnabled', e.target.checked)} /> Enable GST invoices &amp; reports</label>
-            {settings.gstEnabled && (
-              <label>GSTIN<input maxLength={20} placeholder="e.g. 29ABCDE1234F1Z5" value={settings.gstin ?? ''} onChange={(e) => setField('gstin', e.target.value.toUpperCase() || null)} /></label>
-            )}
-          </div>
-          <div className="admin-form-grid">
-            <div>
-              {settings.logoUrl && <img className="category-image-preview" src={settings.logoUrl} alt="Store logo" />}
-              <label>Logo image<input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)} /></label>
-              {settings.logoUrl && <label className="admin-check-label"><input type="checkbox" checked={removeLogo} onChange={(e) => setRemoveLogo(e.target.checked)} /> Remove logo</label>}
-            </div>
-            {hasOnlineStore && (
-              <div>
-                {settings.heroImageUrl && <img className="category-image-preview" src={settings.heroImageUrl} alt="Hero" />}
-                <label>Hero image<input type="file" accept="image/*" onChange={(e) => setHeroFile(e.target.files?.[0] ?? null)} /></label>
-              </div>
-            )}
-          </div>
-          {hasOnlineStore && (
+          {!isOnlineMode && (
             <>
-              <h3>Hero & Editorial</h3>
+              <h3>Brand & Contact</h3>
+              <div className="admin-form-grid">
+                <label>Store name<input required value={settings.storeName} onChange={(e) => setField('storeName', e.target.value)} /></label>
+                <label>Tagline<input value={settings.storeTagline ?? ''} onChange={(e) => setField('storeTagline', e.target.value || null)} /></label>
+                <label>WhatsApp number<input value={settings.whatsAppBusinessNumber ?? ''} onChange={(e) => setField('whatsAppBusinessNumber', e.target.value || null)} /></label>
+                <label>Email<input value={settings.email ?? ''} onChange={(e) => setField('email', e.target.value || null)} /></label>
+                <label>Business hours<input value={settings.businessHours ?? ''} onChange={(e) => setField('businessHours', e.target.value || null)} /></label>
+              </div>
+              <label>Address<textarea rows={2} value={settings.address ?? ''} onChange={(e) => setField('address', e.target.value || null)} /></label>
+              <h3>GST &amp; Tax</h3>
+              <div className="admin-form-grid">
+                <label className="admin-check-label"><input type="checkbox" checked={settings.gstEnabled} onChange={(e) => setField('gstEnabled', e.target.checked)} /> Enable GST invoices &amp; reports</label>
+                {settings.gstEnabled && (
+                  <label>GSTIN<input maxLength={20} placeholder="e.g. 29ABCDE1234F1Z5" value={settings.gstin ?? ''} onChange={(e) => setField('gstin', e.target.value.toUpperCase() || null)} /></label>
+                )}
+              </div>
+              <div>
+                {settings.logoUrl && <img className="category-image-preview" src={settings.logoUrl} alt="Store logo" />}
+                <label>Logo image<input type="file" accept="image/*" onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)} /></label>
+                {settings.logoUrl && <label className="admin-check-label"><input type="checkbox" checked={removeLogo} onChange={(e) => setRemoveLogo(e.target.checked)} /> Remove logo</label>}
+              </div>
+            </>
+          )}
+          {isOnlineMode && (
+            <>
+              <h3>Storefront &amp; Hero</h3>
+              <div className="admin-form-grid">
+                <label>Storefront URL<input value={settings.storeUrl ?? ''} onChange={(e) => setField('storeUrl', e.target.value || null)} /></label>
+                <div>
+                  {settings.heroImageUrl && <img className="category-image-preview" src={settings.heroImageUrl} alt="Hero" />}
+                  <label>Hero image<input type="file" accept="image/*" onChange={(e) => setHeroFile(e.target.files?.[0] ?? null)} /></label>
+                </div>
+              </div>
               <div className="admin-form-grid">
                 <label>Hero eyebrow<input value={settings.heroEyebrow ?? ''} onChange={(e) => setField('heroEyebrow', e.target.value || null)} /></label>
                 <label>Hero headline<input value={settings.heroHeadline ?? ''} onChange={(e) => setField('heroHeadline', e.target.value || null)} /></label>
@@ -470,6 +486,7 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                 <label>Hero button link<input value={settings.heroButtonLink ?? ''} onChange={(e) => setField('heroButtonLink', e.target.value || null)} /></label>
               </div>
               <label>Hero subtext<textarea rows={2} value={settings.heroSubtext ?? ''} onChange={(e) => setField('heroSubtext', e.target.value || null)} /></label>
+              <h3>About Section</h3>
               <label>About title<input value={settings.aboutTitle ?? ''} onChange={(e) => setField('aboutTitle', e.target.value || null)} /></label>
               <label>About body<textarea rows={3} value={settings.aboutBody ?? ''} onChange={(e) => setField('aboutBody', e.target.value || null)} /></label>
               <div>
@@ -477,20 +494,27 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                 <label>About image<input type="file" accept="image/*" onChange={(e) => setAboutFile(e.target.files?.[0] ?? null)} /></label>
                 {settings.aboutImageUrl && <label className="admin-check-label"><input type="checkbox" checked={removeAboutImage} onChange={(e) => setRemoveAboutImage(e.target.checked)} /> Remove about image</label>}
               </div>
-              <h3>Policies & Social</h3>
+              <h3>Policies &amp; Social</h3>
               <div className="admin-form-grid">
                 <label>Instagram URL<input value={settings.instagramUrl ?? ''} onChange={(e) => setField('instagramUrl', e.target.value || null)} /></label>
                 <label>Facebook URL<input value={settings.facebookUrl ?? ''} onChange={(e) => setField('facebookUrl', e.target.value || null)} /></label>
                 <label>YouTube URL<input value={settings.youtubeUrl ?? ''} onChange={(e) => setField('youtubeUrl', e.target.value || null)} /></label>
                 <label>Trust bar items (pipe-separated)<input value={settings.trustBarItems ?? ''} onChange={(e) => setField('trustBarItems', e.target.value || null)} /></label>
               </div>
+              <h3>Contact Details</h3>
+              <div className="admin-form-grid">
+                <label>WhatsApp number<input value={settings.whatsAppBusinessNumber ?? ''} onChange={(e) => setField('whatsAppBusinessNumber', e.target.value || null)} /></label>
+                <label>Email<input value={settings.email ?? ''} onChange={(e) => setField('email', e.target.value || null)} /></label>
+                <label>Business hours<input value={settings.businessHours ?? ''} onChange={(e) => setField('businessHours', e.target.value || null)} /></label>
+              </div>
+              <label>Address<textarea rows={2} value={settings.address ?? ''} onChange={(e) => setField('address', e.target.value || null)} /></label>
               <label>Shipping info<textarea rows={2} value={settings.shippingInfo ?? ''} onChange={(e) => setField('shippingInfo', e.target.value || null)} /></label>
               <label>Returns info<textarea rows={2} value={settings.returnsInfo ?? ''} onChange={(e) => setField('returnsInfo', e.target.value || null)} /></label>
               <label>Care instructions<textarea rows={2} value={settings.careInstructions ?? ''} onChange={(e) => setField('careInstructions', e.target.value || null)} /></label>
             </>
           )}
           <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
-          {!isStaffOnly(session) && (
+          {!isOnlineMode && !isStaffOnly(session) && (
             <div style={{ marginTop: '8px', paddingTop: '14px', borderTop: '1px solid #e8ebef', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <div>
                 <strong>Data backup</strong>
@@ -503,6 +527,14 @@ export function SettingsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
       )}
     </AdminModuleShell>
   )
+}
+
+export function SettingsScreen(props: ScreenProps) {
+  return <StoreSettingsEditor {...props} mode="store" />
+}
+
+export function OnlineStoreSettingsScreen(props: ScreenProps) {
+  return <StoreSettingsEditor {...props} mode="online-store" />
 }
 
 export function MediaCleanupScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {

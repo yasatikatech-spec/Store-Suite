@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AdminSession } from '../types'
 
 const FONT_SIZE_STORAGE_KEY = 'store-suite.admin.font-size'
+const SIDEBAR_SCROLL_KEY = 'store-suite.admin.sidebar-scroll'
 const FONT_SIZE_OPTIONS = ['0.9', '1', '1.1', '1.2'] as const
 type FontSizeScale = (typeof FONT_SIZE_OPTIONS)[number]
 
@@ -13,10 +14,13 @@ function getSavedFontSize(): FontSizeScale {
 type NavItem = {
   key: string
   moduleKey?: string
+  anyOfModules?: string[]
   label: string
   href: string
   icon: string
 }
+
+const ONLINE_STORE_MODULES = ['OnlineStore', 'Banners', 'Combos', 'Coupons', 'Reviews', 'FeedbackPhotos', 'StockAlerts']
 
 type NavGroup = {
   caption: string
@@ -29,7 +33,6 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: 'Dashboard', moduleKey: 'Dashboard', label: 'Dashboard', href: '/', icon: '⌂' },
       { key: 'Sales', moduleKey: 'Sales', label: 'Sales & POS', href: '/sales', icon: '₹' },
-      { key: 'OnlineOrders', moduleKey: 'OnlineStore', label: 'Online orders', href: '/online-orders', icon: '↗' },
       { key: 'SaleEstimations', moduleKey: 'Sales', label: 'Estimations', href: '/sale-estimations', icon: '≡' },
       { key: 'DailyClosing', moduleKey: 'Sales', label: 'Daily closing', href: '/daily-closing', icon: '✓' },
     ],
@@ -42,7 +45,6 @@ const NAV_GROUPS: NavGroup[] = [
       { key: 'Batches', moduleKey: 'Batches', label: 'Batches', href: '/batches', icon: '❐' },
       { key: 'PurchaseOrders', moduleKey: 'PurchaseOrders', label: 'Purchase orders', href: '/purchase-orders', icon: '⬒' },
       { key: 'StockCorrections', moduleKey: 'StockCorrections', label: 'Stock corrections', href: '/stock-corrections', icon: '±' },
-      { key: 'Combos', moduleKey: 'Combos', label: 'Product combos', href: '/combos', icon: '❖' },
       { key: 'ProductTypes', moduleKey: 'ProductTypes', label: 'Product types', href: '/product-types', icon: '◈' },
     ],
   },
@@ -57,11 +59,14 @@ const NAV_GROUPS: NavGroup[] = [
   {
     caption: 'ONLINE STORE',
     items: [
+      { key: 'OnlineOrders', moduleKey: 'OnlineStore', label: 'Online orders', href: '/online-orders', icon: '↗' },
       { key: 'Banners', moduleKey: 'Banners', label: 'Banners', href: '/banners', icon: '▭' },
+      { key: 'Combos', moduleKey: 'Combos', label: 'Product combos', href: '/combos', icon: '❖' },
       { key: 'Coupons', moduleKey: 'Coupons', label: 'Coupons', href: '/coupons', icon: '%' },
       { key: 'Reviews', moduleKey: 'Reviews', label: 'Reviews', href: '/reviews', icon: '★' },
       { key: 'FeedbackPhotos', moduleKey: 'FeedbackPhotos', label: 'Feedback photos', href: '/feedback-photos', icon: '▧' },
       { key: 'StockAlerts', moduleKey: 'StockAlerts', label: 'Stock alerts', href: '/stock-alerts', icon: '!' },
+      { key: 'OnlineStoreSettings', anyOfModules: ONLINE_STORE_MODULES, label: 'Online store settings', href: '/online-store-settings', icon: '⚙' },
     ],
   },
   {
@@ -97,6 +102,23 @@ export function AdminModuleShell({
 }) {
   const [fontSize, setFontSize] = useState<FontSizeScale>(getSavedFontSize)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const navRef = useRef<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    const saved = window.sessionStorage.getItem(SIDEBAR_SCROLL_KEY)
+    if (saved && navRef.current) {
+      const top = Number(saved)
+      if (Number.isFinite(top) && top > 0) {
+        navRef.current.scrollTop = top
+      }
+    }
+  }, [])
+
+  function handleNavScroll() {
+    if (navRef.current) {
+      window.sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(navRef.current.scrollTop))
+    }
+  }
 
   useEffect(() => {
     document.documentElement.style.setProperty('--admin-font-scale', fontSize)
@@ -148,11 +170,17 @@ export function AdminModuleShell({
             : <span className="brand-mark">{brandInitial}</span>}
           <span>{brandName}<small>ADMIN</small></span>
         </a>
-        <nav className="sidebar-nav" aria-label="Admin navigation">
+        <nav
+          ref={navRef}
+          className="sidebar-nav"
+          aria-label="Admin navigation"
+          onScroll={handleNavScroll}
+        >
           {NAV_GROUPS.map((group) => {
-            if (group.caption === 'ONLINE STORE' && !session.modules.includes('OnlineStore')) return null
             const visibleItems = group.items.filter(
-              (item) => !item.moduleKey || session.modules.includes(item.moduleKey),
+              (item) =>
+                (!item.moduleKey || session.modules.includes(item.moduleKey)) &&
+                (!item.anyOfModules || item.anyOfModules.some((m) => session.modules.includes(m))),
             )
             if (visibleItems.length === 0) return null
             return (

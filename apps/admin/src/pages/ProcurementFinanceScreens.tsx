@@ -782,7 +782,9 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
         </div>
       }
     >
-      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {!(showCreate || showPackModal || showNewProduct || showCsvModal || viewingPo || returningPo) && error && (
+        <p className="notice error-notice" role="alert">{error}</p>
+      )}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
       <section className="panel admin-panel">
         <div className="admin-toolbar">
@@ -843,8 +845,9 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
           <form className="modal-card admin-form" style={{ width: 'min(100%, 820px)' }} onSubmit={(e) => void createPo(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">{editingPoId === null ? 'NEW PURCHASE ORDER' : `EDIT PO · ${editingPoOrderNumber}`}</span><h2>{editingPoId === null ? 'Create purchase order' : 'Edit purchase order'}</h2></div>
-              <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setShowCreate(false); setError(null) }}>Close ✕</button>
             </div>
+            {!(showPackModal || showNewProduct || showCsvModal) && error && <p className="notice error-notice" role="alert">{error}</p>}
             <div className="admin-form-grid">
               <label>Supplier name
                 <SupplierAutocomplete
@@ -947,7 +950,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                   <button className="primary-button" type="button" disabled={saving || lines.length === 0} onClick={() => void savePo(true)}>{saving ? 'Saving…' : 'Save & Receive'}</button>
                 </>
               )}
-              <button className="secondary-button" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+              <button className="secondary-button" type="button" onClick={() => { setShowCreate(false); setError(null) }}>Cancel</button>
             </div>
           </form>
         </div>
@@ -958,8 +961,9 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
           <form className="modal-card admin-form" style={{ maxWidth: '640px' }} onSubmit={addPackToPo}>
             <div className="panel-heading">
               <div><span className="eyebrow">BULK VARIANT PACK</span><h2>Add size / variant pack to PO</h2></div>
-              <button className="text-button" type="button" onClick={() => setShowPackModal(false)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setShowPackModal(false); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <label>Filter variants by product name or SKU
               <input placeholder="e.g. Formal Shirt or Men Chappal…" value={packSearch} onChange={(e) => setPackSearch(e.target.value)} />
             </label>
@@ -1005,8 +1009,9 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
           <form className="modal-card admin-form" style={{ maxWidth: '560px' }} onSubmit={(e) => void createQuickProduct(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">QUICK ADD</span><h2>New product</h2></div>
-              <button className="text-button" type="button" onClick={() => setShowNewProduct(false)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setShowNewProduct(false); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <div className="admin-form-grid">
               <label>Product name<input required maxLength={200} value={newProdName} onChange={(e) => {
                 const nextName = e.target.value
@@ -1108,7 +1113,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
             })()}
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={savingProduct}>{savingProduct ? 'Saving…' : 'Save product'}</button>
-              <button className="secondary-button" type="button" onClick={() => setShowNewProduct(false)}>Cancel</button>
+              <button className="secondary-button" type="button" onClick={() => { setShowNewProduct(false); setError(null) }}>Cancel</button>
             </div>
           </form>
         </div>
@@ -1263,8 +1268,9 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
           <form className="modal-card admin-form" onSubmit={(e) => void submitPoReturn(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">SUPPLIER RETURN</span><h2>{returningPo.orderNumber} — {returningPo.supplierName}</h2></div>
-              <button className="text-button" type="button" onClick={() => setReturningPo(null)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setReturningPo(null); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <table className="admin-table">
               <thead><tr><th>Product</th><th>Purchased Qty</th><th>Return Qty</th></tr></thead>
               <tbody>

@@ -375,7 +375,9 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
       onNavigate={onNavigate}
       actions={<button className="primary-button" type="button" style={{ padding: '0 16px' }} onClick={openNewSale}>+ Record sale</button>}
     >
-      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {!(showCreate || selectedSale || returningSale || showQrScanner) && error && (
+        <p className="notice error-notice" role="alert">{error}</p>
+      )}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
       <section className="panel admin-panel">
         <div className="admin-toolbar">
@@ -432,8 +434,9 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
           <form className="modal-card sale-modal-card admin-form" onSubmit={(e) => void createSale(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">{editingSaleId === null ? 'NEW SALE' : `EDIT SALE · ${editingSaleInvoice}`}</span><h2>{editingSaleId === null ? 'Record POS sale' : 'Edit sale'}</h2></div>
-              <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setShowCreate(false); setError(null) }}>Close ✕</button>
             </div>
+            {!showQrScanner && error && <p className="notice error-notice" role="alert">{error}</p>}
             <div className="admin-form-grid">
               <label>Customer name<input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></label>
               <label>Payment method<select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}><option value="Cash">Cash</option><option value="Upi">UPI</option><option value="BankTransfer">Bank transfer</option><option value="Cheque">Cheque</option><option value="Other">Other</option></select></label>
@@ -584,8 +587,9 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
           <form className="modal-card admin-form" onSubmit={(e) => void submitSaleReturn(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">SALES RETURN</span><h2>{returningSale.invoiceNumber}</h2></div>
-              <button className="text-button" type="button" onClick={() => setReturningSale(null)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setReturningSale(null); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <table className="admin-table">
               <thead><tr><th>Product</th><th>Sold / Ret</th><th>Return Qty</th></tr></thead>
               <tbody>
@@ -808,7 +812,7 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
       onNavigate={onNavigate}
       actions={<button className="primary-button" type="button" style={{ padding: '0 16px' }} onClick={openNew}>+ New estimation</button>}
     >
-      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {!showCreate && error && <p className="notice error-notice" role="alert">{error}</p>}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
       <section className="panel admin-panel">
         <div className="admin-toolbar"><h2>{data?.totalCount ?? 0} estimations</h2></div>
@@ -853,8 +857,9 @@ export function SaleEstimationsScreen({ csrfToken, session, onSignOut, onNavigat
           <form className="modal-card admin-form" onSubmit={(e) => void createEstimation(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">NEW QUOTATION</span><h2>Create estimation</h2></div>
-              <button className="text-button" type="button" onClick={() => setShowCreate(false)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setShowCreate(false); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <div className="admin-form-grid">
               <label>Customer name<input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></label>
               <label>Delivery charge (₹)<input type="number" step="0.01" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} /></label>

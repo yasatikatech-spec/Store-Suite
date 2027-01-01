@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest, currency, formatDate, generateSkuFromName } from '../api'
 import { AdminModuleShell } from '../components/AdminModuleShell'
+import { MultiPhotoPicker } from '../components/MultiPhotoPicker'
 import { ProductAutocomplete, ProductBatchAutocomplete } from '../components/ProductBatchAutocomplete'
 import { ProductBulkQrModal, ProductQrModal, type ProductQrTarget } from '../components/ProductQrModal'
 import { isStaffOnly, type ScreenProps } from '../types'
@@ -330,7 +331,9 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
       onNavigate={onNavigate}
       actions={<button className="primary-button" type="button" style={{ padding: '0 16px' }} onClick={openNew}>+ New product</button>}
     >
-      {error && <p className="notice error-notice" role="alert">{error}</p>}
+      {!(showEditor || viewingProduct || qrProduct) && error && (
+        <p className="notice error-notice" role="alert">{error}</p>
+      )}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
 
       <section className="panel admin-panel">
@@ -410,8 +413,9 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
           <form className="modal-card admin-form" onSubmit={(e) => void saveProduct(e)}>
             <div className="panel-heading">
               <div><span className="eyebrow">{editingId === null ? 'NEW PRODUCT' : `EDIT #${editingId}`}</span><h2>{editingId === null ? 'Create product' : 'Edit product'}</h2></div>
-              <button className="text-button" type="button" onClick={() => setShowEditor(false)}>Close ✕</button>
+              <button className="text-button" type="button" onClick={() => { setShowEditor(false); setError(null) }}>Close ✕</button>
             </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
             <div className="admin-form-grid">
               <label>Name<input required value={name} onChange={(e) => {
                 const nextName = e.target.value
@@ -574,21 +578,17 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
               <label className="admin-check-label"><input type="checkbox" checked={isMarkedOutOfStock} onChange={(e) => setIsMarkedOutOfStock(e.target.checked)} /> Mark Out of Stock</label>
             </div>
 
-            {existingImages.length > 0 && (
-              <div className="row-actions">
-                {existingImages.map((img, i) => (
-                  <div key={img.url} style={{ textAlign: 'center' }}>
-                    <img className="thumb-sm" src={img.url} alt="" />
-                    <button className="text-button danger-text" type="button" style={{ display: 'block', fontSize: '0.625rem' }} onClick={() => setExistingImages((curr) => curr.filter((_, idx) => idx !== i))}>Remove</button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <label>Add photos<input type="file" multiple accept="image/*" onChange={(e) => setImageFiles(Array.from(e.target.files ?? []))} /></label>
+            <MultiPhotoPicker
+              existingImages={existingImages}
+              onRemoveExisting={(i) => setExistingImages((curr) => curr.filter((_, idx) => idx !== i))}
+              files={imageFiles}
+              onAddFiles={(chosen) => setImageFiles((curr) => [...curr, ...chosen])}
+              onRemoveFile={(i) => setImageFiles((curr) => curr.filter((_, idx) => idx !== i))}
+            />
 
             <div className="category-editor-actions">
               <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save product'}</button>
-              <button className="secondary-button" type="button" onClick={() => setShowEditor(false)}>Cancel</button>
+              <button className="secondary-button" type="button" onClick={() => { setShowEditor(false); setError(null) }}>Cancel</button>
             </div>
           </form>
         </div>
