@@ -27,7 +27,10 @@ public sealed class AdminSettingsController(
         var settings = await storeSettingsService.GetAsync();
         if (string.IsNullOrWhiteSpace(settings.StoreUrl))
         {
-            var defaultUrl = StorefrontUrlHelper.ResolveDefaultStoreUrl(configuration, tenantContext.CurrentTenant);
+            var defaultUrl = StorefrontUrlHelper.ResolveDefaultStoreUrl(
+                configuration,
+                tenantContext.CurrentTenant,
+                Request.Headers.Origin.FirstOrDefault());
             if (!string.IsNullOrWhiteSpace(defaultUrl))
             {
                 settings.StoreUrl = defaultUrl;
@@ -35,6 +38,17 @@ public sealed class AdminSettingsController(
             }
         }
         return Ok(settings);
+    }
+
+    [HttpGet("default-store-url")]
+    public async Task<ActionResult<object>> GetDefaultStoreUrl()
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        var url = StorefrontUrlHelper.ResolveDefaultStoreUrl(
+            configuration,
+            tenantContext.CurrentTenant,
+            Request.Headers.Origin.FirstOrDefault());
+        return Ok(new { url });
     }
 
     [HttpPut]

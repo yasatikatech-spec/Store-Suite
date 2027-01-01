@@ -485,15 +485,24 @@ function StoreSettingsEditor({
                       className="secondary-button"
                       type="button"
                       title="Auto-generate storefront URL for this tenant"
-                      onClick={() => {
+                      onClick={async () => {
+                        setError(null)
+                        try {
+                          const res = await apiRequest<{ url?: string | null }>('/api/admin/settings/default-store-url')
+                          if (res.url) {
+                            setField('storeUrl', res.url)
+                            return
+                          }
+                        } catch {
+                          // Fall back to client-side env/localhost resolution below
+                        }
                         const slug = getTenantSlug()
                         const base = (import.meta.env.VITE_STOREFRONT_URL as string | undefined)?.trim().replace(/\/+$/, '')
                           || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:5173' : '')
                         if (!base) {
-                          setError('Set VITE_STOREFRONT_URL or Storefront__BaseUrl, or enter your storefront URL manually.')
+                          setError('Add Storefront__BaseUrl (on Render) or VITE_STOREFRONT_URL (on Vercel) with your storefront site URL, or paste your storefront URL here.')
                           return
                         }
-                        setError(null)
                         setField('storeUrl', `${base}/${slug ? `?tenant=${encodeURIComponent(slug)}` : ''}`)
                       }}
                     >
