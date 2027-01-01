@@ -93,10 +93,21 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         await next(context);
     }
 
+    private static readonly string[] OnlineStoreModules =
+    [
+        AppModule.OnlineStore,
+        AppModule.Banners,
+        AppModule.Combos,
+        AppModule.Coupons,
+        AppModule.Reviews,
+        AppModule.FeedbackPhotos,
+        AppModule.StockAlerts
+    ];
+
     private static bool IsStorefrontBlocked(PathString path, ITenantContext tenantContext) =>
         path.StartsWithSegments("/api/storefront")
         && tenantContext.CurrentTenant?.AllowedModules is { } modules
-        && !modules.Contains(AppModule.OnlineStore, StringComparer.OrdinalIgnoreCase);
+        && !OnlineStoreModules.Any(m => modules.Contains(m, StringComparer.OrdinalIgnoreCase));
 
     private static async Task WriteStorefrontDisabledAsync(HttpContext context)
     {

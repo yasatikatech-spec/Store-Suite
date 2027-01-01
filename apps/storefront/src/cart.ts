@@ -1,6 +1,10 @@
 import { useState } from 'react'
 
-const storageKey = 'store_suite.cart'
+function getCartStorageKey(): string {
+  const fromQuery = new URLSearchParams(window.location.search).get('tenant')?.trim().toLowerCase()
+  const slug = fromQuery || window.localStorage.getItem('storesuite_storefront_tenant') || 'default'
+  return `store_suite.cart.${slug}`
+}
 
 export type CartLine = {
   productItemId: number
@@ -46,7 +50,7 @@ function isCartLine(value: unknown): value is CartLine {
 
 function readCart(): CartState {
   try {
-    const stored = sessionStorage.getItem(storageKey)
+    const stored = sessionStorage.getItem(getCartStorageKey())
     if (!stored) return { lines: [], error: null }
 
     const parsed: unknown = JSON.parse(stored)
@@ -71,7 +75,7 @@ export function useCart() {
 
   function save(lines: CartLine[]) {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(lines))
+      sessionStorage.setItem(getCartStorageKey(), JSON.stringify(lines))
       setState({ lines, error: null })
       return true
     } catch (error) {

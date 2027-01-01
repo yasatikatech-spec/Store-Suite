@@ -1,6 +1,10 @@
 import { useState } from 'react'
 
-const storageKey = 'store_suite.wishlist'
+function getWishlistStorageKey(): string {
+  const fromQuery = new URLSearchParams(window.location.search).get('tenant')?.trim().toLowerCase()
+  const slug = fromQuery || window.localStorage.getItem('storesuite_storefront_tenant') || 'default'
+  return `store_suite.wishlist.${slug}`
+}
 
 export type WishlistItem = {
   id: number
@@ -22,7 +26,7 @@ function isWishlistItem(value: unknown): value is WishlistItem {
 
 function readWishlist(): { items: WishlistItem[]; error: string | null } {
   try {
-    const stored = sessionStorage.getItem(storageKey)
+    const stored = sessionStorage.getItem(getWishlistStorageKey())
     if (!stored) return { items: [], error: null }
     const parsed: unknown = JSON.parse(stored)
     if (!Array.isArray(parsed) || !parsed.every(isWishlistItem)) {
@@ -42,7 +46,7 @@ export function useWishlist() {
 
   function save(items: WishlistItem[]) {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(items))
+      sessionStorage.setItem(getWishlistStorageKey(), JSON.stringify(items))
       setState({ items, error: null })
       return true
     } catch (error) {

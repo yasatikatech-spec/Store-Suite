@@ -3,6 +3,31 @@ import { useCart } from './cart'
 import { useWishlist } from './wishlist'
 import './App.css'
 
+const STOREFRONT_TENANT_KEY = 'storesuite_storefront_tenant'
+
+function resolveStorefrontTenant(): string {
+  const fromQuery = new URLSearchParams(window.location.search).get('tenant')?.trim().toLowerCase()
+  if (fromQuery) {
+    window.localStorage.setItem(STOREFRONT_TENANT_KEY, fromQuery)
+    return fromQuery
+  }
+  return window.localStorage.getItem(STOREFRONT_TENANT_KEY) ?? ''
+}
+
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
+function storefrontFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const tenantSlug = resolveStorefrontTenant()
+  const headers = new Headers(init?.headers)
+  if (tenantSlug) {
+    headers.set('X-Tenant-Slug', tenantSlug)
+  }
+  const url = typeof input === 'string' && API_BASE_URL && input.startsWith('/api/')
+    ? `${API_BASE_URL}${input}`
+    : input
+  return fetch(url, { ...init, headers })
+}
+
 type CategoryTile = {
   id: number
   name: string
@@ -156,7 +181,7 @@ function CatalogPage() {
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch(`/api/storefront/catalog${params.size > 0 ? `?${params.toString()}` : ''}`, {
+    storefrontFetch(`/api/storefront/catalog${params.size > 0 ? `?${params.toString()}` : ''}`, {
       signal: controller.signal,
     })
       .then(async (response) => {
@@ -469,7 +494,7 @@ function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/storefront/home', { signal: controller.signal })
+    storefrontFetch('/api/storefront/home', { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Home page request failed (${response.status}).`)
         return (await response.json()) as StorefrontHomeResponse
@@ -601,7 +626,7 @@ function OffersPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/storefront/offers', { signal: controller.signal })
+    storefrontFetch('/api/storefront/offers', { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Offers request failed (${response.status}).`)
         return (await response.json()) as ProductCard[]
@@ -650,7 +675,7 @@ function CombosPage({ comboId }: { comboId?: number }) {
   useEffect(() => {
     const controller = new AbortController()
     const endpoint = comboId ? `/api/storefront/combos/${comboId}` : '/api/storefront/combos'
-    fetch(endpoint, { signal: controller.signal })
+    storefrontFetch(endpoint, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(response.status === 404 ? 'This combo is no longer available.' : `Combos request failed (${response.status}).`)
         return await response.json() as StorefrontCombo | StorefrontCombo[]
@@ -708,7 +733,7 @@ function ContactPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/storefront/contact', { signal: controller.signal })
+    storefrontFetch('/api/storefront/contact', { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Contact information request failed (${response.status}).`)
         return (await response.json()) as StorefrontHomeResponse['settings']
@@ -759,7 +784,7 @@ function AboutPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/storefront/contact', { signal: controller.signal })
+    storefrontFetch('/api/storefront/contact', { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`About information request failed (${response.status}).`)
         return (await response.json()) as StorefrontHomeResponse['settings']
@@ -816,7 +841,7 @@ function CustomerFeedbackPage({ wallOnly = false }: { wallOnly?: boolean }) {
   useEffect(() => {
     if (!wallOnly) return
     const controller = new AbortController()
-    fetch('/api/storefront/customer-feedback/wall', { signal: controller.signal })
+    storefrontFetch('/api/storefront/customer-feedback/wall', { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Photo wall request failed (${response.status}).`)
         return (await response.json()) as typeof photos
@@ -841,14 +866,14 @@ function CustomerFeedbackPage({ wallOnly = false }: { wallOnly?: boolean }) {
     setError(null)
     setMessage(null)
     try {
-      const tokenResponse = await fetch('/api/auth/antiforgery', { credentials: 'include' })
+      const tokenResponse = await storefrontFetch('/api/auth/antiforgery', { credentials: 'include' })
       if (!tokenResponse.ok) throw new Error(`Could not prepare upload (${tokenResponse.status}).`)
       const token = (await tokenResponse.json()) as { requestToken: string }
       const formData = new FormData()
       formData.set('Photo', photo)
       formData.set('CustomerName', customerName)
       formData.set('Rating', String(rating))
-      const response = await fetch('/api/storefront/customer-feedback/photos', {
+      const response = await storefrontFetch('/api/storefront/customer-feedback/photos', {
         method: 'POST',
         credentials: 'include',
         headers: { 'X-XSRF-TOKEN': token.requestToken },
@@ -929,7 +954,7 @@ function ProductDetailsPage({ productId }: { productId: number }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(`/api/storefront/products/${productId}`, { signal: controller.signal })
+    storefrontFetch(`/api/storefront/products/${productId}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(response.status === 404 ? 'This product is no longer available.' : `Product request failed (${response.status}).`)
         return (await response.json()) as StorefrontProductDetails
@@ -960,10 +985,10 @@ function ProductDetailsPage({ productId }: { productId: number }) {
     setSubmissionError(null)
     setSubmitting(true)
     try {
-      const tokenResponse = await fetch('/api/auth/antiforgery', { credentials: 'include' })
+      const tokenResponse = await storefrontFetch('/api/auth/antiforgery', { credentials: 'include' })
       if (!tokenResponse.ok) throw new Error(`Could not prepare submission (${tokenResponse.status}).`)
       const token = (await tokenResponse.json()) as { requestToken: string }
-      const response = await fetch(endpoint, {
+      const response = await storefrontFetch(endpoint, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -1183,7 +1208,7 @@ function WishlistPage() {
   useEffect(() => {
     const controller = new AbortController()
     Promise.all(wishlist.items.map(async (item) => {
-      const response = await fetch(`/api/storefront/products/${item.id}`, { signal: controller.signal })
+      const response = await storefrontFetch(`/api/storefront/products/${item.id}`, { signal: controller.signal })
       if (response.status === 404) return null
       if (!response.ok) throw new Error(`Wishlist product request failed (${response.status}).`)
       return await response.json() as StorefrontProductDetails
@@ -1259,7 +1284,7 @@ function CartPage() {
   useEffect(() => {
     if (comboCheckoutId === null) return
     const controller = new AbortController()
-    fetch(`/api/storefront/combos/${comboCheckoutId}`, { signal: controller.signal })
+    storefrontFetch(`/api/storefront/combos/${comboCheckoutId}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(response.status === 404 ? 'This combo is no longer available.' : `Combo request failed (${response.status}).`)
         return (await response.json()) as StorefrontCombo
@@ -1278,11 +1303,11 @@ function CartPage() {
     setSubmitting(true)
 
     try {
-      const tokenResponse = await fetch('/api/auth/antiforgery', { credentials: 'include' })
+      const tokenResponse = await storefrontFetch('/api/auth/antiforgery', { credentials: 'include' })
       if (!tokenResponse.ok) throw new Error(`Could not prepare checkout (${tokenResponse.status}).`)
       const token = (await tokenResponse.json()) as { requestToken: string }
 
-      const response = await fetch('/api/storefront/checkout', {
+      const response = await storefrontFetch('/api/storefront/checkout', {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -1473,8 +1498,17 @@ const feedbackRoute = window.location.pathname === '/feedback'
 const feedbackWallRoute = window.location.pathname === '/feedback/wall'
 const comboRoute = window.location.pathname.match(/^\/combos\/(\d+)\/?$/)
 const combosRoute = window.location.pathname === '/combos'
-const homeRoute = window.location.pathname === '/' && window.location.search.length === 0
-const detailsReturnUrl = new URLSearchParams(window.location.search).get('returnUrl')
+const urlParams = new URLSearchParams(window.location.search)
+const hasCatalogFilterParams =
+  urlParams.has('categoryId') ||
+  urlParams.has('search') ||
+  urlParams.has('minPrice') ||
+  urlParams.has('maxPrice') ||
+  urlParams.has('inStockOnly') ||
+  urlParams.has('sortBy') ||
+  urlParams.has('page')
+const homeRoute = window.location.pathname === '/' && !hasCatalogFilterParams
+const detailsReturnUrl = urlParams.get('returnUrl')
 
 function App() {
   if (homeRoute) return <HomePage />
