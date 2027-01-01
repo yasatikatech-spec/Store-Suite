@@ -914,11 +914,23 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                       setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? String(p.id) : '', gstRate: String(matched?.gstRate ?? 0) } : x))
                     }}
                   />
-                  <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
-                  <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
-                  <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
+                  <label className="po-field">
+                    <span className="po-field-label">Qty</span>
+                    <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                  </label>
+                  <label className="po-field">
+                    <span className="po-field-label">Unit cost (₹)</span>
+                    <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
+                  </label>
+                  <label className="po-field">
+                    <span className="po-field-label">Selling price (₹)</span>
+                    <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
+                  </label>
                   {gstEnabled && (
-                    <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                    <label className="po-field">
+                      <span className="po-field-label">GST (%)</span>
+                      <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                    </label>
                   )}
                   <strong className="po-line-total">{currency.format(net + tax)}</strong>
                   <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
