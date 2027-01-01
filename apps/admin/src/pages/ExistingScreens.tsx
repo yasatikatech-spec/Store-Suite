@@ -131,12 +131,21 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
     session.modules.includes(m),
   )
   const tenantSlug = getTenantSlug()
-  const baseHost = window.location.host.replace(/^admin\./, '')
-  const defaultStoreUrl =
-    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-      ? `http://localhost:5173/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
-      : `${window.location.protocol}//${baseHost}/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
-  const storeUrl = hasOnlineStore ? (dashboard?.storeUrl || defaultStoreUrl) : null
+  const configuredStorefrontBase = (import.meta.env.VITE_STOREFRONT_URL as string | undefined)?.trim().replace(/\/+$/, '')
+  const rawDashboardStoreUrl = dashboard?.storeUrl?.trim()
+  const normalizedDashboardStoreUrl = rawDashboardStoreUrl
+    ? (/^https?:\/\//i.test(rawDashboardStoreUrl) ? rawDashboardStoreUrl : `https://${rawDashboardStoreUrl}`)
+    : null
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  const hasAdminSubdomain = window.location.host.startsWith('admin.')
+  const defaultStoreUrl = isLocalhost
+    ? `http://localhost:5173/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
+    : configuredStorefrontBase
+      ? `${configuredStorefrontBase}/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
+      : hasAdminSubdomain
+        ? `${window.location.protocol}//${window.location.host.replace(/^admin\./, '')}/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
+        : null
+  const storeUrl = hasOnlineStore ? (normalizedDashboardStoreUrl || defaultStoreUrl) : null
 
   return (
     <AdminModuleShell
@@ -155,11 +164,18 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
     >
       {error && <p className="notice error-notice" role="alert">{error}</p>}
       {loading && <p className="notice" role="status">Loading dashboard data…</p>}
-      {storeUrl && (
-        <p className="notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
-          <span><strong>Online store URL:</strong> <a className="store-link" href={storeUrl} target="_blank" rel="noreferrer">{storeUrl}</a></span>
-          <a className="text-button" href={storeUrl} target="_blank" rel="noreferrer">Open store ↗</a>
-        </p>
+      {hasOnlineStore && (
+        storeUrl ? (
+          <p className="notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+            <span><strong>Online store URL:</strong> <a className="store-link" href={storeUrl} target="_blank" rel="noreferrer">{storeUrl}</a></span>
+            <a className="text-button" href={storeUrl} target="_blank" rel="noreferrer">Open store ↗</a>
+          </p>
+        ) : (
+          <p className="notice" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+            <span><strong>Online store URL not set:</strong> Add your storefront URL in <strong>Online store settings</strong> (or set <code>VITE_STOREFRONT_URL</code>).</span>
+            <button className="text-button" type="button" onClick={() => onNavigate('/online-store-settings')}>Set Storefront URL →</button>
+          </p>
+        )
       )}
       {dashboard && (
         <>
