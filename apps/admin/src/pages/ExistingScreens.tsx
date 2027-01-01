@@ -127,14 +127,15 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
   }, [preset, fromDate, toDate])
 
   const staffOnly = isStaffOnly(session)
-  const hasOnlineStore = session.modules.includes('OnlineStore')
+  const hasOnlineStore = ['OnlineStore', 'Banners', 'Combos', 'Coupons', 'Reviews', 'FeedbackPhotos', 'StockAlerts'].some((m) =>
+    session.modules.includes(m),
+  )
   const tenantSlug = getTenantSlug()
+  const baseHost = window.location.host.replace(/^admin\./, '')
   const defaultStoreUrl =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
       ? `http://localhost:5173/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
-      : tenantSlug
-        ? `${window.location.protocol}//${tenantSlug}.${window.location.host.replace(/^admin\./, '')}`
-        : null
+      : `${window.location.protocol}//${baseHost}/${tenantSlug ? `?tenant=${encodeURIComponent(tenantSlug)}` : ''}`
   const storeUrl = hasOnlineStore ? (dashboard?.storeUrl || defaultStoreUrl) : null
 
   return (

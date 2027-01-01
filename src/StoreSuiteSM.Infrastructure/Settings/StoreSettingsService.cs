@@ -71,11 +71,14 @@ public class StoreSettingsService : IStoreSettingsService
 
     public async Task<ServiceResult> UpdateAsync(StoreSettingsDto dto)
     {
-        var number = dto.WhatsAppBusinessNumber?.Trim();
+        var rawNumber = dto.WhatsAppBusinessNumber?.Trim();
+        var number = string.IsNullOrEmpty(rawNumber)
+            ? null
+            : Regex.Replace(rawNumber, @"[\s\-\(\)\+]", "");
 
         if (!string.IsNullOrEmpty(number) && !Regex.IsMatch(number, @"^\d{10,15}$"))
         {
-            return ServiceResult.Failure("Enter the WhatsApp number as digits only, with country code (e.g. 91XXXXXXXXXX) — no +, spaces, or dashes.");
+            return ServiceResult.Failure("Enter a valid 10–15 digit WhatsApp number with country code (e.g. 91XXXXXXXXXX).");
         }
 
         var entity = await GetOrCreateAsync();

@@ -513,6 +513,8 @@ function StoreSettingsEditor({
               <label>Care instructions<textarea rows={2} value={settings.careInstructions ?? ''} onChange={(e) => setField('careInstructions', e.target.value || null)} /></label>
             </>
           )}
+          {error && <p className="notice error-notice" role="alert">{error}</p>}
+          {notice && <p className="notice success-notice" role="status">{notice}</p>}
           <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</button>
           {!isOnlineMode && !isStaffOnly(session) && (
             <div style={{ marginTop: '8px', paddingTop: '14px', borderTop: '1px solid #e8ebef', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>

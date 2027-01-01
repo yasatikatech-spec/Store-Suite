@@ -105,7 +105,9 @@ type ProductCombo = {
 }
 
 export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
-  const hasOnlineStore = session.modules.includes('OnlineStore')
+  const hasOnlineStore = ['OnlineStore', 'Banners', 'Combos', 'Coupons', 'Reviews', 'FeedbackPhotos', 'StockAlerts'].some((m) =>
+    session.modules.includes(m),
+  )
   const [data, setData] = useState<PagedProducts | null>(null)
   const [lookups, setLookups] = useState<ProductLookups | null>(null)
   const [search, setSearch] = useState('')
