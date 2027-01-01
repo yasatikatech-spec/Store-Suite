@@ -50,9 +50,17 @@ public class PurchaseOrderService : IPurchaseOrderService
             return ServiceResult<PurchaseOrderDto>.Failure("A purchase order must have at least one line item.");
         }
 
-        if ((await _unitOfWork.PurchaseOrders.FindAsync(o => o.OrderNumber == dto.OrderNumber)).Count > 0)
+        if (string.IsNullOrWhiteSpace(dto.OrderNumber))
         {
-            return ServiceResult<PurchaseOrderDto>.Failure($"Order number '{dto.OrderNumber}' is already in use.");
+            dto.OrderNumber = await GenerateUniqueOrderNumberAsync();
+        }
+        else
+        {
+            dto.OrderNumber = dto.OrderNumber.Trim();
+            if ((await _unitOfWork.PurchaseOrders.FindAsync(o => o.OrderNumber == dto.OrderNumber)).Count > 0)
+            {
+                return ServiceResult<PurchaseOrderDto>.Failure($"Order number '{dto.OrderNumber}' is already in use.");
+            }
         }
 
         var totalAmount = dto.Items.Sum(i => i.Quantity * i.UnitCost);
@@ -574,5 +582,19 @@ public class PurchaseOrderService : IPurchaseOrderService
         await _unitOfWork.SaveChangesAsync();
 
         return ServiceResult<PurchaseOrderDto>.Success(order.ToDto());
+    }
+
+    private async Task<string> GenerateUniqueOrderNumberAsync()
+    {
+        var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var candidate = $"PO-{datePart}-{Random.Shared.Next(1000, 9999)}";
+            if ((await _unitOfWork.PurchaseOrders.FindAsync(o => o.OrderNumber == candidate)).Count == 0)
+            {
+                return candidate;
+            }
+        }
+        return $"PO-{datePart}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
     }
 }
