@@ -42,6 +42,12 @@ public static class StorefrontUrlHelper
                     !string.Equals(o, normalizedRequestOrigin, StringComparison.OrdinalIgnoreCase));
         }
 
+        if (string.IsNullOrWhiteSpace(baseUrl) &&
+            string.Equals(requestOrigin?.Trim().TrimEnd('/'), "https://store-suite.vercel.app", StringComparison.OrdinalIgnoreCase))
+        {
+            baseUrl = "https://store-suite-onlinestore.vercel.app";
+        }
+
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
             return null;

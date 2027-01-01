@@ -132,6 +132,7 @@ export function DashboardScreen({ session, onSignOut, onNavigate }: ScreenProps)
   )
   const tenantSlug = getTenantSlug()
   const configuredStorefrontBase = (import.meta.env.VITE_STOREFRONT_URL as string | undefined)?.trim().replace(/\/+$/, '')
+    || (window.location.hostname === 'store-suite.vercel.app' ? 'https://store-suite-onlinestore.vercel.app' : '')
   const rawDashboardStoreUrl = dashboard?.storeUrl?.trim()
   const normalizedDashboardStoreUrl = rawDashboardStoreUrl
     ? (/^https?:\/\//i.test(rawDashboardStoreUrl) ? rawDashboardStoreUrl : `https://${rawDashboardStoreUrl}`)

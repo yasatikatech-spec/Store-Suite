@@ -498,7 +498,11 @@ function StoreSettingsEditor({
                         }
                         const slug = getTenantSlug()
                         const base = (import.meta.env.VITE_STOREFRONT_URL as string | undefined)?.trim().replace(/\/+$/, '')
-                          || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:5173' : '')
+                          || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                            ? 'http://localhost:5173'
+                            : window.location.hostname === 'store-suite.vercel.app'
+                              ? 'https://store-suite-onlinestore.vercel.app'
+                              : '')
                         if (!base) {
                           setError('Add Storefront__BaseUrl (on Render) or VITE_STOREFRONT_URL (on Vercel) with your storefront site URL, or paste your storefront URL here.')
                           return
