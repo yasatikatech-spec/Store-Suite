@@ -41,6 +41,7 @@ const NAV_GROUPS: NavGroup[] = [
     caption: 'INVENTORY',
     items: [
       { key: 'Products', moduleKey: 'Products', label: 'Products', href: '/products', icon: '◫' },
+      { key: 'QrLabels', moduleKey: 'QrLabels', label: 'Bulk QR print', href: '/qr-labels', icon: '⊞' },
       { key: 'Categories', moduleKey: 'Categories', label: 'Categories', href: '/categories', icon: '▦' },
       { key: 'Batches', moduleKey: 'Batches', label: 'Batches', href: '/batches', icon: '❐' },
       { key: 'PurchaseOrders', moduleKey: 'PurchaseOrders', label: 'Purchase orders', href: '/purchase-orders', icon: '⬒' },

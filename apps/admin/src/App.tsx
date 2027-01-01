@@ -24,6 +24,7 @@ import {
   ProductsScreen,
   StockCorrectionsScreen,
 } from './pages/CatalogStockScreens'
+import { BulkQrPrintScreen } from './pages/BulkQrPrintScreen'
 import {
   DailyClosingScreen,
   OnlineOrdersScreen,
@@ -226,6 +227,9 @@ function App() {
   }
   if (pathname === '/products' && session.modules.includes('Products')) {
     return <ProductsScreen {...screenProps} />
+  }
+  if (pathname === '/qr-labels' && session.modules.includes('QrLabels')) {
+    return <BulkQrPrintScreen {...screenProps} />
   }
   if (pathname === '/batches' && session.modules.includes('Batches')) {
     return <BatchesScreen {...screenProps} />

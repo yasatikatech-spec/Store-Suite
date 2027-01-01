@@ -8,6 +8,7 @@ public static class AppModule
     public const string ProductTypes = "ProductTypes";
     public const string Categories = "Categories";
     public const string Products = "Products";
+    public const string QrLabels = "QrLabels";
     public const string Batches = "Batches";
     public const string PurchaseOrders = "PurchaseOrders";
     public const string Sales = "Sales";
@@ -38,6 +39,7 @@ public static class AppModule
         (ProductTypes, "Product Types"),
         (Categories, "Categories"),
         (Products, "Products"),
+        (QrLabels, "Bulk QR Print"),
         (Batches, "Batches"),
         (StockCorrections, "Stock Corrections"),
         (PurchaseOrders, "Purchase Orders"),
