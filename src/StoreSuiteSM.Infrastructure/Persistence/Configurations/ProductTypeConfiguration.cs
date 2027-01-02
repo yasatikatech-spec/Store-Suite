@@ -47,6 +47,11 @@ public class ProductTypeAttributeConfiguration : IEntityTypeConfiguration<Produc
 
         builder.Property(a => a.DefaultValue)
             .HasMaxLength(200);
+
+        builder.HasOne(a => a.Attribute)
+            .WithMany(attr => attr.ProductTypeLinks)
+            .HasForeignKey(a => a.AttributeId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 

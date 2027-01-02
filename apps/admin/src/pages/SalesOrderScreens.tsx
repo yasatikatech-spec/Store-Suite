@@ -15,6 +15,8 @@ type SellableBatch = {
   quantityRemaining: number
   unitPrice: number
   gstRate: number
+  tracksSerial?: boolean
+  availableSerials?: string[]
 }
 
 type SaleItem = {
@@ -123,7 +125,7 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
   const [deliveryCharge, setDeliveryCharge] = useState('0')
   const [roundOffAmount, setRoundOffAmount] = useState('0')
   const gstEnabled = Boolean(session.gstEnabled || session.modules.includes('Gst'))
-  const [lines, setLines] = useState<{ productBatchId: string; quantity: string; unitPrice: string; discount: string; gstRate: string }[]>([])
+  const [lines, setLines] = useState<{ productBatchId: string; quantity: string; unitPrice: string; discount: string; gstRate: string; serialNumbers?: string }[]>([])
   const [scanCode, setScanCode] = useState('')
   const [showQrScanner, setShowQrScanner] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -192,13 +194,20 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
     if (!csrfToken) return
     const parsedItems = lines
       .filter((l) => l.productBatchId && Number(l.quantity) > 0)
-      .map((l) => ({
-        productBatchId: Number(l.productBatchId),
-        quantity: Number(l.quantity),
-        unitPrice: Number(l.unitPrice) || 0,
-        discount: Number(l.discount) || 0,
-        gstRate: gstEnabled ? (Number(l.gstRate) || 0) : 0,
-      }))
+      .map((l) => {
+        const serials = (l.serialNumbers ?? '')
+          .split(/[\n,]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+        return {
+          productBatchId: Number(l.productBatchId),
+          quantity: Number(l.quantity),
+          unitPrice: Number(l.unitPrice) || 0,
+          discount: Number(l.discount) || 0,
+          gstRate: gstEnabled ? (Number(l.gstRate) || 0) : 0,
+          serialNumbers: serials.length > 0 ? serials : null,
+        }
+      })
     if (parsedItems.length === 0 || parsedItems.length !== lines.length) {
       setError('Select a product and enter a valid quantity for every line item.')
       return
@@ -476,45 +485,83 @@ export function SalesScreen({ csrfToken, session, onSignOut, onNavigate }: Scree
               </div>
             )}
             {lines.map((line, idx) => {
+              const matchedBatch = line.productBatchId ? batches.find((b) => b.id === Number(line.productBatchId)) : null
+              const selectedSerialList = (line.serialNumbers ?? '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
               const net = Math.max(0, (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0) - (Number(line.discount) || 0))
               const rowTax = gstEnabled && (Number(line.gstRate) || 0) > 0 ? Math.round((net * (Number(line.gstRate) || 0)) / 100 * 100) / 100 : 0
               const rowTotal = net + rowTax
               return (
-                <div key={idx} className={`sale-line-row${gstEnabled ? ' with-gst' : ''}`}>
-                  <div className="sale-line-product">
-                    <span className="sale-field-label">Product</span>
-                    <ProductBatchAutocomplete
-                      batches={batches}
-                      value={line.productBatchId}
-                      onSelect={(b) => {
-                        setLines((c) => c.map((x, i) => i === idx
-                          ? { ...x, productBatchId: b ? String(b.id) : '', unitPrice: b ? String(b.unitPrice) : '', gstRate: b ? String(b.gstRate ?? 0) : '0' }
-                          : x))
-                      }}
-                    />
-                  </div>
-                  <div className="sale-field">
-                    <span className="sale-field-label">Qty</span>
-                    <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
-                  </div>
-                  <div className="sale-field">
-                    <span className="sale-field-label">Price (₹)</span>
-                    <input required aria-label="Unit price" type="number" step="0.01" min="0" placeholder="Price" value={line.unitPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, unitPrice: e.target.value } : x))} />
-                  </div>
-                  <div className="sale-field">
-                    <span className="sale-field-label">Disc (₹)</span>
-                    <input aria-label="Discount" type="number" step="0.01" min="0" placeholder="0" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: e.target.value } : x))} />
-                  </div>
-                  {gstEnabled && (
+                <div key={idx} className="admin-stack" style={{ gap: '6px' }}>
+                  <div className={`sale-line-row${gstEnabled ? ' with-gst' : ''}`}>
+                    <div className="sale-line-product">
+                      <span className="sale-field-label">Product</span>
+                      <ProductBatchAutocomplete
+                        batches={batches}
+                        value={line.productBatchId}
+                        onSelect={(b) => {
+                          setLines((c) => c.map((x, i) => i === idx
+                            ? { ...x, productBatchId: b ? String(b.id) : '', unitPrice: b ? String(b.unitPrice) : '', gstRate: b ? String(b.gstRate ?? 0) : '0', serialNumbers: '' }
+                            : x))
+                        }}
+                      />
+                    </div>
                     <div className="sale-field">
-                      <span className="sale-field-label">GST (%)</span>
-                      <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                      <span className="sale-field-label">Qty</span>
+                      <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                    </div>
+                    <div className="sale-field">
+                      <span className="sale-field-label">Price (₹)</span>
+                      <input required aria-label="Unit price" type="number" step="0.01" min="0" placeholder="Price" value={line.unitPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, unitPrice: e.target.value } : x))} />
+                    </div>
+                    <div className="sale-field">
+                      <span className="sale-field-label">Disc (₹)</span>
+                      <input aria-label="Discount" type="number" step="0.01" min="0" placeholder="0" value={line.discount} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, discount: e.target.value } : x))} />
+                    </div>
+                    {gstEnabled && (
+                      <div className="sale-field">
+                        <span className="sale-field-label">GST (%)</span>
+                        <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                      </div>
+                    )}
+                    <div className="sale-line-footer">
+                      <strong className="po-line-total">{currency.format(rowTotal)}</strong>
+                      <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+                    </div>
+                  </div>
+                  {matchedBatch?.tracksSerial && (
+                    <div className="admin-stack" style={{ gap: '6px', padding: '8px 10px', border: '1px solid #e4e9f0', borderRadius: '6px', background: '#f8fafc' }}>
+                      <strong style={{ fontSize: '0.75rem', color: '#26364b' }}>
+                        Select serial number(s) ({selectedSerialList.length} / {Number(line.quantity) || 0})
+                      </strong>
+                      {matchedBatch.availableSerials && matchedBatch.availableSerials.length > 0 && (
+                        <div className="row-actions" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                          {matchedBatch.availableSerials.map((sn) => {
+                            const checked = selectedSerialList.includes(sn)
+                            return (
+                              <label key={sn} className="admin-check-label" style={{ fontSize: '0.8125rem' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    const next = e.target.checked
+                                      ? [...selectedSerialList, sn]
+                                      : selectedSerialList.filter((x) => x !== sn)
+                                    setLines((c) => c.map((x, i) => i === idx ? { ...x, serialNumbers: next.join(', ') } : x))
+                                  }}
+                                />
+                                {sn}
+                              </label>
+                            )
+                          })}
+                        </div>
+                      )}
+                      <input
+                        placeholder="Or enter comma-separated serial numbers…"
+                        value={line.serialNumbers ?? ''}
+                        onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, serialNumbers: e.target.value } : x))}
+                      />
                     </div>
                   )}
-                  <div className="sale-line-footer">
-                    <strong className="po-line-total">{currency.format(rowTotal)}</strong>
-                    <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
-                  </div>
                 </div>
               )
             })}

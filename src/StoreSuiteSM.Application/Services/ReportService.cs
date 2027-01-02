@@ -84,7 +84,7 @@ public class ReportService : IReportService
                 InvoiceNumber = s.InvoiceNumber,
                 SaleDate = s.SaleDate,
                 CustomerName = s.CustomerName,
-                ProductItemName = i.ProductBatch.ProductItem.Name,
+                ProductItemName = !string.IsNullOrWhiteSpace(i.ItemName) ? i.ItemName : i.ProductBatch.ProductItem.Name,
                 BatchNumber = i.ProductBatch.BatchNumber,
                 Quantity = i.Quantity,
                 UnitPrice = i.UnitPrice,
@@ -296,7 +296,7 @@ public class ReportService : IReportService
             return new SaleProfitItemDto
             {
                 SaleItemId = item.Id,
-                ProductItemName = item.ProductBatch.ProductItem.Name,
+                ProductItemName = !string.IsNullOrWhiteSpace(item.ItemName) ? item.ItemName : item.ProductBatch.ProductItem.Name,
                 Quantity = item.Quantity,
                 Revenue = revenue,
                 Cost = cost,
@@ -321,7 +321,7 @@ public class ReportService : IReportService
                 ReturnDate = r.ReturnDate,
                 Type = r.Type,
                 Reason = r.Reason,
-                ItemsSummary = string.Join(", ", r.Items.Select(i => $"{i.Quantity} x {i.SaleItem.ProductBatch.ProductItem.Name}")),
+                ItemsSummary = string.Join(", ", r.Items.Select(i => $"{i.Quantity} x {(!string.IsNullOrWhiteSpace(i.SaleItem.ItemName) ? i.SaleItem.ItemName : i.SaleItem.ProductBatch.ProductItem.Name)}")),
                 TotalQuantityReturned = r.Items.Sum(i => i.Quantity),
                 RefundAmount = r.RefundAmount,
                 RefundMethod = r.RefundMethod,

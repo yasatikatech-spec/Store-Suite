@@ -127,10 +127,26 @@ function parseCsvText(text: string): string[][] {
   return rows
 }
 
+type PoProductGroup = {
+  id: number
+  name: string
+  gstRate: number
+  tracksSerial: boolean
+  variants: {
+    id: number
+    sku: string
+    variantName: string
+    sellingPrice: number
+    storefrontPrice: number | null
+    attributeValues: { attributeId: number; attributeName: string; value: string }[]
+  }[]
+}
+
 export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate }: ScreenProps) {
   const gstEnabled = Boolean(session.gstEnabled || session.modules.includes('Gst'))
   const [data, setData] = useState<PagedPOs | null>(null)
-  const [products, setProducts] = useState<{ id: number; name: string; sku: string; barcode?: string | null; gstRate?: number }[]>([])
+  const [products, setProducts] = useState<{ id: number; name: string; sku: string; barcode?: string | null; gstRate?: number; tracksSerial?: boolean }[]>([])
+  const [productGroups, setProductGroups] = useState<PoProductGroup[]>([])
   const [suppliers, setSuppliers] = useState<string[]>([])
   const [productLookups, setProductLookups] = useState<{
     categories: { id: number; name: string; productTypeId: number; isActive: boolean }[]
@@ -157,7 +173,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   const [paymentStatus, setPaymentStatus] = useState('Unpaid')
   const [paymentMethod, setPaymentMethod] = useState('Cash')
   const [paidAmount, setPaidAmount] = useState('0')
-  const [lines, setLines] = useState<{ id?: number; productItemId: string; quantity: string; costPrice: string; sellingPrice: string; gstRate: string }[]>([])
+  const [lines, setLines] = useState<{ id?: number; productItemId: string; quantity: string; costPrice: string; sellingPrice: string; gstRate: string; serialNumbers?: string }[]>([])
   const [saving, setSaving] = useState(false)
 
   // Quick add new product inside PO modal
@@ -177,11 +193,15 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
   // Bulk add variant pack inside PO modal
   const [showPackModal, setShowPackModal] = useState(false)
+  const [packGroupId, setPackGroupId] = useState('')
   const [packSearch, setPackSearch] = useState('')
   const [packCost, setPackCost] = useState('')
   const [packSell, setPackSell] = useState('')
   const [packGst, setPackGst] = useState('0')
   const [packQtys, setPackQtys] = useState<Record<number, string>>({})
+  const [receivingPo, setReceivingPo] = useState<PurchaseOrder | null>(null)
+  const [receiveSerials, setReceiveSerials] = useState<Record<number, string>>({})
+  const [receivingSaving, setReceivingSaving] = useState(false)
 
   // Import CSV inside PO modal
   const [showCsvModal, setShowCsvModal] = useState(false)
@@ -214,9 +234,14 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
   useEffect(() => {
     const controller = new AbortController()
-    apiRequest<{ products: { id: number; name: string; sku: string; barcode?: string | null; gstRate?: number }[]; suppliers?: string[] }>('/api/admin/purchase-orders/lookups', { signal: controller.signal })
+    apiRequest<{
+      products: { id: number; name: string; sku: string; barcode?: string | null; gstRate?: number; tracksSerial?: boolean }[]
+      productGroups?: PoProductGroup[]
+      suppliers?: string[]
+    }>('/api/admin/purchase-orders/lookups', { signal: controller.signal })
       .then((res) => {
         setProducts(res.products)
+        setProductGroups(res.productGroups ?? [])
         setSuppliers(res.suppliers ?? [])
       })
       .catch(() => {})
@@ -259,10 +284,11 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   }
 
   function openPackModal() {
+    setPackGroupId(productGroups[0] ? String(productGroups[0].id) : '')
     setPackSearch('')
     setPackCost('')
     setPackSell('')
-    setPackGst('0')
+    setPackGst(productGroups[0] ? String(productGroups[0].gstRate ?? 0) : '0')
     setPackQtys({})
     setShowPackModal(true)
   }
@@ -666,12 +692,20 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
         await apiRequest(`/api/admin/purchase-orders/${saved.id}/receive`, {
           method: 'POST',
           body: JSON.stringify({
-            lineItems: (saved.items ?? []).map((it) => ({
-              purchaseOrderItemId: it.id,
-              sellingPrice: it.sellingPrice ?? 0,
-              deliveryCharge: it.deliveryCharge ?? 0,
-              otherCharge: it.otherCharge ?? 0,
-            })),
+            lineItems: (saved.items ?? []).map((it) => {
+              const srcLine = lines.find((l) => Number(l.productItemId) === it.productItemId)
+              const serials = (srcLine?.serialNumbers ?? '')
+                .split(/[\n,]+/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+              return {
+                purchaseOrderItemId: it.id,
+                sellingPrice: it.sellingPrice ?? 0,
+                deliveryCharge: it.deliveryCharge ?? 0,
+                otherCharge: it.otherCharge ?? 0,
+                serialNumbers: serials.length > 0 ? serials : null,
+              }
+            }),
           }),
         }, csrfToken)
         setNotice(`${saved.orderNumber} saved and received into stock.`)
@@ -728,7 +762,17 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
   }
 
   async function receivePo(po: PurchaseOrder) {
-    if (!csrfToken || !window.confirm(`Mark ${po.orderNumber} as received and create inventory batches?`)) return
+    if (!csrfToken) return
+    const needsSerials = po.items.some((it) => products.find((p) => p.id === it.productItemId)?.tracksSerial)
+    if (needsSerials) {
+      const initial: Record<number, string> = {}
+      for (const it of po.items) initial[it.id] = ''
+      setReceiveSerials(initial)
+      setReceivingPo(po)
+      setError(null)
+      return
+    }
+    if (!window.confirm(`Mark ${po.orderNumber} as received and create inventory batches?`)) return
     try {
       await apiRequest(`/api/admin/purchase-orders/${po.id}/receive`, {
         method: 'POST',
@@ -745,6 +789,37 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to receive PO.')
     }
+  }
+
+  async function submitReceiveWithSerials(e: FormEvent) {
+    e.preventDefault()
+    if (!csrfToken || !receivingPo) return
+    setReceivingSaving(true); setError(null)
+    try {
+      await apiRequest(`/api/admin/purchase-orders/${receivingPo.id}/receive`, {
+        method: 'POST',
+        body: JSON.stringify({
+          lineItems: receivingPo.items.map((it) => {
+            const serials = (receiveSerials[it.id] ?? '')
+              .split(/[\n,]+/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+            return {
+              purchaseOrderItemId: it.id,
+              sellingPrice: it.sellingPrice ?? 0,
+              deliveryCharge: it.deliveryCharge ?? 0,
+              otherCharge: it.otherCharge ?? 0,
+              serialNumbers: serials.length > 0 ? serials : null,
+            }
+          }),
+        }),
+      }, csrfToken)
+      setNotice(`${receivingPo.orderNumber} received into stock with serial numbers.`)
+      setReceivingPo(null)
+      setRefreshKey((k) => k + 1)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to receive PO.')
+    } finally { setReceivingSaving(false) }
   }
 
   async function cancelPo(po: PurchaseOrder) {
@@ -782,7 +857,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
         </div>
       }
     >
-      {!(showCreate || showPackModal || showNewProduct || showCsvModal || viewingPo || returningPo) && error && (
+      {!(showCreate || showPackModal || showNewProduct || showCsvModal || viewingPo || returningPo || receivingPo) && error && (
         <p className="notice error-notice" role="alert">{error}</p>
       )}
       {notice && <p className="notice success-notice" role="status">{notice}</p>}
@@ -847,7 +922,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
               <div><span className="eyebrow">{editingPoId === null ? 'NEW PURCHASE ORDER' : `EDIT PO · ${editingPoOrderNumber}`}</span><h2>{editingPoId === null ? 'Create purchase order' : 'Edit purchase order'}</h2></div>
               <button className="text-button" type="button" onClick={() => { setShowCreate(false); setError(null) }}>Close ✕</button>
             </div>
-            {!(showPackModal || showNewProduct || showCsvModal) && error && <p className="notice error-notice" role="alert">{error}</p>}
+            {!(showPackModal || showNewProduct || showCsvModal || receivingPo) && error && <p className="notice error-notice" role="alert">{error}</p>}
             <div className="admin-form-grid">
               <label>Supplier name
                 <SupplierAutocomplete
@@ -902,38 +977,51 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
               </div>
             )}
             {lines.map((line, idx) => {
+              const matchedProd = line.productItemId ? products.find((p) => p.id === Number(line.productItemId)) : null
               const net = (Number(line.quantity) || 0) * (Number(line.costPrice) || 0)
               const tax = gstEnabled && (Number(line.gstRate) || 0) > 0 ? Math.round((net * (Number(line.gstRate) || 0)) / 100 * 100) / 100 : 0
               return (
-                <div key={idx} className={`po-line-row${gstEnabled ? ' with-gst' : ''}`}>
-                  <ProductAutocomplete
-                    products={products}
-                    value={line.productItemId}
-                    onSelect={(p) => {
-                      const matched = p ? products.find((x) => x.id === p.id) : null
-                      setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? String(p.id) : '', gstRate: String(matched?.gstRate ?? 0) } : x))
-                    }}
-                  />
-                  <label className="po-field">
-                    <span className="po-field-label">Qty</span>
-                    <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
-                  </label>
-                  <label className="po-field">
-                    <span className="po-field-label">Unit cost (₹)</span>
-                    <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
-                  </label>
-                  <label className="po-field">
-                    <span className="po-field-label">Selling price (₹)</span>
-                    <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
-                  </label>
-                  {gstEnabled && (
+                <div key={idx} className="admin-stack" style={{ gap: '6px' }}>
+                  <div className={`po-line-row${gstEnabled ? ' with-gst' : ''}`}>
+                    <ProductAutocomplete
+                      products={products}
+                      value={line.productItemId}
+                      onSelect={(p) => {
+                        const matched = p ? products.find((x) => x.id === p.id) : null
+                        setLines((c) => c.map((x, i) => i === idx ? { ...x, productItemId: p ? String(p.id) : '', gstRate: String(matched?.gstRate ?? 0) } : x))
+                      }}
+                    />
                     <label className="po-field">
-                      <span className="po-field-label">GST (%)</span>
-                      <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                      <span className="po-field-label">Qty</span>
+                      <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={line.quantity} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, quantity: e.target.value } : x))} />
+                    </label>
+                    <label className="po-field">
+                      <span className="po-field-label">Unit cost (₹)</span>
+                      <input required aria-label="Unit cost" type="number" step="0.01" min="0" placeholder="Cost" value={line.costPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, costPrice: e.target.value } : x))} />
+                    </label>
+                    <label className="po-field">
+                      <span className="po-field-label">Selling price (₹)</span>
+                      <input required aria-label="Selling price" type="number" step="0.01" min="0" placeholder="Sell" value={line.sellingPrice} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, sellingPrice: e.target.value } : x))} />
+                    </label>
+                    {gstEnabled && (
+                      <label className="po-field">
+                        <span className="po-field-label">GST (%)</span>
+                        <input aria-label="GST %" type="number" step="0.01" min="0" max="100" placeholder="0" value={line.gstRate} onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, gstRate: e.target.value } : x))} />
+                      </label>
+                    )}
+                    <strong className="po-line-total">{currency.format(net + tax)}</strong>
+                    <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
+                  </div>
+                  {matchedProd?.tracksSerial && (
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', color: '#435165', paddingLeft: '4px' }}>
+                      <span>Serial numbers ({Number(line.quantity) || 0} required when receiving, comma or newline separated)</span>
+                      <input
+                        placeholder="e.g. CYC-001, CYC-002"
+                        value={line.serialNumbers ?? ''}
+                        onChange={(e) => setLines((c) => c.map((x, i) => i === idx ? { ...x, serialNumbers: e.target.value } : x))}
+                      />
                     </label>
                   )}
-                  <strong className="po-line-total">{currency.format(net + tax)}</strong>
-                  <button className="text-button danger-text" type="button" aria-label="Remove item" title="Remove item" onClick={() => setLines((c) => c.filter((_, i) => i !== idx))}>✕</button>
                 </div>
               )
             })}
@@ -970,15 +1058,36 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
 
       {showPackModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" style={{ zIndex: 1100 }}>
-          <form className="modal-card admin-form" style={{ maxWidth: '640px' }} onSubmit={addPackToPo}>
+          <form className="modal-card admin-form" style={{ maxWidth: '720px' }} onSubmit={addPackToPo}>
             <div className="panel-heading">
-              <div><span className="eyebrow">BULK VARIANT PACK</span><h2>Add size / variant pack to PO</h2></div>
+              <div><span className="eyebrow">BULK VARIANT PACK</span><h2>Add product variants to PO</h2></div>
               <button className="text-button" type="button" onClick={() => { setShowPackModal(false); setError(null) }}>Close ✕</button>
             </div>
             {error && <p className="notice error-notice" role="alert">{error}</p>}
-            <label>Filter variants by product name or SKU
-              <input placeholder="e.g. Formal Shirt or Men Chappal…" value={packSearch} onChange={(e) => setPackSearch(e.target.value)} />
-            </label>
+            {productGroups.length > 0 && (
+              <label>Pick product
+                <select
+                  value={packGroupId}
+                  onChange={(e) => {
+                    const gid = e.target.value
+                    setPackGroupId(gid)
+                    const g = productGroups.find((x) => x.id === Number(gid))
+                    if (g) setPackGst(String(g.gstRate ?? 0))
+                    setPackQtys({})
+                  }}
+                >
+                  <option value="">All products (search below)</option>
+                  {productGroups.map((g) => (
+                    <option key={g.id} value={g.id}>{g.name} ({g.variants.length} variant{g.variants.length === 1 ? '' : 's'})</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {!packGroupId && (
+              <label>Filter variants by product name or SKU
+                <input placeholder="e.g. Formal Shirt or Men Chappal…" value={packSearch} onChange={(e) => setPackSearch(e.target.value)} />
+              </label>
+            )}
             <div className="admin-form-grid">
               <label>Common Unit Cost (₹)<input required type="number" step="0.01" min="0" value={packCost} onChange={(e) => setPackCost(e.target.value)} /></label>
               <label>Common Selling Price (₹)<input required type="number" step="0.01" min="0" value={packSell} onChange={(e) => setPackSell(e.target.value)} /></label>
@@ -986,31 +1095,167 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                 <label>Common GST (%)<input type="number" step="0.01" min="0" max="100" value={packGst} onChange={(e) => setPackGst(e.target.value)} /></label>
               )}
             </div>
-            <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e8ebef', borderRadius: '6px', padding: '8px 12px' }}>
-              {products
-                .filter((p) => !packSearch.trim() || p.name.toLowerCase().includes(packSearch.trim().toLowerCase()) || p.sku.toLowerCase().includes(packSearch.trim().toLowerCase()))
-                .slice(0, 40)
-                .map((p) => (
-                  <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid #f0f2f5' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <strong style={{ display: 'block', fontSize: '0.875rem', color: '#242d3a' }}>{p.name}</strong>
-                      <small style={{ color: '#6e7c8e' }}>{p.sku}</small>
+            {(() => {
+              const selectedGroup = packGroupId ? productGroups.find((g) => g.id === Number(packGroupId)) : null
+              if (selectedGroup) {
+                const axisNames = Array.from(
+                  new Set(selectedGroup.variants.flatMap((v) => v.attributeValues.map((a) => a.attributeName).filter(Boolean))),
+                )
+                if (axisNames.length === 2) {
+                  const [rowAttr, colAttr] = axisNames
+                  const rowVals = Array.from(new Set(selectedGroup.variants.map((v) => v.attributeValues.find((a) => a.attributeName === rowAttr)?.value ?? '—')))
+                  const colVals = Array.from(new Set(selectedGroup.variants.map((v) => v.attributeValues.find((a) => a.attributeName === colAttr)?.value ?? '—')))
+                  return (
+                    <div className="admin-table-wrap" style={{ border: '1px solid #e8ebef', borderRadius: '6px', padding: '8px' }}>
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>{rowAttr} \ {colAttr}</th>
+                            {colVals.map((cv) => <th key={cv}>{cv}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rowVals.map((rv) => (
+                            <tr key={rv}>
+                              <td><strong>{rv}</strong></td>
+                              {colVals.map((cv) => {
+                                const variant = selectedGroup.variants.find((v) =>
+                                  (v.attributeValues.find((a) => a.attributeName === rowAttr)?.value ?? '—') === rv &&
+                                  (v.attributeValues.find((a) => a.attributeName === colAttr)?.value ?? '—') === cv,
+                                )
+                                return (
+                                  <td key={cv}>
+                                    {variant ? (
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        placeholder="0"
+                                        style={{ width: '72px' }}
+                                        value={packQtys[variant.id] ?? ''}
+                                        onChange={(e) => setPackQtys((curr) => ({ ...curr, [variant.id]: e.target.value }))}
+                                      />
+                                    ) : '—'}
+                                  </td>
+                                )
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      placeholder="Qty"
-                      style={{ width: '90px' }}
-                      value={packQtys[p.id] ?? ''}
-                      onChange={(e) => setPackQtys((curr) => ({ ...curr, [p.id]: e.target.value }))}
-                    />
+                  )
+                }
+                if (axisNames.length === 1) {
+                  return (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', padding: '10px', border: '1px solid #e8ebef', borderRadius: '6px', background: '#fafbfd' }}>
+                      {selectedGroup.variants.map((v) => (
+                        <label key={v.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '88px', fontSize: '0.8125rem', fontWeight: 600, color: '#354357' }}>
+                          <span>{v.variantName}</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            placeholder="0"
+                            style={{ width: '88px' }}
+                            value={packQtys[v.id] ?? ''}
+                            onChange={(e) => setPackQtys((curr) => ({ ...curr, [v.id]: e.target.value }))}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  )
+                }
+                return (
+                  <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e8ebef', borderRadius: '6px', padding: '8px 12px' }}>
+                    {selectedGroup.variants.map((v) => (
+                      <div key={v.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid #f0f2f5' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: 'block', fontSize: '0.875rem', color: '#242d3a' }}>{v.variantName}</strong>
+                          <small style={{ color: '#6e7c8e' }}>{v.sku}</small>
+                        </div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          placeholder="Qty"
+                          style={{ width: '90px' }}
+                          value={packQtys[v.id] ?? ''}
+                          onChange={(e) => setPackQtys((curr) => ({ ...curr, [v.id]: e.target.value }))}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
-            </div>
+                )
+              }
+
+              return (
+                <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e8ebef', borderRadius: '6px', padding: '8px 12px' }}>
+                  {products
+                    .filter((p) => !packSearch.trim() || p.name.toLowerCase().includes(packSearch.trim().toLowerCase()) || p.sku.toLowerCase().includes(packSearch.trim().toLowerCase()))
+                    .slice(0, 40)
+                    .map((p) => (
+                      <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '6px 0', borderBottom: '1px solid #f0f2f5' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: 'block', fontSize: '0.875rem', color: '#242d3a' }}>{p.name}</strong>
+                          <small style={{ color: '#6e7c8e' }}>{p.sku}</small>
+                        </div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          placeholder="Qty"
+                          style={{ width: '90px' }}
+                          value={packQtys[p.id] ?? ''}
+                          onChange={(e) => setPackQtys((curr) => ({ ...curr, [p.id]: e.target.value }))}
+                        />
+                      </div>
+                    ))}
+                </div>
+              )
+            })()}
             <div className="category-editor-actions">
               <button className="primary-button" type="submit">Add Pack to PO</button>
               <button className="secondary-button" type="button" onClick={() => setShowPackModal(false)}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {receivingPo && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" style={{ zIndex: 1120 }}>
+          <form className="modal-card admin-form" style={{ maxWidth: '640px' }} onSubmit={(e) => void submitReceiveWithSerials(e)}>
+            <div className="panel-heading">
+              <div><span className="eyebrow">RECEIVE &amp; SERIALS</span><h2>Receive {receivingPo.orderNumber}</h2></div>
+              <button className="text-button" type="button" onClick={() => { setReceivingPo(null); setError(null) }}>Close ✕</button>
+            </div>
+            {error && <p className="notice error-notice" role="alert">{error}</p>}
+            {receivingPo.items.map((it) => {
+              const needsSerial = products.find((p) => p.id === it.productItemId)?.tracksSerial
+              return (
+                <div key={it.id} className="admin-stack" style={{ gap: '6px', padding: '10px', border: '1px solid #e8ebef', borderRadius: '6px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <strong>{it.productItemName}</strong>
+                    <span>Qty: <strong>{it.quantity}</strong></span>
+                  </div>
+                  {needsSerial && (
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8125rem' }}>
+                      Serial numbers ({it.quantity} required, comma or newline separated)
+                      <textarea
+                        required
+                        rows={2}
+                        placeholder="e.g. SN-1001, SN-1002"
+                        value={receiveSerials[it.id] ?? ''}
+                        onChange={(e) => setReceiveSerials((c) => ({ ...c, [it.id]: e.target.value }))}
+                      />
+                    </label>
+                  )}
+                </div>
+              )
+            })}
+            <div className="category-editor-actions">
+              <button className="primary-button" type="submit" disabled={receivingSaving}>{receivingSaving ? 'Receiving…' : 'Confirm & Receive'}</button>
+              <button className="secondary-button" type="button" onClick={() => { setReceivingPo(null); setError(null) }}>Cancel</button>
             </div>
           </form>
         </div>

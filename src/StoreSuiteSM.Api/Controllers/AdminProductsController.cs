@@ -1,12 +1,15 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using StoreSuiteSM.Api.Filters;
 using StoreSuiteSM.Api.Services;
 using StoreSuiteSM.Application.Authorization;
 using StoreSuiteSM.Application.Common;
 using StoreSuiteSM.Application.DTOs;
 using StoreSuiteSM.Application.Interfaces;
+using StoreSuiteSM.Infrastructure.Persistence;
+using StoreSuiteSM.Infrastructure.Services;
 
 namespace StoreSuiteSM.Api.Controllers;
 
@@ -16,9 +19,11 @@ namespace StoreSuiteSM.Api.Controllers;
 [Route("api/admin/products")]
 public sealed class AdminProductsController(
     IProductItemService productItemService,
+    IProductVariantService productVariantService,
     IProductBatchService batchService,
     ICategoryService categoryService,
     IProductTypeService productTypeService,
+    ApplicationDbContext dbContext,
     ICloudinaryImageService imageService,
     IProductImageCleanupService imageCleanupService,
     IRolePermissionService rolePermissionService) : ControllerBase
@@ -46,12 +51,88 @@ public sealed class AdminProductsController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var categories = await categoryService.GetAllAsync();
-        var productTypes = await productTypeService.GetAllAsync();
+        var productTypes = await dbContext.ProductTypes
+            .AsNoTracking()
+            .Where(t => t.IsActive)
+            .Include(t => t.Attributes)
+                .ThenInclude(a => a.Attribute!)
+                    .ThenInclude(attr => attr.Values)
+            .OrderBy(t => t.Name)
+            .ToListAsync();
+
         return Ok(new
         {
             categories = categories.Select(c => new { c.Id, c.Name, c.ProductTypeId, c.IsActive }),
-            productTypes = productTypes.Where(t => t.IsActive).Select(t => new { t.Id, t.Name, t.Attributes })
+            productTypes = productTypes.Select(t => new
+            {
+                t.Id,
+                t.Name,
+                t.TracksSerial,
+                attributes = t.Attributes
+                    .OrderBy(a => a.SortOrder)
+                    .ThenBy(a => a.DisplayOrder)
+                    .Select(a => new
+                    {
+                        a.Id,
+                        attributeId = a.AttributeId,
+                        a.Name,
+                        dataType = a.DataType.ToString(),
+                        a.IsRequired,
+                        a.IsVariant,
+                        a.DefaultValue,
+                        values = a.Attribute?.Values
+                            .OrderBy(v => v.SortOrder)
+                            .ThenBy(v => v.Id)
+                            .Select(v => new { v.Id, v.Value, v.SortOrder })
+                            .ToList() ?? []
+                    })
+            })
         });
+    }
+
+    [HttpGet("groups")]
+    public async Task<ActionResult<IReadOnlyList<ProductGroupDto>>> GetGroups(CancellationToken cancellationToken)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        return Ok(await productVariantService.GetAllGroupsAsync(cancellationToken));
+    }
+
+    [HttpGet("groups/{id:int}")]
+    public async Task<ActionResult<ProductGroupDto>> GetGroupById(int id, CancellationToken cancellationToken)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        var group = await productVariantService.GetGroupByIdAsync(id, cancellationToken);
+        return group is null ? NotFound() : Ok(group);
+    }
+
+    [HttpGet("by-variant/{variantId:int}")]
+    public async Task<ActionResult<ProductGroupDto>> GetGroupByVariantId(int variantId, CancellationToken cancellationToken)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        var group = await productVariantService.GetGroupByVariantIdAsync(variantId, cancellationToken);
+        return group is null ? NotFound() : Ok(group);
+    }
+
+    [HttpPost("groups")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<ProductGroupDto>> CreateGroup(UpsertProductGroupRequest request, CancellationToken cancellationToken)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        request.Id = 0;
+        var result = await productVariantService.SaveGroupAsync(request, cancellationToken);
+        if (!result.Succeeded) return Problem(statusCode: 400, title: "Create product failed", detail: result.Error);
+        return Ok(result.Data);
+    }
+
+    [HttpPut("groups/{id:int}")]
+    [ServiceFilter(typeof(ApiAntiforgeryFilter))]
+    public async Task<ActionResult<ProductGroupDto>> UpdateGroup(int id, UpsertProductGroupRequest request, CancellationToken cancellationToken)
+    {
+        if (!await HasAccessAsync()) return Forbid();
+        request.Id = id;
+        var result = await productVariantService.SaveGroupAsync(request, cancellationToken);
+        if (!result.Succeeded) return Problem(statusCode: 400, title: "Update product failed", detail: result.Error);
+        return Ok(result.Data);
     }
 
     [HttpGet("{id:int}")]

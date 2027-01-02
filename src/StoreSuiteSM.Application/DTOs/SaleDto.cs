@@ -45,6 +45,7 @@ public class SaleItemDto
     public string ProductTypeName { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
     public List<ProductAttributeValueDto> AttributeValues { get; set; } = new();
+    public List<string>? SerialNumbers { get; set; }
 }
 
 public class SaleReturnDto

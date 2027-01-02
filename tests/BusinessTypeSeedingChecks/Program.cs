@@ -58,10 +58,23 @@ Assert(cottonSaree.Attributes.Any(a => a.Name == "Colour" && a.IsVariant),
 var cycle = await BusinessTypeSeederService.LoadTemplateAsync("cycle-shop");
 var cTypes = new List<ProductType>();
 var cCats = new List<Category>();
-BusinessTypeSeederService.ApplyTemplate(cycle!, cTypes, cCats);
+var cAttrs = new List<CatalogAttribute>();
+BusinessTypeSeederService.ApplyTemplate(cycle!, cTypes, cCats, existingAttributes: cAttrs, companyId: 7);
 var generalService = cTypes.First(t => t.Name == "General Service");
-Assert(generalService.Unit == "Service" && !generalService.TracksStock,
-    "Cycle Shop General Service must use Service unit and must NOT track stock.");
+Assert(generalService.Unit == "Service" && !generalService.TracksStock && !generalService.TracksSerial,
+    "Cycle Shop General Service must use Service unit and must NOT track stock or serials.");
+var roadCycle = cTypes.First(t => t.Name == "Road Cycle");
+Assert(roadCycle.TracksSerial, "Cycle Shop Road Cycle must enable TracksSerial.");
+var wheelSizeAttr = cAttrs.FirstOrDefault(a => a.Name == "Wheel Size");
+Assert(wheelSizeAttr is not null && wheelSizeAttr.Values.Count >= 5 && wheelSizeAttr.Values.OrderBy(v => v.SortOrder).First().SortOrder == 1,
+    "Cycle Shop Wheel Size must seed ordered AttributeValues.");
+
+// Re-run ApplyTemplate after custom edit: must be idempotent and preserve custom Unit
+roadCycle.Unit = "CustomUnit";
+var cycleSecondRun = BusinessTypeSeederService.ApplyTemplate(cycle!, cTypes, cCats, existingAttributes: cAttrs, companyId: 7);
+Assert(cycleSecondRun.AddedTypes.Count == 0 && cycleSecondRun.AttributesAdded == 0 && cycleSecondRun.AddedCategories.Count == 0,
+    "Re-running ApplyTemplate must be idempotent.");
+Assert(roadCycle.Unit == "CustomUnit", "Re-running ApplyTemplate must not overwrite custom company edits.");
 
 var fancy = await BusinessTypeSeederService.LoadTemplateAsync("fancy-shop");
 var fTypes = new List<ProductType>();

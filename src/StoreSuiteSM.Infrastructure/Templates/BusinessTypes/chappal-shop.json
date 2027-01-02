@@ -8,12 +8,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Men Sandal",
@@ -21,12 +112,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Formal Shoe",
@@ -34,12 +216,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Sports Shoe",
@@ -47,12 +320,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Women Chappal",
@@ -60,12 +424,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Women Sandal",
@@ -73,12 +528,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Heels",
@@ -86,12 +632,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Flats",
@@ -99,12 +736,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Women Shoe",
@@ -112,12 +840,103 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kids Chappal",
@@ -125,12 +944,99 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "1",
+              "sortOrder": 1
+            },
+            {
+              "value": "2",
+              "sortOrder": 2
+            },
+            {
+              "value": "3",
+              "sortOrder": 3
+            },
+            {
+              "value": "4",
+              "sortOrder": 4
+            },
+            {
+              "value": "5",
+              "sortOrder": 5
+            },
+            {
+              "value": "6",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kids Sandal",
@@ -138,12 +1044,99 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "1",
+              "sortOrder": 1
+            },
+            {
+              "value": "2",
+              "sortOrder": 2
+            },
+            {
+              "value": "3",
+              "sortOrder": 3
+            },
+            {
+              "value": "4",
+              "sortOrder": 4
+            },
+            {
+              "value": "5",
+              "sortOrder": 5
+            },
+            {
+              "value": "6",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "School Shoe",
@@ -151,12 +1144,104 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size System", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "UK/India" },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true, "defaultValue": "Black" },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size System",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "UK/India"
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "defaultValue": "Black",
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Socks",
@@ -164,11 +1249,97 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Cotton" }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "defaultValue": "Cotton"
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Polish",
@@ -176,9 +1347,54 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 2
+            },
+            {
+              "value": "Tan",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Red",
+              "sortOrder": 7
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 8
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Brush",
@@ -186,9 +1402,20 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Insole",
@@ -196,10 +1423,56 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "5",
+              "sortOrder": 1
+            },
+            {
+              "value": "6",
+              "sortOrder": 2
+            },
+            {
+              "value": "7",
+              "sortOrder": 3
+            },
+            {
+              "value": "8",
+              "sortOrder": 4
+            },
+            {
+              "value": "9",
+              "sortOrder": 5
+            },
+            {
+              "value": "10",
+              "sortOrder": 6
+            },
+            {
+              "value": "11",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     }
   ],
   "categories": [
@@ -207,28 +1480,60 @@
       "name": "Men",
       "defaultProductType": "Men Chappal",
       "subcategories": [
-        { "name": "Men's Footwear", "productTypes": ["Men Chappal", "Men Sandal", "Formal Shoe", "Sports Shoe"] }
+        {
+          "name": "Men's Footwear",
+          "productTypes": [
+            "Men Chappal",
+            "Men Sandal",
+            "Formal Shoe",
+            "Sports Shoe"
+          ]
+        }
       ]
     },
     {
       "name": "Women",
       "defaultProductType": "Women Chappal",
       "subcategories": [
-        { "name": "Women's Footwear", "productTypes": ["Women Chappal", "Women Sandal", "Heels", "Flats", "Women Shoe"] }
+        {
+          "name": "Women's Footwear",
+          "productTypes": [
+            "Women Chappal",
+            "Women Sandal",
+            "Heels",
+            "Flats",
+            "Women Shoe"
+          ]
+        }
       ]
     },
     {
       "name": "Kids",
       "defaultProductType": "Kids Chappal",
       "subcategories": [
-        { "name": "Kids' Footwear", "productTypes": ["Kids Chappal", "Kids Sandal", "School Shoe"] }
+        {
+          "name": "Kids' Footwear",
+          "productTypes": [
+            "Kids Chappal",
+            "Kids Sandal",
+            "School Shoe"
+          ]
+        }
       ]
     },
     {
       "name": "Accessories",
       "defaultProductType": "Socks",
       "subcategories": [
-        { "name": "Shoe Care", "productTypes": ["Socks", "Polish", "Brush", "Insole"] }
+        {
+          "name": "Shoe Care",
+          "productTypes": [
+            "Socks",
+            "Polish",
+            "Brush",
+            "Insole"
+          ]
+        }
       ]
     }
   ]

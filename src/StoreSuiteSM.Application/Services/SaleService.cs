@@ -138,6 +138,7 @@ public class SaleService : ISaleService
             sale.Items.Add(new SaleItem
             {
                 ProductBatchId = lineItem.ProductBatchId,
+                ItemName = batch.ProductItem?.Name ?? string.Empty,
                 Quantity = lineItem.Quantity,
                 UnitPrice = lineItem.UnitPrice,
                 UnitCost = batch.CostPrice,
@@ -240,6 +241,7 @@ public class SaleService : ISaleService
             sale.Items.Add(new SaleItem
             {
                 ProductBatchId = lineItem.ProductBatchId,
+                ItemName = batch.ProductItem?.Name ?? string.Empty,
                 Quantity = lineItem.Quantity,
                 UnitPrice = lineItem.UnitPrice,
                 UnitCost = batch.CostPrice,
@@ -450,6 +452,7 @@ public class SaleService : ISaleService
             sale.Items.Add(new SaleItem
             {
                 ProductBatchId = newItem.ProductBatchId,
+                ItemName = batch.ProductItem?.Name ?? string.Empty,
                 Quantity = newItem.Quantity,
                 UnitPrice = newItem.UnitPrice,
                 UnitCost = batch.CostPrice,

@@ -8,13 +8,122 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Frame Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "S",
+              "sortOrder": 1
+            },
+            {
+              "value": "M",
+              "sortOrder": 2
+            },
+            {
+              "value": "L",
+              "sortOrder": 3
+            },
+            {
+              "value": "XL",
+              "sortOrder": 4
+            }
+          ]
+        },
+        {
+          "name": "Gear Count",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": true
     },
     {
       "name": "Mountain Cycle",
@@ -22,13 +131,122 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Frame Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "S",
+              "sortOrder": 1
+            },
+            {
+              "value": "M",
+              "sortOrder": 2
+            },
+            {
+              "value": "L",
+              "sortOrder": 3
+            },
+            {
+              "value": "XL",
+              "sortOrder": 4
+            }
+          ]
+        },
+        {
+          "name": "Gear Count",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": true
     },
     {
       "name": "Hybrid Cycle",
@@ -36,13 +254,122 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Frame Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "S",
+              "sortOrder": 1
+            },
+            {
+              "value": "M",
+              "sortOrder": 2
+            },
+            {
+              "value": "L",
+              "sortOrder": 3
+            },
+            {
+              "value": "XL",
+              "sortOrder": 4
+            }
+          ]
+        },
+        {
+          "name": "Gear Count",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": true
     },
     {
       "name": "Electric Cycle",
@@ -50,13 +377,122 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Frame Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Frame Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "S",
+              "sortOrder": 1
+            },
+            {
+              "value": "M",
+              "sortOrder": 2
+            },
+            {
+              "value": "L",
+              "sortOrder": 3
+            },
+            {
+              "value": "XL",
+              "sortOrder": 4
+            }
+          ]
+        },
+        {
+          "name": "Gear Count",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": true
     },
     {
       "name": "Kids Cycle",
@@ -64,11 +500,92 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": true
     },
     {
       "name": "Tricycle",
@@ -76,10 +593,56 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": true
     },
     {
       "name": "Tyre",
@@ -87,10 +650,56 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Tube",
@@ -98,9 +707,50 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Wheel Size", "dataType": "Text", "isRequired": true, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Wheel Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "14\"",
+              "sortOrder": 1
+            },
+            {
+              "value": "16\"",
+              "sortOrder": 2
+            },
+            {
+              "value": "20\"",
+              "sortOrder": 3
+            },
+            {
+              "value": "24\"",
+              "sortOrder": 4
+            },
+            {
+              "value": "26\"",
+              "sortOrder": 5
+            },
+            {
+              "value": "27.5\"",
+              "sortOrder": 6
+            },
+            {
+              "value": "29\"",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Chain",
@@ -108,9 +758,20 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Gear Count", "dataType": "Number", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Gear Count",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Brake",
@@ -118,9 +779,20 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Saddle",
@@ -128,9 +800,50 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Pedal",
@@ -138,9 +851,50 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Helmet",
@@ -148,9 +902,50 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Lock",
@@ -158,9 +953,50 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Light",
@@ -168,9 +1004,20 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Bell",
@@ -178,9 +1025,50 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Orange",
+              "sortOrder": 7
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Pump",
@@ -188,9 +1076,20 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "General Service",
@@ -198,8 +1097,14 @@
       "tracksStock": false,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Puncture Repair",
@@ -207,8 +1112,14 @@
       "tracksStock": false,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     }
   ],
   "categories": [
@@ -216,29 +1127,68 @@
       "name": "Cycles",
       "defaultProductType": "Road Cycle",
       "subcategories": [
-        { "name": "Adult", "productTypes": ["Road Cycle", "Mountain Cycle", "Hybrid Cycle", "Electric Cycle"] },
-        { "name": "Kids", "productTypes": ["Kids Cycle", "Tricycle"] }
+        {
+          "name": "Adult",
+          "productTypes": [
+            "Road Cycle",
+            "Mountain Cycle",
+            "Hybrid Cycle",
+            "Electric Cycle"
+          ]
+        },
+        {
+          "name": "Kids",
+          "productTypes": [
+            "Kids Cycle",
+            "Tricycle"
+          ]
+        }
       ]
     },
     {
       "name": "Spares",
       "defaultProductType": "Tyre",
       "subcategories": [
-        { "name": "Parts", "productTypes": ["Tyre", "Tube", "Chain", "Brake", "Saddle", "Pedal"] }
+        {
+          "name": "Parts",
+          "productTypes": [
+            "Tyre",
+            "Tube",
+            "Chain",
+            "Brake",
+            "Saddle",
+            "Pedal"
+          ]
+        }
       ]
     },
     {
       "name": "Accessories",
       "defaultProductType": "Helmet",
       "subcategories": [
-        { "name": "Riding", "productTypes": ["Helmet", "Lock", "Light", "Bell", "Pump"] }
+        {
+          "name": "Riding",
+          "productTypes": [
+            "Helmet",
+            "Lock",
+            "Light",
+            "Bell",
+            "Pump"
+          ]
+        }
       ]
     },
     {
       "name": "Services",
       "defaultProductType": "General Service",
       "subcategories": [
-        { "name": "Repair", "productTypes": ["General Service", "Puncture Repair"] }
+        {
+          "name": "Repair",
+          "productTypes": [
+            "General Service",
+            "Puncture Repair"
+          ]
+        }
       ]
     }
   ]

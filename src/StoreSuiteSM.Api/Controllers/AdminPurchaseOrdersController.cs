@@ -1,11 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using StoreSuiteSM.Api.Filters;
 using StoreSuiteSM.Application.Authorization;
 using StoreSuiteSM.Application.Common;
 using StoreSuiteSM.Application.DTOs;
 using StoreSuiteSM.Application.Interfaces;
+using StoreSuiteSM.Domain.Entities;
 using StoreSuiteSM.Domain.Enums;
+using StoreSuiteSM.Infrastructure.Persistence;
+using StoreSuiteSM.Infrastructure.Services;
 
 namespace StoreSuiteSM.Api.Controllers;
 
@@ -16,8 +20,10 @@ namespace StoreSuiteSM.Api.Controllers;
 public sealed class AdminPurchaseOrdersController(
     IPurchaseOrderService purchaseOrderService,
     IProductItemService productItemService,
+    IProductVariantService productVariantService,
     ICategoryService categoryService,
     IProductTypeService productTypeService,
+    ApplicationDbContext dbContext,
     IRolePermissionService rolePermissionService) : ControllerBase
 {
     [HttpGet]
@@ -32,6 +38,8 @@ public sealed class AdminPurchaseOrdersController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var products = await productItemService.GetAllAsync();
+        var productGroups = await productVariantService.GetAllGroupsAsync();
+        var serialTypeIds = (await dbContext.ProductTypes.AsNoTracking().Where(t => t.TracksSerial).Select(t => t.Id).ToListAsync()).ToHashSet();
         var recentOrders = await purchaseOrderService.GetPagedAsync(null, 1, 500);
         var suppliers = recentOrders.Items
             .Select(o => o.SupplierName.Trim())
@@ -41,7 +49,16 @@ public sealed class AdminPurchaseOrdersController(
             .ToList();
         return Ok(new
         {
-            products = products.Where(p => p.IsActive).Select(p => new { p.Id, p.Name, p.Sku, p.Barcode, p.GstRate }),
+            products = products.Where(p => p.IsActive).Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Sku,
+                p.Barcode,
+                p.GstRate,
+                tracksSerial = serialTypeIds.Contains(p.ProductTypeId)
+            }),
+            productGroups = productGroups.Where(g => g.IsActive).ToList(),
             suppliers,
             partners = Array.Empty<object>()
         });
@@ -81,8 +98,104 @@ public sealed class AdminPurchaseOrdersController(
     public async Task<IActionResult> Receive(int id, ReceivePoRequest request)
     {
         if (!await HasAccessAsync()) return Forbid();
+
+        var po = await dbContext.PurchaseOrders
+            .AsNoTracking()
+            .Include(p => p.Items)
+                .ThenInclude(i => i.ProductItem)
+                    .ThenInclude(pi => pi.ProductType)
+            .FirstOrDefaultAsync(p => p.Id == id);
+        if (po is null) return NotFound();
+
+        var serialsByLine = new Dictionary<int, List<string>>();
+        var allNewSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var lineReq in request.LineItems)
+        {
+            var poItem = po.Items.FirstOrDefault(i => i.Id == lineReq.PurchaseOrderItemId);
+            if (poItem is null) continue;
+
+            var serials = (lineReq.SerialNumbers ?? [])
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .ToList();
+
+            var tracksSerial = poItem.ProductItem?.ProductType?.TracksSerial ?? false;
+            if (tracksSerial)
+            {
+                var expectedCount = (int)Math.Round(poItem.Quantity, MidpointRounding.AwayFromZero);
+                if (serials.Count != expectedCount)
+                {
+                    return Problem(
+                        statusCode: 400,
+                        title: "Serial numbers required",
+                        detail: $"'{poItem.ProductItem?.Name}' requires {expectedCount} serial number(s), but {serials.Count} were provided.");
+                }
+            }
+
+            if (serials.Count > 0)
+            {
+                foreach (var sn in serials)
+                {
+                    if (!allNewSerials.Add(sn))
+                    {
+                        return Problem(
+                            statusCode: 400,
+                            title: "Duplicate serial number",
+                            detail: $"Serial number '{sn}' is duplicated in this receipt.");
+                    }
+                }
+                serialsByLine[poItem.Id] = serials;
+            }
+        }
+
+        if (allNewSerials.Count > 0)
+        {
+            var existing = await dbContext.VariantSerials
+                .Where(s => allNewSerials.Contains(s.SerialNumber))
+                .Select(s => s.SerialNumber)
+                .ToListAsync();
+            if (existing.Count > 0)
+            {
+                return Problem(
+                    statusCode: 400,
+                    title: "Serial number already exists",
+                    detail: $"Serial number '{existing[0]}' is already registered in inventory.");
+            }
+        }
+
         var result = await purchaseOrderService.ReceiveAsync(id, request.LineItems);
         if (!result.Succeeded) return Problem(statusCode: 400, title: "Receive failed", detail: result.Error);
+
+        if (serialsByLine.Count > 0)
+        {
+            var batchesByPoItem = await dbContext.ProductBatches
+                .Where(b => serialsByLine.Keys.Contains(b.PurchaseOrderItemId))
+                .ToDictionaryAsync(b => b.PurchaseOrderItemId, b => b);
+
+            var companyId = dbContext.CurrentCompanyId;
+            foreach (var (poItemId, serials) in serialsByLine)
+            {
+                if (!batchesByPoItem.TryGetValue(poItemId, out var batch)) continue;
+                var variantExists = await dbContext.ProductVariants.AnyAsync(v => v.Id == batch.ProductItemId);
+                if (!variantExists) continue;
+
+                foreach (var sn in serials)
+                {
+                    dbContext.VariantSerials.Add(new VariantSerial
+                    {
+                        CompanyId = companyId,
+                        ProductVariantId = batch.ProductItemId,
+                        ProductBatchId = batch.Id,
+                        PurchaseOrderItemId = poItemId,
+                        SerialNumber = sn,
+                        Status = VariantSerialStatus.InStock
+                    });
+                }
+            }
+            await dbContext.SaveChangesAsync();
+        }
+
         return NoContent();
     }
 

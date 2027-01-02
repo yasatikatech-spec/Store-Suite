@@ -8,6 +8,7 @@ public class SaleItem : BaseEntity
     public int ProductBatchId { get; set; }
     public ProductBatch ProductBatch { get; set; } = null!;
 
+    public string ItemName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal UnitCost { get; set; }

@@ -74,4 +74,5 @@ public class ReceivePurchaseOrderLineItemDto
     public decimal SellingPrice { get; set; }
     public decimal DeliveryCharge { get; set; }
     public decimal OtherCharge { get; set; }
+    public List<string>? SerialNumbers { get; set; }
 }

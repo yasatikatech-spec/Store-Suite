@@ -39,7 +39,9 @@ public static class SaleMapping
         Id = entity.Id,
         ProductBatchId = entity.ProductBatchId,
         BatchNumber = entity.ProductBatch?.BatchNumber ?? string.Empty,
-        ProductItemName = entity.ProductBatch?.ProductItem?.Name ?? string.Empty,
+        ProductItemName = !string.IsNullOrWhiteSpace(entity.ItemName)
+            ? entity.ItemName
+            : (entity.ProductBatch?.ProductItem?.Name ?? string.Empty),
         Quantity = entity.Quantity,
         UnitPrice = entity.UnitPrice,
         UnitCost = entity.UnitCost,

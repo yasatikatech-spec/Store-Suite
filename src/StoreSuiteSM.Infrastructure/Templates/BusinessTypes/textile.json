@@ -8,11 +8,75 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Cotton" },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "Cotton"
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Silk Saree",
@@ -20,11 +84,75 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Silk" },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "Silk"
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kasavu Saree",
@@ -32,11 +160,76 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true, "defaultValue": "Cream & Gold" },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Kasavu Cotton" },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "defaultValue": "Cream & Gold",
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "Kasavu Cotton"
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Georgette Saree",
@@ -44,11 +237,75 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false, "defaultValue": "Georgette" },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "defaultValue": "Georgette"
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Churidar Set",
@@ -56,12 +313,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kurti",
@@ -69,12 +420,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Lehenga",
@@ -82,12 +527,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Set Mundu",
@@ -95,11 +634,74 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Men Shirt",
@@ -107,12 +709,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "T-Shirt",
@@ -120,12 +816,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Trousers",
@@ -133,12 +923,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Jeans",
@@ -146,12 +1030,107 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Denim" },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "defaultValue": "Denim"
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Mundu",
@@ -159,11 +1138,75 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Cotton" },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "defaultValue": "Cotton"
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kurta",
@@ -171,12 +1214,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Frock",
@@ -184,12 +1321,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kids Shirt",
@@ -197,12 +1428,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Shorts",
@@ -210,11 +1535,100 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Romper",
@@ -222,11 +1636,100 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Shirting",
@@ -234,11 +1737,74 @@
       "tracksStock": true,
       "allowsDecimalQuantity": true,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Suiting",
@@ -246,11 +1812,74 @@
       "tracksStock": true,
       "allowsDecimalQuantity": true,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Churidar Material",
@@ -258,11 +1887,74 @@
       "tracksStock": true,
       "allowsDecimalQuantity": true,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Bedsheet",
@@ -270,12 +1962,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Towel",
@@ -283,11 +2069,101 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false, "defaultValue": "Cotton" }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "defaultValue": "Cotton"
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Curtain",
@@ -295,12 +2171,106 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Fabric", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Pattern", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "XS",
+              "sortOrder": 1
+            },
+            {
+              "value": "S",
+              "sortOrder": 2
+            },
+            {
+              "value": "M",
+              "sortOrder": 3
+            },
+            {
+              "value": "L",
+              "sortOrder": 4
+            },
+            {
+              "value": "XL",
+              "sortOrder": 5
+            },
+            {
+              "value": "XXL",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Black",
+              "sortOrder": 1
+            },
+            {
+              "value": "White",
+              "sortOrder": 2
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 3
+            },
+            {
+              "value": "Red",
+              "sortOrder": 4
+            },
+            {
+              "value": "Green",
+              "sortOrder": 5
+            },
+            {
+              "value": "Yellow",
+              "sortOrder": 6
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 7
+            },
+            {
+              "value": "Cream",
+              "sortOrder": 8
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 9
+            },
+            {
+              "value": "Navy",
+              "sortOrder": 10
+            }
+          ]
+        },
+        {
+          "name": "Fabric",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Pattern",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     }
   ],
   "categories": [
@@ -308,36 +2278,84 @@
       "name": "Women",
       "defaultProductType": "Cotton Saree",
       "subcategories": [
-        { "name": "Sarees", "productTypes": ["Cotton Saree", "Silk Saree", "Kasavu Saree", "Georgette Saree"] },
-        { "name": "Ethnic Wear", "productTypes": ["Churidar Set", "Kurti", "Lehenga", "Set Mundu"] }
+        {
+          "name": "Sarees",
+          "productTypes": [
+            "Cotton Saree",
+            "Silk Saree",
+            "Kasavu Saree",
+            "Georgette Saree"
+          ]
+        },
+        {
+          "name": "Ethnic Wear",
+          "productTypes": [
+            "Churidar Set",
+            "Kurti",
+            "Lehenga",
+            "Set Mundu"
+          ]
+        }
       ]
     },
     {
       "name": "Men",
       "defaultProductType": "Men Shirt",
       "subcategories": [
-        { "name": "Men's Clothing", "productTypes": ["Men Shirt", "T-Shirt", "Trousers", "Jeans", "Mundu", "Kurta"] }
+        {
+          "name": "Men's Clothing",
+          "productTypes": [
+            "Men Shirt",
+            "T-Shirt",
+            "Trousers",
+            "Jeans",
+            "Mundu",
+            "Kurta"
+          ]
+        }
       ]
     },
     {
       "name": "Kids",
       "defaultProductType": "Frock",
       "subcategories": [
-        { "name": "Kids' Clothing", "productTypes": ["Frock", "Kids Shirt", "Shorts", "Romper"] }
+        {
+          "name": "Kids' Clothing",
+          "productTypes": [
+            "Frock",
+            "Kids Shirt",
+            "Shorts",
+            "Romper"
+          ]
+        }
       ]
     },
     {
       "name": "Fabrics",
       "defaultProductType": "Shirting",
       "subcategories": [
-        { "name": "Running Material", "productTypes": ["Shirting", "Suiting", "Churidar Material"] }
+        {
+          "name": "Running Material",
+          "productTypes": [
+            "Shirting",
+            "Suiting",
+            "Churidar Material"
+          ]
+        }
       ]
     },
     {
       "name": "Home Textiles",
       "defaultProductType": "Bedsheet",
       "subcategories": [
-        { "name": "General", "productTypes": ["Bedsheet", "Towel", "Curtain"] }
+        {
+          "name": "General",
+          "productTypes": [
+            "Bedsheet",
+            "Towel",
+            "Curtain"
+          ]
+        }
       ]
     }
   ]

@@ -48,7 +48,17 @@ type ProductLookups = {
   productTypes: {
     id: number
     name: string
-    attributes: { id: number; name: string; dataType: string; isRequired: boolean; isVariant?: boolean; defaultValue: string | null }[]
+    tracksSerial?: boolean
+    attributes: {
+      id: number
+      attributeId?: number | null
+      name: string
+      dataType: string
+      isRequired: boolean
+      isVariant?: boolean
+      defaultValue: string | null
+      values?: { id: number; value: string; sortOrder: number }[]
+    }[]
   }[]
 }
 
@@ -249,39 +259,65 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
       }
 
       try {
-        const createdList: ProductItem[] = []
-        for (const combo of combos) {
-          const variantName = `${name.trim()} - ${combo.label}`
-          const variantBody = new FormData()
-          variantBody.set('Sku', generateSkuFromName(variantName))
-          variantBody.set('Name', variantName)
-          variantBody.set('Description', description)
-          variantBody.set('CategoryId', formCategoryId)
-          variantBody.set('ProductTypeId', formProductTypeId)
-          variantBody.set('ReorderLevel', reorderLevel || '0')
-          variantBody.set('GstRate', gstRate || '0')
-          if (hsnCode.trim()) variantBody.set('HsnCode', hsnCode.trim())
-          if (storefrontPrice) variantBody.set('StorefrontPrice', storefrontPrice)
-          if (compareAtPrice) variantBody.set('CompareAtPrice', compareAtPrice)
-          variantBody.set('IsActive', String(isActive))
-          variantBody.set('IsPublishedOnline', String(isPublishedOnline))
-          variantBody.set('IsFeatured', String(isFeatured))
-          variantBody.set('IsMarkedOutOfStock', String(isMarkedOutOfStock))
-          variantBody.set('ExistingImagesJson', JSON.stringify(existingImages))
+        const groupRes = await apiRequest<{
+          id: number
+          name: string
+          variants: { id: number; sku: string; barcode: string | null; variantName: string; storefrontPrice: number | null }[]
+        }>('/api/admin/products/groups', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: 0,
+            name: name.trim(),
+            description: description || null,
+            categoryId: Number(formCategoryId),
+            productTypeId: Number(formProductTypeId),
+            gstRate: Number(gstRate) || 0,
+            hsnCode: hsnCode.trim() || null,
+            isActive,
+            isPublishedOnline,
+            isFeatured,
+            variants: combos.map((combo, idx) => {
+              const variantFullName = `${name.trim()} - ${combo.label}`
+              return {
+                id: 0,
+                sku: generateSkuFromName(variantFullName),
+                barcode: null,
+                variantName: combo.label,
+                reorderLevel: Number(reorderLevel) || 0,
+                costPrice: 0,
+                sellingPrice: storefrontPrice ? Number(storefrontPrice) : 0,
+                storefrontPrice: storefrontPrice ? Number(storefrontPrice) : null,
+                compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
+                isDefault: idx === 0,
+                isActive,
+                isMarkedOutOfStock,
+                attributeValues: (activeType?.attributes ?? [])
+                  .filter((a) => a.attributeId && (combo.attrs[a.id] ?? attrValues[a.id]))
+                  .map((a) => {
+                    const valText = (combo.attrs[a.id] ?? attrValues[a.id] ?? '').trim()
+                    const matchedVal = a.values?.find((v) => v.value.toLowerCase() === valText.toLowerCase())
+                    return {
+                      attributeId: a.attributeId!,
+                      attributeName: a.name,
+                      attributeValueId: matchedVal?.id ?? null,
+                      value: valText,
+                    }
+                  }),
+              }
+            }),
+          }),
+        }, csrfToken)
 
-          const mergedAttrs = (activeType?.attributes ?? []).map((a) => ({
-            productAttributeId: a.id,
-            value: combo.attrs[a.id] ?? (a.dataType === 'Dropdown' ? (attrValues[a.id] ?? '') : (attrValues[a.id] ?? a.defaultValue ?? '')),
-          })).filter((a) => a.value !== '')
-          variantBody.set('AttributesJson', JSON.stringify(mergedAttrs))
-          for (const file of imageFiles) variantBody.append('ImageFiles', file)
-
-          const created = await apiRequest<ProductItem>('/api/admin/products', { method: 'POST', body: variantBody }, csrfToken)
-          createdList.push(created)
-        }
-        setNotice(`Created ${createdList.length} product variants with QR codes.`)
+        const qrTargets: ProductQrTarget[] = (groupRes.variants ?? []).map((v) => ({
+          id: v.id,
+          name: `${groupRes.name} - ${v.variantName}`,
+          sku: v.sku,
+          barcode: v.barcode,
+          storefrontPrice: v.storefrontPrice,
+        }))
+        setNotice(`Created "${groupRes.name}" with ${qrTargets.length} variants and QR codes.`)
         setShowEditor(false); setLoading(true); setRefreshKey((k) => k + 1)
-        setBulkQrProducts(createdList)
+        setBulkQrProducts(qrTargets)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to create product variants.')
       } finally { setSaving(false) }
@@ -518,9 +554,9 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                   const currentList = (variantInputs[attr.id] ?? '').split(',').map((v) => v.trim()).filter(Boolean)
                   const attrRaw = (attrValues[attr.id] ?? '').trim()
                   const hasCommaInSingle = attrRaw.includes(',')
-                  const presetOptions = attr.dataType === 'Dropdown'
-                    ? (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
-                    : []
+                  const presetOptions = attr.values && attr.values.length > 0
+                    ? attr.values.map((v) => v.value)
+                    : (attr.defaultValue ?? '').split(',').map((o) => o.trim()).filter(Boolean)
                   return (
                     <div key={attr.id} className="admin-stack" style={{ gap: '6px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>

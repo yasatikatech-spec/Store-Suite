@@ -8,13 +8,126 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Seating Capacity", "dataType": "Number", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Seating Capacity",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Recliner",
@@ -22,12 +135,99 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Seating Capacity", "dataType": "Number", "isRequired": false, "isVariant": false, "defaultValue": "1" },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Seating Capacity",
+          "dataType": "Number",
+          "isRequired": false,
+          "isVariant": false,
+          "defaultValue": "1"
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Chair",
@@ -35,12 +235,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Coffee Table",
@@ -48,12 +356,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "TV Unit",
@@ -61,12 +477,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Cot",
@@ -74,12 +598,150 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Single",
+              "sortOrder": 1
+            },
+            {
+              "value": "Double",
+              "sortOrder": 2
+            },
+            {
+              "value": "Queen",
+              "sortOrder": 3
+            },
+            {
+              "value": "King",
+              "sortOrder": 4
+            },
+            {
+              "value": "3-Seater",
+              "sortOrder": 5
+            },
+            {
+              "value": "2-Seater",
+              "sortOrder": 6
+            },
+            {
+              "value": "1-Seater",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Mattress",
@@ -87,10 +749,82 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Single",
+              "sortOrder": 1
+            },
+            {
+              "value": "Double",
+              "sortOrder": 2
+            },
+            {
+              "value": "Queen",
+              "sortOrder": 3
+            },
+            {
+              "value": "King",
+              "sortOrder": 4
+            },
+            {
+              "value": "3-Seater",
+              "sortOrder": 5
+            },
+            {
+              "value": "2-Seater",
+              "sortOrder": 6
+            },
+            {
+              "value": "1-Seater",
+              "sortOrder": 7
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Wardrobe",
@@ -98,12 +832,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Dressing Table",
@@ -111,12 +953,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Dining Table",
@@ -124,13 +1074,126 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Seating Capacity", "dataType": "Number", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Seating Capacity",
+          "dataType": "Number",
+          "isRequired": true,
+          "isVariant": true
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Dining Chair",
@@ -138,11 +1201,114 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Desk",
@@ -150,12 +1316,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Office Chair",
@@ -163,10 +1437,86 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Cabinet",
@@ -174,12 +1524,120 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Material", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Dimensions", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Finish", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Warranty", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Teak Wood",
+              "sortOrder": 1
+            },
+            {
+              "value": "Sheesham Wood",
+              "sortOrder": 2
+            },
+            {
+              "value": "Engineered Wood",
+              "sortOrder": 3
+            },
+            {
+              "value": "Metal",
+              "sortOrder": 4
+            },
+            {
+              "value": "Fabric",
+              "sortOrder": 5
+            },
+            {
+              "value": "Leatherette",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Walnut",
+              "sortOrder": 1
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "White",
+              "sortOrder": 4
+            },
+            {
+              "value": "Black",
+              "sortOrder": 5
+            },
+            {
+              "value": "Grey",
+              "sortOrder": 6
+            },
+            {
+              "value": "Beige",
+              "sortOrder": 7
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Dimensions",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Finish",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false,
+          "values": [
+            {
+              "value": "Matte",
+              "sortOrder": 1
+            },
+            {
+              "value": "Glossy",
+              "sortOrder": 2
+            },
+            {
+              "value": "Natural",
+              "sortOrder": 3
+            },
+            {
+              "value": "Walnut",
+              "sortOrder": 4
+            },
+            {
+              "value": "Teak",
+              "sortOrder": 5
+            }
+          ]
+        },
+        {
+          "name": "Warranty",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     }
   ],
   "categories": [
@@ -187,29 +1645,63 @@
       "name": "Living Room",
       "defaultProductType": "Sofa",
       "subcategories": [
-        { "name": "Seating", "productTypes": ["Sofa", "Recliner", "Chair"] },
-        { "name": "Tables and Units", "productTypes": ["Coffee Table", "TV Unit"] }
+        {
+          "name": "Seating",
+          "productTypes": [
+            "Sofa",
+            "Recliner",
+            "Chair"
+          ]
+        },
+        {
+          "name": "Tables and Units",
+          "productTypes": [
+            "Coffee Table",
+            "TV Unit"
+          ]
+        }
       ]
     },
     {
       "name": "Bedroom",
       "defaultProductType": "Cot",
       "subcategories": [
-        { "name": "Beds and Storage", "productTypes": ["Cot", "Mattress", "Wardrobe", "Dressing Table"] }
+        {
+          "name": "Beds and Storage",
+          "productTypes": [
+            "Cot",
+            "Mattress",
+            "Wardrobe",
+            "Dressing Table"
+          ]
+        }
       ]
     },
     {
       "name": "Dining",
       "defaultProductType": "Dining Table",
       "subcategories": [
-        { "name": "Dining Furniture", "productTypes": ["Dining Table", "Dining Chair"] }
+        {
+          "name": "Dining Furniture",
+          "productTypes": [
+            "Dining Table",
+            "Dining Chair"
+          ]
+        }
       ]
     },
     {
       "name": "Office",
       "defaultProductType": "Desk",
       "subcategories": [
-        { "name": "Office Furniture", "productTypes": ["Desk", "Office Chair", "Cabinet"] }
+        {
+          "name": "Office Furniture",
+          "productTypes": [
+            "Desk",
+            "Office Chair",
+            "Cabinet"
+          ]
+        }
       ]
     }
   ]

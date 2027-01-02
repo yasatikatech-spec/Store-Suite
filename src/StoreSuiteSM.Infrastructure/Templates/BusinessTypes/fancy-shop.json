@@ -8,10 +8,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Necklace",
@@ -19,10 +69,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Bangles",
@@ -30,11 +130,84 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": true, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Free Size",
+              "sortOrder": 1
+            },
+            {
+              "value": "Small",
+              "sortOrder": 2
+            },
+            {
+              "value": "Medium",
+              "sortOrder": 3
+            },
+            {
+              "value": "Large",
+              "sortOrder": 4
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Ring",
@@ -42,11 +215,84 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Free Size",
+              "sortOrder": 1
+            },
+            {
+              "value": "Small",
+              "sortOrder": 2
+            },
+            {
+              "value": "Medium",
+              "sortOrder": 3
+            },
+            {
+              "value": "Large",
+              "sortOrder": 4
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Anklet",
@@ -54,11 +300,84 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Free Size",
+              "sortOrder": 1
+            },
+            {
+              "value": "Small",
+              "sortOrder": 2
+            },
+            {
+              "value": "Medium",
+              "sortOrder": 3
+            },
+            {
+              "value": "Large",
+              "sortOrder": 4
+            }
+          ]
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Lipstick",
@@ -66,10 +385,52 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Shade", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Shade",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Nude",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 3
+            },
+            {
+              "value": "Coral",
+              "sortOrder": 4
+            },
+            {
+              "value": "Berry",
+              "sortOrder": 5
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Expiry Date",
+          "dataType": "Date",
+          "isRequired": true,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Nail Polish",
@@ -77,10 +438,52 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Shade", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Shade",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Nude",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 3
+            },
+            {
+              "value": "Coral",
+              "sortOrder": 4
+            },
+            {
+              "value": "Berry",
+              "sortOrder": 5
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Expiry Date",
+          "dataType": "Date",
+          "isRequired": true,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Kajal",
@@ -88,10 +491,52 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Shade", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Shade",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Nude",
+              "sortOrder": 1
+            },
+            {
+              "value": "Red",
+              "sortOrder": 2
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 3
+            },
+            {
+              "value": "Coral",
+              "sortOrder": 4
+            },
+            {
+              "value": "Berry",
+              "sortOrder": 5
+            },
+            {
+              "value": "Brown",
+              "sortOrder": 6
+            }
+          ]
+        },
+        {
+          "name": "Expiry Date",
+          "dataType": "Date",
+          "isRequired": true,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Face Cream",
@@ -99,10 +544,44 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Expiry Date", "dataType": "Date", "isRequired": true, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Free Size",
+              "sortOrder": 1
+            },
+            {
+              "value": "Small",
+              "sortOrder": 2
+            },
+            {
+              "value": "Medium",
+              "sortOrder": 3
+            },
+            {
+              "value": "Large",
+              "sortOrder": 4
+            }
+          ]
+        },
+        {
+          "name": "Expiry Date",
+          "dataType": "Date",
+          "isRequired": true,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Clip",
@@ -110,11 +589,66 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Band",
@@ -122,10 +656,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Hair Pin",
@@ -133,10 +717,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Handbag",
@@ -144,11 +778,66 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Size", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Size",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Purse",
@@ -156,10 +845,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Wallet",
@@ -167,10 +906,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Toy",
@@ -178,10 +967,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Gift Item",
@@ -189,10 +1028,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": false, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": false, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     },
     {
       "name": "Watch",
@@ -200,10 +1089,60 @@
       "tracksStock": true,
       "allowsDecimalQuantity": false,
       "attributes": [
-        { "name": "Brand", "dataType": "Text", "isRequired": true, "isVariant": false },
-        { "name": "Colour", "dataType": "Text", "isRequired": true, "isVariant": true },
-        { "name": "Material", "dataType": "Text", "isRequired": false, "isVariant": false }
-      ]
+        {
+          "name": "Brand",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": false
+        },
+        {
+          "name": "Colour",
+          "dataType": "Text",
+          "isRequired": true,
+          "isVariant": true,
+          "values": [
+            {
+              "value": "Gold",
+              "sortOrder": 1
+            },
+            {
+              "value": "Silver",
+              "sortOrder": 2
+            },
+            {
+              "value": "Rose Gold",
+              "sortOrder": 3
+            },
+            {
+              "value": "Black",
+              "sortOrder": 4
+            },
+            {
+              "value": "Red",
+              "sortOrder": 5
+            },
+            {
+              "value": "Pink",
+              "sortOrder": 6
+            },
+            {
+              "value": "Blue",
+              "sortOrder": 7
+            },
+            {
+              "value": "Multi",
+              "sortOrder": 8
+            }
+          ]
+        },
+        {
+          "name": "Material",
+          "dataType": "Text",
+          "isRequired": false,
+          "isVariant": false
+        }
+      ],
+      "tracksSerial": false
     }
   ],
   "categories": [
@@ -211,35 +1150,73 @@
       "name": "Jewellery",
       "defaultProductType": "Earrings",
       "subcategories": [
-        { "name": "Imitation", "productTypes": ["Earrings", "Necklace", "Bangles", "Ring", "Anklet"] }
+        {
+          "name": "Imitation",
+          "productTypes": [
+            "Earrings",
+            "Necklace",
+            "Bangles",
+            "Ring",
+            "Anklet"
+          ]
+        }
       ]
     },
     {
       "name": "Beauty",
       "defaultProductType": "Lipstick",
       "subcategories": [
-        { "name": "Cosmetics", "productTypes": ["Lipstick", "Nail Polish", "Kajal", "Face Cream"] }
+        {
+          "name": "Cosmetics",
+          "productTypes": [
+            "Lipstick",
+            "Nail Polish",
+            "Kajal",
+            "Face Cream"
+          ]
+        }
       ]
     },
     {
       "name": "Hair",
       "defaultProductType": "Clip",
       "subcategories": [
-        { "name": "Accessories", "productTypes": ["Clip", "Band", "Hair Pin"] }
+        {
+          "name": "Accessories",
+          "productTypes": [
+            "Clip",
+            "Band",
+            "Hair Pin"
+          ]
+        }
       ]
     },
     {
       "name": "Bags",
       "defaultProductType": "Handbag",
       "subcategories": [
-        { "name": "Carry", "productTypes": ["Handbag", "Purse", "Wallet"] }
+        {
+          "name": "Carry",
+          "productTypes": [
+            "Handbag",
+            "Purse",
+            "Wallet"
+          ]
+        }
       ]
     },
     {
       "name": "Gifts",
       "defaultProductType": "Gift Item",
       "subcategories": [
-        { "name": "General", "productTypes": ["Toy", "Gift Item", "Watch"] }
+        {
+          "name": "General",
+          "productTypes": [
+            "Toy",
+            "Gift Item",
+            "Watch"
+          ]
+        }
       ]
     }
   ]

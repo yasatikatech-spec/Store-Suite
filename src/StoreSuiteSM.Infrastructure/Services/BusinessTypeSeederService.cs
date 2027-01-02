@@ -57,12 +57,21 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
                 .ToListAsync(cancellationToken);
 
             var existingCategories = await dbContext.Categories.ToListAsync(cancellationToken);
+            var existingAttributes = await dbContext.Attributes
+                .IgnoreQueryFilters()
+                .Where(a => a.CompanyId == dbContext.CurrentCompanyId)
+                .Include(a => a.Values)
+                .ToListAsync(cancellationToken);
+
             var (addedTypes, addedAttributes, addedCategories) = ApplyTemplate(
                 template,
                 existingTypes,
                 existingCategories,
                 pt => dbContext.ProductTypes.Add(pt),
-                cat => dbContext.Categories.Add(cat));
+                cat => dbContext.Categories.Add(cat),
+                existingAttributes,
+                attr => dbContext.Attributes.Add(attr),
+                dbContext.CurrentCompanyId);
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
@@ -89,9 +98,14 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
         IList<ProductType> existingTypes,
         IList<Category> existingCategories,
         Action<ProductType>? onAddType = null,
-        Action<Category>? onAddCategory = null)
+        Action<Category>? onAddCategory = null,
+        IList<CatalogAttribute>? existingAttributes = null,
+        Action<CatalogAttribute>? onAddAttribute = null,
+        int companyId = 0)
     {
         var typeByName = existingTypes.ToDictionary(t => t.Name.Trim(), StringComparer.OrdinalIgnoreCase);
+        var attrByName = (existingAttributes ?? Array.Empty<CatalogAttribute>())
+            .ToDictionary(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase);
         var addedTypes = new List<ProductType>();
         var attributesAdded = 0;
 
@@ -102,10 +116,12 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
             {
                 productType = new ProductType
                 {
+                    CompanyId = companyId,
                     Name = ptName,
                     Unit = string.IsNullOrWhiteSpace(ptDef.Unit) ? "Piece" : ptDef.Unit.Trim(),
                     TracksStock = ptDef.TracksStock,
                     AllowsDecimalQuantity = ptDef.AllowsDecimalQuantity,
+                    TracksSerial = ptDef.TracksSerial,
                     IsActive = true
                 };
                 onAddType?.Invoke(productType);
@@ -113,10 +129,13 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
                 typeByName[ptName] = productType;
                 addedTypes.Add(productType);
             }
+            else if (ptDef.TracksSerial && !productType.TracksSerial)
+            {
+                productType.TracksSerial = true;
+            }
 
-            var existingAttrNames = productType.Attributes
-                .Select(a => a.Name.Trim())
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var existingAttrByName = productType.Attributes
+                .ToDictionary(a => a.Name.Trim(), StringComparer.OrdinalIgnoreCase);
 
             var nextOrder = productType.Attributes.Count > 0
                 ? productType.Attributes.Max(a => a.DisplayOrder) + 1
@@ -125,22 +144,78 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
             foreach (var attrDef in ptDef.Attributes)
             {
                 var attrName = attrDef.Name.Trim();
-                if (existingAttrNames.Contains(attrName)) continue;
-
                 var dataType = Enum.TryParse<ProductAttributeDataType>(attrDef.DataType, ignoreCase: true, out var parsed)
                     ? parsed
                     : ProductAttributeDataType.Text;
 
-                productType.Attributes.Add(new ProductTypeAttribute
+                CatalogAttribute? catalogAttr = null;
+                if (existingAttributes is not null)
                 {
+                    if (!attrByName.TryGetValue(attrName, out catalogAttr))
+                    {
+                        catalogAttr = new CatalogAttribute
+                        {
+                            CompanyId = companyId,
+                            Name = attrName,
+                            DataType = dataType,
+                            IsActive = true
+                        };
+                        onAddAttribute?.Invoke(catalogAttr);
+                        existingAttributes.Add(catalogAttr);
+                        attrByName[attrName] = catalogAttr;
+                    }
+
+                    var existingValueSet = catalogAttr.Values
+                        .Select(v => v.Value.Trim())
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var valDef in attrDef.Values.OrderBy(v => v.SortOrder))
+                    {
+                        var valText = valDef.Value.Trim();
+                        if (string.IsNullOrWhiteSpace(valText) || existingValueSet.Contains(valText)) continue;
+                        catalogAttr.Values.Add(new AttributeValue
+                        {
+                            CompanyId = companyId,
+                            Attribute = catalogAttr,
+                            Value = valText,
+                            SortOrder = valDef.SortOrder
+                        });
+                        existingValueSet.Add(valText);
+                    }
+                }
+
+                if (existingAttrByName.TryGetValue(attrName, out var existingPta))
+                {
+                    if (existingPta.Attribute is null && catalogAttr is not null)
+                    {
+                        existingPta.Attribute = catalogAttr;
+                        if (catalogAttr.Id > 0) existingPta.AttributeId = catalogAttr.Id;
+                    }
+                    continue;
+                }
+
+                var defaultValue = string.IsNullOrWhiteSpace(attrDef.DefaultValue)
+                    ? (attrDef.Values.Count > 0
+                        ? string.Join(", ", attrDef.Values.OrderBy(v => v.SortOrder).Select(v => v.Value.Trim()).Where(v => v.Length > 0))
+                        : null)
+                    : attrDef.DefaultValue.Trim();
+
+                var pta = new ProductTypeAttribute
+                {
+                    CompanyId = companyId,
                     Name = attrName,
                     DataType = dataType,
                     IsRequired = attrDef.IsRequired,
                     IsVariant = attrDef.IsVariant,
-                    DisplayOrder = nextOrder++,
-                    DefaultValue = string.IsNullOrWhiteSpace(attrDef.DefaultValue) ? null : attrDef.DefaultValue.Trim()
-                });
-                existingAttrNames.Add(attrName);
+                    DisplayOrder = nextOrder,
+                    SortOrder = nextOrder,
+                    DefaultValue = defaultValue,
+                    Attribute = catalogAttr,
+                    AttributeId = catalogAttr is { Id: > 0 } ? catalogAttr.Id : null
+                };
+                nextOrder++;
+                productType.Attributes.Add(pta);
+                existingAttrByName[attrName] = pta;
                 attributesAdded++;
             }
         }
@@ -242,6 +317,7 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
         public string Unit { get; set; } = "Piece";
         public bool TracksStock { get; set; } = true;
         public bool AllowsDecimalQuantity { get; set; }
+        public bool TracksSerial { get; set; }
         public List<AttributeTemplate> Attributes { get; set; } = new();
     }
 
@@ -252,6 +328,13 @@ public sealed class BusinessTypeSeederService : IBusinessTypeSeederService
         public bool IsRequired { get; set; }
         public bool IsVariant { get; set; }
         public string? DefaultValue { get; set; }
+        public List<AttributeValueTemplate> Values { get; set; } = new();
+    }
+
+    public sealed class AttributeValueTemplate
+    {
+        public string Value { get; set; } = string.Empty;
+        public int SortOrder { get; set; }
     }
 
     public sealed class CategoryTemplate

@@ -45,6 +45,7 @@ public class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
 
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.ItemName).HasMaxLength(200);
         builder.Property(i => i.UnitPrice).HasPrecision(18, 2);
         builder.Property(i => i.UnitCost).HasPrecision(18, 2);
         builder.Property(i => i.Discount).HasPrecision(18, 2);

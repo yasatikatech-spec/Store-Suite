@@ -39,6 +39,8 @@ public static class DependencyInjection
 
         services.AddScoped<IStoreSettingsService, StoreSettingsService>();
         services.AddScoped<IPurchaseOrderExcelImportService, PurchaseOrderExcelImportService>();
+        services.AddScoped<IVariantMigrationService, VariantMigrationService>();
+        services.AddScoped<IProductVariantService, ProductVariantService>();
 
         services.AddHttpContextAccessor();
         services.AddSingleton<ICloudinaryImageService, CloudinaryImageService>();
