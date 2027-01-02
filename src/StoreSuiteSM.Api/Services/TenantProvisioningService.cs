@@ -133,11 +133,12 @@ public sealed partial class TenantProvisioningService(
             CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant(),
             ConnectionString = connectionString,
             BusinessTypeId = businessType.Id,
-            BusinessType = businessType,
             SubscriptionPlanId = plan?.Id,
             PlanName = plan?.Name ?? (string.IsNullOrWhiteSpace(request.PlanName) ? "Basic" : request.PlanName.Trim()),
             SubscriptionStatus = "Provisioning",
-            SubscriptionExpiresAt = request.SubscriptionExpiresAt,
+            SubscriptionExpiresAt = request.SubscriptionExpiresAt.HasValue
+                ? DateTime.SpecifyKind(request.SubscriptionExpiresAt.Value, DateTimeKind.Utc)
+                : null,
             IsActive = true
         };
 
@@ -239,6 +240,7 @@ public sealed partial class TenantProvisioningService(
             }
         }, CancellationToken.None);
 
+        tenant.BusinessType = businessType;
         tenant.SubscriptionPlan = plan;
         return (true, null, ToSummary(tenant));
     }
@@ -260,7 +262,9 @@ public sealed partial class TenantProvisioningService(
         tenant.SubscriptionPlanId = plan?.Id ?? tenant.SubscriptionPlanId;
         tenant.PlanName = plan?.Name ?? (string.IsNullOrWhiteSpace(request.PlanName) ? tenant.PlanName : request.PlanName.Trim());
         tenant.SubscriptionStatus = string.IsNullOrWhiteSpace(request.SubscriptionStatus) ? tenant.SubscriptionStatus : request.SubscriptionStatus.Trim();
-        tenant.SubscriptionExpiresAt = request.SubscriptionExpiresAt;
+        tenant.SubscriptionExpiresAt = request.SubscriptionExpiresAt.HasValue
+            ? DateTime.SpecifyKind(request.SubscriptionExpiresAt.Value, DateTimeKind.Utc)
+            : null;
         tenant.CustomDomain = string.IsNullOrWhiteSpace(request.CustomDomain) ? null : request.CustomDomain.Trim().ToLowerInvariant();
         tenant.IsActive = request.IsActive;
         tenant.UpdatedAt = DateTime.UtcNow;

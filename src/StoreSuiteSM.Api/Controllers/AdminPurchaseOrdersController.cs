@@ -38,8 +38,49 @@ public sealed class AdminPurchaseOrdersController(
     {
         if (!await HasAccessAsync()) return Forbid();
         var products = await productItemService.GetAllAsync();
-        var productGroups = await productVariantService.GetAllGroupsAsync();
+        var productGroups = (await productVariantService.GetAllGroupsAsync()).Where(g => g.IsActive).ToList();
+        var groupedVariantIds = productGroups.SelectMany(g => g.Variants).Select(v => v.Id).ToHashSet();
         var serialTypeIds = (await dbContext.ProductTypes.AsNoTracking().Where(t => t.TracksSerial).Select(t => t.Id).ToListAsync()).ToHashSet();
+
+        foreach (var p in products.Where(p => p.IsActive && !groupedVariantIds.Contains(p.Id)))
+        {
+            productGroups.Add(new ProductGroupDto
+            {
+                Id = -p.Id,
+                Name = p.Name,
+                CategoryId = p.CategoryId,
+                CategoryName = p.CategoryName,
+                ProductTypeId = p.ProductTypeId,
+                ProductTypeName = p.ProductTypeName,
+                TracksSerial = serialTypeIds.Contains(p.ProductTypeId),
+                GstRate = p.GstRate,
+                HsnCode = p.HsnCode,
+                IsActive = p.IsActive,
+                Variants =
+                [
+                    new ProductVariantDto
+                    {
+                        Id = p.Id,
+                        ProductId = -p.Id,
+                        Sku = p.Sku,
+                        Barcode = p.Barcode,
+                        VariantName = p.Name,
+                        ReorderLevel = p.ReorderLevel,
+                        SellingPrice = p.StorefrontPrice ?? 0m,
+                        StorefrontPrice = p.StorefrontPrice,
+                        IsDefault = true,
+                        IsActive = p.IsActive,
+                        AttributeValues = p.AttributeValues.Select(av => new VariantAttributeSelectionDto
+                        {
+                            AttributeId = av.ProductTypeAttributeId,
+                            AttributeName = av.AttributeName,
+                            Value = av.Value ?? string.Empty
+                        }).ToList()
+                    }
+                ]
+            });
+        }
+
         var recentOrders = await purchaseOrderService.GetPagedAsync(null, 1, 500);
         var suppliers = recentOrders.Items
             .Select(o => o.SupplierName.Trim())
@@ -58,7 +99,7 @@ public sealed class AdminPurchaseOrdersController(
                 p.GstRate,
                 tracksSerial = serialTypeIds.Contains(p.ProductTypeId)
             }),
-            productGroups = productGroups.Where(g => g.IsActive).ToList(),
+            productGroups,
             suppliers,
             partners = Array.Empty<object>()
         });

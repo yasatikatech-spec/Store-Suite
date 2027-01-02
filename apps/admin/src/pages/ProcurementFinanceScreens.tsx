@@ -957,7 +957,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
               <strong>Line items ({lines.length})</strong>
               <div className="row-actions">
                 <button className="secondary-button" type="button" onClick={() => void openCsvModal()}>Import CSV</button>
-                <button className="secondary-button" type="button" onClick={openPackModal}>+ Add Variant Pack</button>
+                <button className="secondary-button" type="button" onClick={openPackModal}>+ Add Product Variants</button>
                 <button className="secondary-button" type="button" onClick={() => void openNewProductModal()}>+ New product</button>
                 <button className="secondary-button" type="button" onClick={() => setLines((c) => [...c, { productItemId: '', quantity: '', costPrice: '', sellingPrice: '', gstRate: '0' }])}>+ Add item</button>
               </div>
@@ -1022,6 +1022,30 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                       />
                     </label>
                   )}
+                  {(() => {
+                    const parentGroup = matchedProd
+                      ? productGroups.find((g) => g.variants.some((v) => v.id === matchedProd.id))
+                      : null
+                    if (!parentGroup || parentGroup.variants.length <= 1) return null
+                    return (
+                      <div style={{ paddingLeft: '4px' }}>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            setPackGroupId(String(parentGroup.id))
+                            setPackGst(String(parentGroup.gstRate ?? 0))
+                            setPackCost(line.costPrice)
+                            setPackSell(line.sellingPrice)
+                            setPackQtys({})
+                            setShowPackModal(true)
+                          }}
+                        >
+                          Enter quantities for all {parentGroup.variants.length} variants of “{parentGroup.name}” →
+                        </button>
+                      </div>
+                    )
+                  })()}
                 </div>
               )
             })}
