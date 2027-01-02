@@ -434,7 +434,6 @@ export function ProductsScreen({ csrfToken, session, onSignOut, onNavigate }: Sc
                   )}
                 </div>
               </label>
-              <label>Barcode / QR (optional)<input placeholder="Auto-generated from SKU if blank" value={barcode} onChange={(e) => setBarcode(e.target.value)} /></label>
               {session.gstEnabled && (
                 <>
                   <label>GST Rate (%)

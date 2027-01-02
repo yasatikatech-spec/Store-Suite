@@ -1038,7 +1038,6 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                   <button className="secondary-button" type="button" title="Generate new SKU" onClick={() => { setNewProdSku(generateSkuFromName(newProdName)); setNewProdSkuManual(false) }}>↻</button>
                 </div>
               </label>
-              <label>Barcode / QR (optional)<input maxLength={100} placeholder="Auto-generated from SKU if blank" value={newProdBarcode} onChange={(e) => setNewProdBarcode(e.target.value)} /></label>
               <label>Product type
                 <select required value={newProdTypeId} onChange={(e) => { setNewProdTypeId(e.target.value); setNewProdCategoryId(''); setNewProdAttrValues({}); setNewProdVariantInputs({}) }}>
                   <option value="">Select type</option>
@@ -1109,7 +1108,7 @@ export function PurchaseOrdersScreen({ csrfToken, session, onSignOut, onNavigate
                     <div className="admin-stack" style={{ gap: '8px', padding: '10px 12px', border: '1px solid #e4e9f0', borderRadius: '6px', background: '#f8fafc' }}>
                       <strong style={{ fontSize: '0.75rem', color: '#26364b' }}>Generate variants (optional)</strong>
                       {selectedType.attributes.filter((a) => a.isVariant).map((attr) => (
-                        <label key={attr.id}>
+                        <label key={attr.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px', color: '#435165', fontSize: '0.875rem', fontWeight: 600 }}>
                           {attr.name} variants
                           <input
                             placeholder={`Comma-separated (e.g. S, M, L, XL)`}
